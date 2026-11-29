@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pencil">
+  <meta name="theme-color" content="#161616">
+  <meta name="format-detection" content="telephone=no">
+  <title>Pencil</title>
+  <style>
+    :root {
+      --paper: #f3efe6;
+      --ink: #1c1a16;
+      --bar: rgba(22, 22, 22, 0.92);
+      --bar-border: rgba(255, 255, 255, 0.08);
+      --text: #f4f1ea;
+      --muted: #a8a49a;
+      --accent: #e8c36a;
+      --btn: rgba(255, 255, 255, 0.08);
+      --btn-on: #e8c36a;
+      --btn-on-text: #1c1a16;
+      --danger: #e07060;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: fixed;
+      inset: 0;
+      background: var(--paper);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-text-size-adjust: 100%;
+      overscroll-behavior: none;
+    }
+
+    canvas#draw {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+    }
+
+    #ui {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
+      padding: 8px 10px calc(10px + var(--safe-b)) 10px;
+      padding-left: max(10px, var(--safe-l));
+      padding-right: max(10px, var(--safe-r));
+      pointer-events: none;
+    }
+
+    .bar {
+      pointer-events: auto;
+      touch-action: manipulation;
+      background: var(--bar);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--bar-border);
+      border-radius: 16px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+    }
+    .bar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      align-items: center;
+    }
+
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sep {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.12);
+      margin: 0 2px;
+    }
+
+    button, label.tog {
+      appearance: none;
+      border: 0;
+      background: var(--btn);
+      color: var(--text);
+      font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 8px 11px;
+      border-radius: 10px;
+      min-height: 34px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    button:active, label.tog:active { transform: scale(0.97); }
+
+    button.on, label.tog.on {
+      background: var(--btn-on);
+      color: var(--btn-on-text);
+    }
+
+    button.ghost.danger { color: var(--danger); }
+
+    label.tog { display: inline-flex; align-items: center; gap: 6px; }
+    label.tog input { display: none; }
+
+    .swatches { display: flex; gap: 5px; align-items: center; }
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      padding: 0;
+      min-height: 0;
+      background: var(--c);
+    }
+    .swatch.on { border-color: #fff; box-shadow: 0 0 0 2px var(--btn-on); }
+
+    input[type="color"] {
+      width: 28px;
+      height: 28px;
+      border: 0;
+      padding: 0;
+      background: none;
+      cursor: pointer;
+    }
+
+    .slider {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 92px;
+    }
+    .slider span {
+      font-size: 10px;
+      letter-spacing: 0.02em;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .slider input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      touch-action: manipulation;
+    }
+
+    #hud-toggle {
+      position: absolute;
+      top: calc(8px + var(--safe-t));
+      right: max(10px, var(--safe-r));
+      z-index: 6;
+      touch-action: manipulation;
+      pointer-events: auto;
+    }
+
+    #hud {
+      position: absolute;
+      top: calc(48px + var(--safe-t));
+      right: max(10px, var(--safe-r));
+      z-index: 6;
+      width: 260px;
+      background: var(--bar);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--bar-border);
+      border-radius: 14px;
+      padding: 10px 12px 8px;
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #ddd8ce;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+      pointer-events: none;
+      touch-action: manipulation;
+    }
+    #hud.hidden { display: none; }
+    #hud h2 {
+      margin: 0 0 6px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    #hud .row { display: flex; justify-content: space-between; gap: 8px; }
+    #hud .k { color: var(--muted); }
+    #hud .v { color: #fff; font-weight: 600; }
+    #hud canvas {
+      display: block;
+      width: 100%;
+      height: 48px;
+      margin-top: 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.35);
+    }
+    #hud .caps { margin-top: 6px; color: var(--muted); font-size: 10px; }
+
+    #hint {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: rgba(28, 26, 22, 0.35);
+      font-size: 18px;
+      font-weight: 500;
+      pointer-events: none;
+      text-align: center;
+      z-index: 2;
+      transition: opacity 0.4s;
+    }
+    #hint.hide { opacity: 0; visibility: hidden; }
+
+    @media (max-width: 700px) {
+      .sep { display: none; }
+      .slider { min-width: 76px; }
+      button, label.tog { padding: 7px 9px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="draw"></canvas>
+  <div id="hint">Mit dem Apple Pencil zeichnen</div>
+
+  <button id="hud-toggle" type="button" class="on">HUD</button>
+  <aside id="hud">
+    <h2>Eingabe</h2>
+    <div class="row"><span class="k">pointerType</span><span class="v" id="h-type">—</span></div>
+    <div class="row"><span class="k">Druck</span><span class="v" id="h-press">—</span></div>
+    <div class="row"><span class="k">Altitude</span><span class="v" id="h-alt">—</span></div>
+    <div class="row"><span class="k">Azimuth</span><span class="v" id="h-az">—</span></div>
+    <div class="row"><span class="k">tiltX / tiltY</span><span class="v" id="h-tilt">—</span></div>
+    <div class="row"><span class="k">Tempo</span><span class="v" id="h-vel">—</span></div>
+    <div class="row"><span class="k">Coalesced / Frame</span><span class="v" id="h-coal">—</span></div>
+    <canvas id="pgraph" width="472" height="96"></canvas>
+    <div class="caps" id="h-caps"></div>
+  </aside>
+
+  <div id="ui">
+    <div class="bar">
+      <div class="bar-row">
+        <div class="group">
+          <label class="tog on" id="pen-only-label">
+            <input type="checkbox" id="pen-only" checked>
+            Nur Stift
+          </label>
+        </div>
+        <div class="sep"></div>
+        <div class="group" id="brushes">
+          <button type="button" data-brush="fueller" class="on">Füller</button>
+          <button type="button" data-brush="bleistift">Bleistift</button>
+          <button type="button" data-brush="marker">Marker</button>
+        </div>
+        <div class="sep"></div>
+        <div class="group swatches" id="swatches"></div>
+        <input type="color" id="custom-color" value="#1c1a16" title="Eigene Farbe">
+        <div class="sep"></div>
+        <div class="group">
+          <button type="button" id="undo">Rückgängig</button>
+          <button type="button" id="clear" class="ghost danger">Löschen</button>
+          <button type="button" id="save">Als PNG speichern</button>
+        </div>
+      </div>
+      <div class="bar-row">
+        <div class="slider">
+          <span>Grundgröße</span>
+          <input type="range" id="base-size" min="1" max="40" step="0.5" value="8">
+        </div>
+        <div class="slider">
+          <span>Druck</span>
+          <input type="range" id="sens-press" min="0" max="2" step="0.05" value="1">
+        </div>
+        <div class="slider">
+          <span>Neigung</span>
+          <input type="range" id="sens-tilt" min="0" max="2" step="0.05" value="1">
+        </div>
+        <div class="slider">
+          <span>Tempo</span>
+          <input type="range" id="sens-vel" min="0" max="2" step="0.05" value="1">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var PAPER = "#f3efe6";
+    var SWATCHES = ["#1c1a16", "#5c574e", "#c0392b", "#e67e22", "#f1c40f", "#27ae60", "#2980b9", "#8e44ad", "#ffffff"];
+
+    var canvas = document.getElementById("draw");
+    var ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
+    var hint = document.getElementById("hint");
+    var graph = document.getElementById("pgraph");
+    var gctx = graph.getContext("2d");
+
+    var hasCoalesced = typeof PointerEvent !== "undefined" &&
+      typeof PointerEvent.prototype.getCoalescedEvents === "function";
+    var hasAltitudeProto = typeof PointerEvent !== "undefined" &&
+      "altitudeAngle" in PointerEvent.prototype;
+
+    var state = {
+      dpr: 1,
+      cssW: 0,
+      cssH: 0,
+      brush: "fueller",
+      color: "#1c1a16",
+      baseSize: 8,
+      sensPress: 1,
+      sensTilt: 1,
+      sensVel: 1,
+      penOnly: true,
+      hudOn: true,
+      strokes: [],
+      current: null,
+      pointers: Object.create(null),
+      lastHud: {
+        type: "—",
+        pressure: 0,
+        altitude: Math.PI / 2,
+        azimuth: 0,
+        tiltX: 0,
+        tiltY: 0,
+        velocity: 0,
+        coalesced: 0
+      },
+      pressures: [],
+      hinted: false
+    };
+
+    function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+    function tiltToSpherical(tiltX, tiltY) {
+      var tx = (tiltX || 0) * Math.PI / 180;
+      var ty = (tiltY || 0) * Math.PI / 180;
+      if (tiltX === 0 && tiltY === 0) {
+        return { altitude: Math.PI / 2, azimuth: 0 };
+      }
+      var altitude;
+      if (Math.abs(tiltX) === 90 || Math.abs(tiltY) === 90) {
+        altitude = 0;
+      } else {
+        var tanX = Math.tan(tx);
+        var tanY = Math.tan(ty);
+        altitude = Math.atan(1 / Math.sqrt(tanX * tanX + tanY * tanY));
+      }
+      var azimuth = Math.atan2(Math.tan(ty), Math.tan(tx));
+      if (azimuth < 0) azimuth += Math.PI * 2;
+      return { altitude: altitude, azimuth: azimuth };
+    }
+
+    function readTilt(e) {
+      var tx = e.tiltX || 0;
+      var ty = e.tiltY || 0;
+      var alt = e.altitudeAngle;
+      var az = e.azimuthAngle;
+      var hasAlt = typeof alt === "number" && Number.isFinite(alt);
+      // Unset events often report altitude 0, azimuth 0 and no tilt.
+      if (hasAlt && !(alt === 0 && (!az || az === 0) && tx === 0 && ty === 0)) {
+        if (typeof az !== "number" || !Number.isFinite(az)) az = 0;
+        return { altitude: alt, azimuth: az, tiltX: tx, tiltY: ty };
+      }
+      var s = tiltToSpherical(tx, ty);
+      return { altitude: s.altitude, azimuth: s.azimuth, tiltX: tx, tiltY: ty };
+    }
+
+    function readPressure(e) {
+      var p = e.pressure;
+      if (e.pointerType === "pen") {
+        if (typeof p !== "number" || !Number.isFinite(p) || p <= 0) {
+          return 0.4;
+        }
+        return clamp(p, 0, 1);
+      }
+      if (typeof p === "number" && p > 0 && p < 1) return p;
+      return 0.55;
+    }
+
+    function radiusFor(pt) {
+      var baseR = state.baseSize / 2;
+      var pFactor = 1 + state.sensPress * (pt.pressure - 0.5) * 2;
+      pFactor = Math.max(0.08, pFactor);
+
+      var v = pt.velocity;
+      var vFactor = 1 / (1 + state.sensVel * v * 0.85);
+      vFactor = Math.max(0.18, vFactor);
+
+      var flat = 1 - clamp(pt.altitude / (Math.PI / 2), 0, 1);
+      var tFactor = 1 + state.sensTilt * flat * 1.25;
+
+      if (state.brush === "fueller") {
+        tFactor = 1 + state.sensTilt * flat * 0.35;
+      } else if (state.brush === "marker") {
+        vFactor = 1 / (1 + state.sensVel * v * 0.25);
+        vFactor = Math.max(0.55, vFactor);
+        tFactor = 1 + state.sensTilt * flat * 0.45;
+        pFactor = 1 + state.sensPress * (pt.pressure - 0.5) * 0.9;
+        pFactor = Math.max(0.4, pFactor);
+      }
+
+      return Math.max(0.35, baseR * pFactor * vFactor * tFactor);
+    }
+
+    function fillPaper() {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    }
+
+    function resize() {
+      var dpr = window.devicePixelRatio || 1;
+      var w = window.innerWidth;
+      var h = window.innerHeight;
+      var oldStrokes = state.strokes;
+      state.dpr = dpr;
+      state.cssW = w;
+      state.cssH = h;
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+      canvas.style.width = w + "px";
+      canvas.style.height = h + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fillPaper();
+      redrawAll(oldStrokes);
+    }
+
+    function eventPoint(e, prev) {
+      var rect = canvas.getBoundingClientRect();
+      var x = e.clientX - rect.left;
+      var y = e.clientY - rect.top;
+      var tilt = readTilt(e);
+      var t = typeof e.timeStamp === "number" ? e.timeStamp : performance.now();
+      var velocity = 0;
+      if (prev) {
+        var dt = t - prev.t;
+        var dist = Math.hypot(x - prev.x, y - prev.y);
+        // Coalesced events often share a timestamp; assume ~120 Hz then.
+        if (dt < 1) dt = 8;
+        var inst = Math.min(dist / dt, 5.5);
+        velocity = prev.velocity * 0.72 + inst * 0.28;
+      }
+      var pt = {
+        x: x,
+        y: y,
+        pressure: readPressure(e),
+        altitude: tilt.altitude,
+        azimuth: tilt.azimuth,
+        tiltX: tilt.tiltX,
+        tiltY: tilt.tiltY,
+        t: t,
+        velocity: velocity,
+        pointerType: e.pointerType || "unknown"
+      };
+      pt.radius = radiusFor(pt);
+      return pt;
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function mixPts(a, b, t) {
+      return {
+        x: lerp(a.x, b.x, t),
+        y: lerp(a.y, b.y, t),
+        radius: lerp(a.radius, b.radius, t),
+        pressure: lerp(a.pressure, b.pressure, t),
+        altitude: lerp(a.altitude, b.altitude, t),
+        azimuth: lerp(a.azimuth, b.azimuth, t),
+        velocity: lerp(a.velocity, b.velocity, t)
+      };
+    }
+
+    function quadPoint(p0, p1, p2, t) {
+      var u = 1 - t;
+      return {
+        x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+        y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
+        radius: u * u * p0.radius + 2 * u * t * p1.radius + t * t * p2.radius,
+        pressure: u * u * p0.pressure + 2 * u * t * p1.pressure + t * t * p2.pressure,
+        altitude: u * u * p0.altitude + 2 * u * t * p1.altitude + t * t * p2.altitude,
+        azimuth: u * u * p0.azimuth + 2 * u * t * p1.azimuth + t * t * p2.azimuth,
+        velocity: u * u * p0.velocity + 2 * u * t * p1.velocity + t * t * p2.velocity
+      };
+    }
+
+    function setBrushStyle(alphaMul) {
+      ctx.fillStyle = state.color;
+      ctx.strokeStyle = state.color;
+      if (state.brush === "marker") {
+        ctx.globalAlpha = 0.38 * (alphaMul || 1);
+        ctx.globalCompositeOperation = "multiply";
+      } else if (state.brush === "bleistift") {
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+      } else {
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+      }
+    }
+
+    function resetStyle() {
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function drawCapsule(a, b) {
+      var dx = b.x - a.x;
+      var dy = b.y - a.y;
+      var dist = Math.hypot(dx, dy);
+      var r0 = a.radius;
+      var r1 = b.radius;
+      if (dist < 0.05) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r1, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
+      var nx = -dy / dist;
+      var ny = dx / dist;
+      ctx.beginPath();
+      ctx.moveTo(a.x + nx * r0, a.y + ny * r0);
+      ctx.lineTo(b.x + nx * r1, b.y + ny * r1);
+      ctx.lineTo(b.x - nx * r1, b.y - ny * r1);
+      ctx.lineTo(a.x - nx * r0, a.y - ny * r0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, r0, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, r1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function hashNoise(x, y) {
+      var n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      return n - Math.floor(n);
+    }
+
+    function stampPencil(p) {
+      var flat = 1 - clamp(p.altitude / (Math.PI / 2), 0, 1);
+      var rx = p.radius * (1 + flat * 1.6);
+      var ry = p.radius * (1 - flat * 0.4);
+      var alpha = (0.1 + 0.28 * p.pressure) * (0.55 + 0.45 * (1 - flat * 0.5));
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.azimuth);
+      ctx.fillStyle = state.color;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      var grains = 3 + Math.floor(flat * 4);
+      for (var i = 0; i < grains; i++) {
+        var gx = (hashNoise(p.x + i, p.y) - 0.5) * rx * 1.6;
+        var gy = (hashNoise(p.y + i, p.x + 3) - 0.5) * ry * 1.6;
+        var gr = 0.4 + hashNoise(p.x * 0.3, i + p.y) * 1.1;
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.beginPath();
+        ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawSegmentPair(a, b) {
+      if (state.brush === "bleistift") {
+        var dist = Math.hypot(b.x - a.x, b.y - a.y);
+        var step = Math.max(0.7, Math.min(a.radius, b.radius) * 0.4);
+        var n = Math.max(1, Math.ceil(dist / step));
+        for (var i = 1; i <= n; i++) {
+          stampPencil(mixPts(a, b, i / n));
+        }
+        return;
+      }
+      setBrushStyle(1);
+      drawCapsule(a, b);
+      resetStyle();
+    }
+
+    function drawQuadratic(p0, p1, p2) {
+      var dist = Math.hypot(p2.x - p0.x, p2.y - p0.y) +
+        Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.35;
+      var step = state.brush === "bleistift" ? 0.9 : 1.15;
+      var n = Math.max(1, Math.ceil(dist / step));
+      var prev = p0;
+      for (var i = 1; i <= n; i++) {
+        var cur = quadPoint(p0, p1, p2, i / n);
+        drawSegmentPair(prev, cur);
+        prev = cur;
+      }
+    }
+
+    function appendPoint(stroke, pt, incremental) {
+      stroke.points.push(pt);
+      if (!incremental) return;
+      var pts = stroke.points;
+      if (pts.length === 1) {
+        if (state.brush === "bleistift") {
+          stampPencil(pt);
+        } else {
+          setBrushStyle(1);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+          ctx.fill();
+          resetStyle();
+        }
+        return;
+      }
+      if (pts.length === 2) {
+        stroke.lastMid = {
+          x: (pts[0].x + pts[1].x) / 2,
+          y: (pts[0].y + pts[1].y) / 2,
+          radius: (pts[0].radius + pts[1].radius) / 2,
+          pressure: (pts[0].pressure + pts[1].pressure) / 2,
+          altitude: (pts[0].altitude + pts[1].altitude) / 2,
+          azimuth: (pts[0].azimuth + pts[1].azimuth) / 2,
+          velocity: (pts[0].velocity + pts[1].velocity) / 2
+        };
+        drawSegmentPair(pts[0], stroke.lastMid);
+        return;
+      }
+      var prev = pts[pts.length - 2];
+      var mid = {
+        x: (prev.x + pt.x) / 2,
+        y: (prev.y + pt.y) / 2,
+        radius: (prev.radius + pt.radius) / 2,
+        pressure: (prev.pressure + pt.pressure) / 2,
+        altitude: (prev.altitude + pt.altitude) / 2,
+        azimuth: (prev.azimuth + pt.azimuth) / 2,
+        velocity: (prev.velocity + pt.velocity) / 2
+      };
+      drawQuadratic(stroke.lastMid, prev, mid);
+      stroke.lastMid = mid;
+    }
+
+    function finishStroke(stroke) {
+      var pts = stroke.points;
+      if (pts.length === 0) return;
+      if (pts.length === 1) return;
+      var last = pts[pts.length - 1];
+      if (stroke.lastMid) drawSegmentPair(stroke.lastMid, last);
+      else drawSegmentPair(pts[0], last);
+    }
+
+    function redrawStroke(stroke) {
+      var prevBrush = state.brush;
+      var prevColor = state.color;
+      var prevBase = state.baseSize;
+      var prevP = state.sensPress;
+      var prevT = state.sensTilt;
+      var prevV = state.sensVel;
+      state.brush = stroke.brush;
+      state.color = stroke.color;
+      state.baseSize = stroke.baseSize;
+      state.sensPress = stroke.sensPress;
+      state.sensTilt = stroke.sensTilt;
+      state.sensVel = stroke.sensVel;
+      var replay = { points: [], lastMid: null, brush: stroke.brush, color: stroke.color };
+      for (var i = 0; i < stroke.points.length; i++) {
+        appendPoint(replay, stroke.points[i], true);
+      }
+      finishStroke(replay);
+      state.brush = prevBrush;
+      state.color = prevColor;
+      state.baseSize = prevBase;
+      state.sensPress = prevP;
+      state.sensTilt = prevT;
+      state.sensVel = prevV;
+    }
+
+    function redrawAll(strokes) {
+      fillPaper();
+      for (var i = 0; i < strokes.length; i++) redrawStroke(strokes[i]);
+    }
+
+    function acceptPointer(e) {
+      if (e.pointerType === "pen") return true;
+      if (state.penOnly) return false;
+      if (e.pointerType === "touch" || e.pointerType === "mouse") return true;
+      return false;
+    }
+
+    function hideHint() {
+      if (state.hinted) return;
+      state.hinted = true;
+      hint.classList.add("hide");
+    }
+
+    function updateHudFrom(pt, coalescedCount) {
+      state.lastHud = {
+        type: pt.pointerType,
+        pressure: pt.pressure,
+        altitude: pt.altitude,
+        azimuth: pt.azimuth,
+        tiltX: pt.tiltX,
+        tiltY: pt.tiltY,
+        velocity: pt.velocity,
+        coalesced: coalescedCount
+      };
+      state.pressures.push(pt.pressure);
+      if (state.pressures.length > 200) state.pressures.shift();
+    }
+
+    function renderHud() {
+      if (!state.hudOn) return;
+      var h = state.lastHud;
+      document.getElementById("h-type").textContent = h.type;
+      document.getElementById("h-press").textContent = h.pressure.toFixed(3);
+      document.getElementById("h-alt").textContent = (h.altitude * 180 / Math.PI).toFixed(1) + "°";
+      document.getElementById("h-az").textContent = (h.azimuth * 180 / Math.PI).toFixed(1) + "°";
+      document.getElementById("h-tilt").textContent = h.tiltX.toFixed(1) + " / " + h.tiltY.toFixed(1);
+      document.getElementById("h-vel").textContent = h.velocity.toFixed(3) + " px/ms";
+      document.getElementById("h-coal").textContent = String(h.coalesced);
+      document.getElementById("h-caps").textContent =
+        "getCoalescedEvents: " + (hasCoalesced ? "ja" : "nein") +
+        "  ·  altitudeAngle: " + (hasAltitudeProto ? "ja" : "nein");
+
+      var w = graph.width;
+      var gh = graph.height;
+      gctx.clearRect(0, 0, w, gh);
+      gctx.fillStyle = "rgba(0,0,0,0.2)";
+      gctx.fillRect(0, 0, w, gh);
+      gctx.strokeStyle = "rgba(255,255,255,0.08)";
+      gctx.lineWidth = 1;
+      gctx.beginPath();
+      gctx.moveTo(0, gh * 0.5);
+      gctx.lineTo(w, gh * 0.5);
+      gctx.stroke();
+      var arr = state.pressures;
+      if (arr.length > 1) {
+        gctx.beginPath();
+        gctx.strokeStyle = "#e8c36a";
+        gctx.lineWidth = 2;
+        for (var i = 0; i < arr.length; i++) {
+          var x = (i / (200 - 1)) * (w - 4) + 2;
+          var y = (1 - arr[i]) * (gh - 6) + 3;
+          if (i === 0) gctx.moveTo(x, y);
+          else gctx.lineTo(x, y);
+        }
+        gctx.stroke();
+      }
+    }
+
+    function coalescedList(e) {
+      if (hasCoalesced && typeof e.getCoalescedEvents === "function") {
+        try {
+          var list = e.getCoalescedEvents();
+          if (list && list.length) return Array.prototype.slice.call(list);
+        } catch (err) { /* ignore */ }
+      }
+      return [e];
+    }
+
+    function onDown(e) {
+      if (!acceptPointer(e)) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* headless / already captured */ }
+      hideHint();
+      var stroke = {
+        brush: state.brush,
+        color: state.color,
+        baseSize: state.baseSize,
+        sensPress: state.sensPress,
+        sensTilt: state.sensTilt,
+        sensVel: state.sensVel,
+        points: [],
+        lastMid: null
+      };
+      state.current = stroke;
+      state.pointers[e.pointerId] = { stroke: stroke, last: null };
+      var pt = eventPoint(e, null);
+      state.pointers[e.pointerId].last = pt;
+      appendPoint(stroke, pt, true);
+      updateHudFrom(pt, 1);
+    }
+
+    function onMove(e) {
+      var rec = state.pointers[e.pointerId];
+      if (!rec) return;
+      e.preventDefault();
+      var evs = coalescedList(e);
+      for (var i = 0; i < evs.length; i++) {
+        var pt = eventPoint(evs[i], rec.last);
+        rec.last = pt;
+        appendPoint(rec.stroke, pt, true);
+        updateHudFrom(pt, evs.length);
+      }
+    }
+
+    function onUp(e) {
+      var rec = state.pointers[e.pointerId];
+      if (!rec) return;
+      e.preventDefault();
+      try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      var evs = coalescedList(e);
+      for (var i = 0; i < evs.length; i++) {
+        var pt = eventPoint(evs[i], rec.last);
+        rec.last = pt;
+        appendPoint(rec.stroke, pt, true);
+        updateHudFrom(pt, evs.length);
+      }
+      finishStroke(rec.stroke);
+      if (rec.stroke.points.length) state.strokes.push(rec.stroke);
+      delete state.pointers[e.pointerId];
+      if (state.current === rec.stroke) state.current = null;
+    }
+
+    canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerup", onUp);
+    canvas.addEventListener("pointercancel", onUp);
+
+    function prevent(e) { e.preventDefault(); }
+    ["gesturestart", "gesturechange", "gestureend"].forEach(function (name) {
+      document.addEventListener(name, prevent, { passive: false });
+    });
+    document.addEventListener("touchmove", prevent, { passive: false });
+    document.addEventListener("touchstart", function (e) {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+    document.addEventListener("contextmenu", prevent);
+    document.addEventListener("dragstart", prevent);
+    window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", function () { setTimeout(resize, 80); });
+
+    var swBox = document.getElementById("swatches");
+    SWATCHES.forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch" + (c === state.color ? " on" : "");
+      b.style.setProperty("--c", c);
+      b.title = c;
+      b.addEventListener("click", function () {
+        state.color = c;
+        document.getElementById("custom-color").value = c;
+        Array.prototype.forEach.call(swBox.querySelectorAll(".swatch"), function (el) {
+          el.classList.toggle("on", el === b);
+        });
+      });
+      swBox.appendChild(b);
+    });
+    document.getElementById("custom-color").addEventListener("input", function (e) {
+      state.color = e.target.value;
+      Array.prototype.forEach.call(swBox.querySelectorAll(".swatch"), function (el) {
+        el.classList.remove("on");
+      });
+    });
+
+    document.getElementById("brushes").addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-brush]");
+      if (!btn) return;
+      state.brush = btn.getAttribute("data-brush");
+      Array.prototype.forEach.call(document.querySelectorAll("#brushes button"), function (el) {
+        el.classList.toggle("on", el === btn);
+      });
+    });
+
+    var penOnlyInput = document.getElementById("pen-only");
+    var penOnlyLabel = document.getElementById("pen-only-label");
+    penOnlyInput.addEventListener("change", function () {
+      state.penOnly = penOnlyInput.checked;
+      penOnlyLabel.classList.toggle("on", state.penOnly);
+    });
+
+    document.getElementById("base-size").addEventListener("input", function (e) {
+      state.baseSize = parseFloat(e.target.value);
+    });
+    document.getElementById("sens-press").addEventListener("input", function (e) {
+      state.sensPress = parseFloat(e.target.value);
+    });
+    document.getElementById("sens-tilt").addEventListener("input", function (e) {
+      state.sensTilt = parseFloat(e.target.value);
+    });
+    document.getElementById("sens-vel").addEventListener("input", function (e) {
+      state.sensVel = parseFloat(e.target.value);
+    });
+
+    document.getElementById("undo").addEventListener("click", function () {
+      if (!state.strokes.length) return;
+      state.strokes.pop();
+      redrawAll(state.strokes);
+    });
+
+    document.getElementById("clear").addEventListener("click", function () {
+      state.strokes = [];
+      fillPaper();
+    });
+
+    document.getElementById("save").addEventListener("click", function () {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var file = new File([blob], "zeichnung.png", { type: "image/png" });
+        var share = function () {
+          if (navigator.share && navigator.canShare) {
+            try {
+              if (navigator.canShare({ files: [file] })) {
+                navigator.share({ files: [file], title: "Zeichnung" }).catch(download);
+                return;
+              }
+            } catch (err) { /* fall through */ }
+          }
+          download();
+        };
+        var download = function () {
+          var a = document.createElement("a");
+          var url = URL.createObjectURL(blob);
+          a.href = url;
+          a.download = "zeichnung.png";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        };
+        share();
+      }, "image/png");
+    });
+
+    var hudEl = document.getElementById("hud");
+    var hudBtn = document.getElementById("hud-toggle");
+    hudBtn.addEventListener("click", function () {
+      state.hudOn = !state.hudOn;
+      hudEl.classList.toggle("hidden", !state.hudOn);
+      hudBtn.classList.toggle("on", state.hudOn);
+    });
+
+    function loop() {
+      renderHud();
+      requestAnimationFrame(loop);
+    }
+
+    document.getElementById("h-caps").textContent =
+      "getCoalescedEvents: " + (hasCoalesced ? "ja" : "nein") +
+      "  ·  altitudeAngle: " + (hasAltitudeProto ? "ja" : "nein");
+
+    resize();
+    requestAnimationFrame(loop);
+
+    window.__pencil = state;
+  })();
+  </script>
+</body>
+</html>
