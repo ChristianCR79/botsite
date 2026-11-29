@@ -328,6 +328,10 @@
     var ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
     var committed = document.createElement("canvas");
     var committedCtx = committed.getContext("2d", { alpha: false });
+    var pencilMask = document.createElement("canvas");
+    var pencilMaskCtx = pencilMask.getContext("2d", { alpha: true, willReadFrequently: true });
+    var pencilLayer = document.createElement("canvas");
+    var pencilLayerCtx = pencilLayer.getContext("2d", { alpha: true });
     var hint = document.getElementById("hint");
     var graph = document.getElementById("pgraph");
     var gctx = graph.getContext("2d");
@@ -454,6 +458,10 @@
         tFactor = 1 + state.sensTilt * flat * 0.45;
         pFactor = 1 + state.sensPress * (pt.pressure - 0.5) * 0.9;
         pFactor = Math.max(0.4, pFactor);
+      } else if (state.brush === "bleistift") {
+        pFactor = 1 + state.sensPress * (pt.pressure - 0.5) * 0.9;
+        pFactor = Math.max(0.28, pFactor);
+        tFactor = 1 + state.sensTilt * flat * 1.15;
       }
 
       return Math.max(0.35, baseR * pFactor * vFactor * tFactor);
@@ -571,6 +579,225 @@
         azimuth: u * u * p0.azimuth + 2 * u * t * p1.azimuth + t * t * p2.azimuth,
         velocity: u * u * p0.velocity + 2 * u * t * p1.velocity + t * t * p2.velocity
       };
+    }
+
+
+    function hexToRgb(color) {
+      var c = String(color || "#1c1a16").trim();
+      if (c.charAt(0) === "#") {
+        c = c.slice(1);
+        if (c.length === 3) c = c.charAt(0) + c.charAt(0) + c.charAt(1) + c.charAt(1) + c.charAt(2) + c.charAt(2);
+        if (c.length >= 6) {
+          return [
+            parseInt(c.slice(0, 2), 16),
+            parseInt(c.slice(2, 4), 16),
+            parseInt(c.slice(4, 6), 16)
+          ];
+        }
+      }
+      var m = c.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+      if (m) return [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)];
+      return [28, 26, 22];
+    }
+
+    function pencilAlpha(pressure, sensPress) {
+      var p = clamp(pressure, 0, 1);
+      var s = typeof sensPress === "number" ? sensPress : state.sensPress;
+      s = clamp(s, 0, 2);
+      var aNom = 0.15 + 0.80 * Math.pow(p, 1.25);
+      var mid = 0.52;
+      if (s <= 1) return clamp(mid + (aNom - mid) * s, 0.12, 0.98);
+      var aHi = 0.08 + 0.92 * Math.pow(p, 1.4);
+      return clamp(aNom + (aHi - aNom) * (s - 1), 0.06, 1);
+    }
+
+    function pointPencilAlpha(stroke, pt) {
+      var a = pencilAlpha(pt.pressure, stroke.sensPress);
+      if (pt.rawRadius > 0 && pt.radius < pt.rawRadius) {
+        var w = pt.radius / pt.rawRadius;
+        if (w < 0.4) a *= 0.35 + 0.65 * (w / 0.4);
+      }
+      return clamp(a, 0.04, 1);
+    }
+
+    function grayRgb(v) {
+      var n = Math.round(clamp(v, 0, 1) * 255);
+      return "rgb(" + n + "," + n + "," + n + ")";
+    }
+
+    function syncOffscreen(layer, lctx) {
+      if (layer.width !== canvas.width || layer.height !== canvas.height) {
+        layer.width = Math.max(1, canvas.width);
+        layer.height = Math.max(1, canvas.height);
+      }
+      lctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    }
+
+    function clearOffscreen(lctx, layer) {
+      lctx.save();
+      lctx.setTransform(1, 0, 0, 1, 0, 0);
+      lctx.clearRect(0, 0, layer.width, layer.height);
+      lctx.restore();
+    }
+
+    function pencilStampShape(g, p, fill) {
+      var flat = 1 - clamp((p.altitude || Math.PI / 2) / (Math.PI / 2), 0, 1);
+      var rx = Math.max(0.2, p.radius * (1 + flat * 1.35));
+      var ry = Math.max(0.2, p.radius * (1 - flat * 0.35));
+      g.fillStyle = fill;
+      g.beginPath();
+      g.ellipse(p.x, p.y, rx, ry, p.azimuth || 0, 0, Math.PI * 2);
+      g.fill();
+      return Math.max(rx, ry);
+    }
+
+    function pencilQuad(g, a, b, fill0, fill1) {
+      var dx = b.x - a.x;
+      var dy = b.y - a.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist < 0.04) return 0;
+      var nx = -dy / dist;
+      var ny = dx / dist;
+      var r0 = a.radius;
+      var r1 = b.radius;
+      var flat0 = 1 - clamp((a.altitude || Math.PI / 2) / (Math.PI / 2), 0, 1);
+      var flat1 = 1 - clamp((b.altitude || Math.PI / 2) / (Math.PI / 2), 0, 1);
+      var w0 = r0 * (1 + flat0 * 1.35);
+      var w1 = r1 * (1 + flat1 * 1.35);
+      var grd = g.createLinearGradient(a.x, a.y, b.x, b.y);
+      grd.addColorStop(0, fill0);
+      grd.addColorStop(1, fill1);
+      g.fillStyle = grd;
+      g.beginPath();
+      g.moveTo(a.x + nx * w0, a.y + ny * w0);
+      g.lineTo(b.x + nx * w1, b.y + ny * w1);
+      g.lineTo(b.x - nx * w1, b.y - ny * w1);
+      g.lineTo(a.x - nx * w0, a.y - ny * w0);
+      g.closePath();
+      g.fill();
+      return Math.max(w0, w1);
+    }
+
+    function pencilBBox(stroke) {
+      var pts = stroke.points;
+      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        var pad = Math.max(2, (p.radius || 1) * 3 + 4);
+        if (p.x - pad < minX) minX = p.x - pad;
+        if (p.y - pad < minY) minY = p.y - pad;
+        if (p.x + pad > maxX) maxX = p.x + pad;
+        if (p.y + pad > maxY) maxY = p.y + pad;
+      }
+      if (!pts.length) return { x: 0, y: 0, w: 0, h: 0 };
+      return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+    }
+
+    function walkStrokePairs(stroke, fn) {
+      var pts = stroke.points;
+      if (!pts.length) return;
+      if (pts.length === 1 || (stroke.length != null && stroke.length < 2.5)) {
+        fn(pts[0], null);
+        return;
+      }
+      var lastMid = null;
+      for (var i = 1; i < pts.length; i++) {
+        if (i === 1) {
+          lastMid = midpoint(pts[0], pts[1]);
+          fn(pts[0], lastMid);
+          continue;
+        }
+        var mid = midpoint(pts[i - 1], pts[i]);
+        var p0 = lastMid, p1 = pts[i - 1], p2 = mid;
+        var dist = Math.hypot(p2.x - p0.x, p2.y - p0.y) +
+          Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.35;
+        var n = Math.max(1, Math.ceil(dist / 1.05));
+        var prev = p0;
+        for (var k = 1; k <= n; k++) {
+          var cur = quadPoint(p0, p1, p2, k / n);
+          fn(prev, cur);
+          prev = cur;
+        }
+        lastMid = mid;
+      }
+      if (lastMid) fn(lastMid, pts[pts.length - 1]);
+    }
+
+    function drawPencilStroke(stroke, destCtx) {
+      syncOffscreen(pencilMask, pencilMaskCtx);
+      syncOffscreen(pencilLayer, pencilLayerCtx);
+      clearOffscreen(pencilMaskCtx, pencilMask);
+      clearOffscreen(pencilLayerCtx, pencilLayer);
+
+      var g = pencilMaskCtx;
+      g.save();
+      g.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      g.globalCompositeOperation = "lighten";
+      g.globalAlpha = 1;
+
+      walkStrokePairs(stroke, function (a, b) {
+        var aA = pointPencilAlpha(stroke, a);
+        if (!b) {
+          pencilStampShape(g, a, grayRgb(aA));
+          return;
+        }
+        var bA = pointPencilAlpha(stroke, b);
+        pencilQuad(g, a, b, grayRgb(aA), grayRgb(bA));
+        pencilStampShape(g, a, grayRgb(aA));
+        pencilStampShape(g, b, grayRgb(bA));
+      });
+
+      // Subtle graphite tooth: slightly higher alpha specks, max-blended.
+      var pts = stroke.points;
+      for (var i = 0; i < pts.length; i += 1) {
+        var p = pts[i];
+        var a0 = pointPencilAlpha(stroke, p);
+        var ngr = 2 + Math.floor(p.radius);
+        for (var k = 0; k < ngr; k++) {
+          var gx = p.x + (hashNoise(p.x + k, p.y) - 0.5) * p.radius * 2.2;
+          var gy = p.y + (hashNoise(p.y + k + 2, p.x) - 0.5) * p.radius * 2.2;
+          var gv = a0 * (0.7 + 0.45 * hashNoise(p.x * 0.17, k + p.y));
+          g.fillStyle = grayRgb(gv);
+          g.beginPath();
+          g.arc(gx, gy, 0.35 + hashNoise(k, p.y) * 0.7, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      g.restore();
+
+      var box = pencilBBox(stroke);
+      var dpr = state.dpr || 1;
+      var bx = Math.max(0, Math.floor(box.x * dpr) - 2);
+      var by = Math.max(0, Math.floor(box.y * dpr) - 2);
+      var bw = Math.min(pencilMask.width - bx, Math.ceil(box.w * dpr) + 4);
+      var bh = Math.min(pencilMask.height - by, Math.ceil(box.h * dpr) + 4);
+      if (bw < 1 || bh < 1) return;
+
+      var rgb = hexToRgb(stroke.color || state.color);
+      var img = pencilMaskCtx.getImageData(bx, by, bw, bh);
+      var data = img.data;
+      for (var i = 0; i < data.length; i += 4) {
+        var a = data[i];
+        if (a === 0) {
+          data[i + 3] = 0;
+          continue;
+        }
+        data[i] = rgb[0];
+        data[i + 1] = rgb[1];
+        data[i + 2] = rgb[2];
+        data[i + 3] = a;
+      }
+      pencilLayerCtx.save();
+      pencilLayerCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilLayerCtx.putImageData(img, bx, by);
+      pencilLayerCtx.restore();
+
+      destCtx.save();
+      destCtx.setTransform(1, 0, 0, 1, 0, 0);
+      destCtx.globalAlpha = 1;
+      destCtx.globalCompositeOperation = "source-over";
+      destCtx.drawImage(pencilLayer, 0, 0);
+      destCtx.restore();
     }
 
     function setBrushStyle(alphaMul) {
@@ -813,18 +1040,58 @@
       while (stroke.emitCount < target) emitOne(stroke);
     }
 
+
+    var pencilPreviewRaf = 0;
+    var pencilPreviewStroke = null;
+    function schedulePencilPreview(stroke) {
+      pencilPreviewStroke = stroke;
+      if (pencilPreviewRaf) return;
+      pencilPreviewRaf = requestAnimationFrame(function () {
+        pencilPreviewRaf = 0;
+        var s = pencilPreviewStroke;
+        pencilPreviewStroke = null;
+        if (!s || state.current !== s) return;
+        restoreCommitted();
+        drawPencilStroke(s, ctx);
+      });
+    }
+
+    function flushPencilPreview(stroke) {
+      if (pencilPreviewRaf) {
+        cancelAnimationFrame(pencilPreviewRaf);
+        pencilPreviewRaf = 0;
+        pencilPreviewStroke = null;
+      }
+      restoreCommitted();
+      drawPencilStroke(stroke, ctx);
+    }
+
     function appendPoint(stroke, pt, incremental) {
       if (typeof pt.rawRadius !== "number") pt.rawRadius = pt.radius;
       stroke.points.push(pt);
       if (!incremental) return;
       applyTaperRadii(stroke, false);
+      if (stroke.brush === "bleistift") {
+        schedulePencilPreview(stroke);
+        return;
+      }
       emitPending(stroke, 0);
     }
 
     function finalizeStroke(stroke) {
       applyTaperRadii(stroke, true);
-      restoreCommitted();
-      drawEntireStroke(stroke);
+      if (stroke.brush === "bleistift") {
+        if (pencilPreviewRaf) {
+          cancelAnimationFrame(pencilPreviewRaf);
+          pencilPreviewRaf = 0;
+          pencilPreviewStroke = null;
+        }
+        restoreCommitted();
+        drawPencilStroke(stroke, ctx);
+      } else {
+        restoreCommitted();
+        drawEntireStroke(stroke);
+      }
       saveCommitted();
     }
 
@@ -844,7 +1111,8 @@
       state.sensVel = stroke.sensVel;
       state.sensTaper = typeof stroke.sensTaper === "number" ? stroke.sensTaper : 1;
       applyTaperRadii(stroke, true);
-      drawEntireStroke(stroke);
+      if (stroke.brush === "bleistift") drawPencilStroke(stroke, ctx);
+      else drawEntireStroke(stroke);
       state.brush = prevBrush;
       state.color = prevColor;
       state.baseSize = prevBase;
