@@ -159,7 +159,9 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
-      min-width: 92px;
+      min-width: 80px;
+      flex: 1;
+      max-width: 150px;
     }
     .slider span {
       font-size: 10px;
@@ -307,6 +309,10 @@
           <span>Tempo</span>
           <input type="range" id="sens-vel" min="0" max="2" step="0.05" value="1">
         </div>
+        <div class="slider">
+          <span>Ein-/Auslauf</span>
+          <input type="range" id="sens-taper" min="0" max="2" step="0.05" value="1">
+        </div>
       </div>
     </div>
   </div>
@@ -320,6 +326,8 @@
 
     var canvas = document.getElementById("draw");
     var ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
+    var committed = document.createElement("canvas");
+    var committedCtx = committed.getContext("2d", { alpha: false });
     var hint = document.getElementById("hint");
     var graph = document.getElementById("pgraph");
     var gctx = graph.getContext("2d");
@@ -339,6 +347,7 @@
       sensPress: 1,
       sensTilt: 1,
       sensVel: 1,
+      sensTaper: 1,
       penOnly: true,
       hudOn: true,
       strokes: [],
@@ -359,6 +368,9 @@
     };
 
     function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+    var NEUTRAL_VEL = 0.7;
+    var VEL_FLOOR = 0.4;
+    var NEUTRAL_PRESS = 0.5;
 
     function tiltToSpherical(tiltX, tiltY) {
       var tx = (tiltX || 0) * Math.PI / 180;
@@ -406,12 +418,28 @@
       return 0.55;
     }
 
+    function saveCommitted() {
+      if (committed.width !== canvas.width || committed.height !== canvas.height) {
+        committed.width = canvas.width;
+        committed.height = canvas.height;
+      }
+      committedCtx.setTransform(1, 0, 0, 1, 0, 0);
+      committedCtx.drawImage(canvas, 0, 0);
+    }
+
+    function restoreCommitted() {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(committed, 0, 0);
+      ctx.restore();
+    }
+
     function radiusFor(pt) {
       var baseR = state.baseSize / 2;
       var pFactor = 1 + state.sensPress * (pt.pressure - 0.5) * 2;
       pFactor = Math.max(0.08, pFactor);
 
-      var v = pt.velocity;
+      var v = typeof pt.velForWidth === "number" ? pt.velForWidth : Math.max(pt.velocity, VEL_FLOOR);
       var vFactor = 1 / (1 + state.sensVel * v * 0.85);
       vFactor = Math.max(0.18, vFactor);
 
@@ -454,36 +482,67 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       fillPaper();
       redrawAll(oldStrokes);
+      saveCommitted();
     }
 
-    function eventPoint(e, prev) {
+    function eventPoint(e, rec, isUp) {
       var rect = canvas.getBoundingClientRect();
       var x = e.clientX - rect.left;
       var y = e.clientY - rect.top;
       var tilt = readTilt(e);
       var t = typeof e.timeStamp === "number" ? e.timeStamp : performance.now();
-      var velocity = 0;
-      if (prev) {
-        var dt = t - prev.t;
-        var dist = Math.hypot(x - prev.x, y - prev.y);
-        // Coalesced events often share a timestamp; assume ~120 Hz then.
-        if (dt < 1) dt = 8;
-        var inst = Math.min(dist / dt, 5.5);
-        velocity = prev.velocity * 0.72 + inst * 0.28;
+      var rawPress = readPressure(e);
+      var prev = rec && rec.last;
+      var velocity, pressure;
+
+      if (!prev) {
+        rec.sampleIndex = 0;
+        rec.velEma = NEUTRAL_VEL;
+        rec.pressEma = NEUTRAL_PRESS;
+        // First Pencil samples often spike or drop; start neutral, blend only moderate values.
+        if (rawPress >= 0.2 && rawPress <= 0.75) {
+          rec.pressEma = NEUTRAL_PRESS * 0.85 + rawPress * 0.15;
+        }
+        velocity = NEUTRAL_VEL;
+        pressure = rec.pressEma;
+      } else {
+        rec.sampleIndex += 1;
+        if (isUp) {
+          velocity = rec.velEma;
+          pressure = rec.pressEma;
+        } else {
+          var dt = t - prev.t;
+          var dist = Math.hypot(x - prev.x, y - prev.y);
+          if (dt < 1) dt = 8;
+          var inst = Math.min(dist / dt, 5.5);
+          rec.velEma = rec.velEma * 0.72 + inst * 0.28;
+          velocity = rec.velEma;
+          if (rec.sampleIndex < 2) {
+            var limited = clamp(rawPress, rec.pressEma - 0.12, rec.pressEma + 0.12);
+            rec.pressEma = rec.pressEma * 0.82 + limited * 0.18;
+          } else {
+            rec.pressEma = rec.pressEma * 0.65 + rawPress * 0.35;
+          }
+          pressure = rec.pressEma;
+        }
       }
+
       var pt = {
         x: x,
         y: y,
-        pressure: readPressure(e),
+        pressure: pressure,
+        rawPressure: rawPress,
         altitude: tilt.altitude,
         azimuth: tilt.azimuth,
         tiltX: tilt.tiltX,
         tiltY: tilt.tiltY,
         t: t,
         velocity: velocity,
+        velForWidth: Math.max(velocity, VEL_FLOOR),
         pointerType: e.pointerType || "unknown"
       };
-      pt.radius = radiusFor(pt);
+      pt.rawRadius = radiusFor(pt);
+      pt.radius = pt.rawRadius;
       return pt;
     }
 
@@ -621,56 +680,152 @@
       }
     }
 
-    function appendPoint(stroke, pt, incremental) {
-      stroke.points.push(pt);
-      if (!incremental) return;
+    function midpoint(a, b) {
+      return {
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2,
+        radius: (a.radius + b.radius) / 2,
+        pressure: (a.pressure + b.pressure) / 2,
+        altitude: (a.altitude + b.altitude) / 2,
+        azimuth: (a.azimuth + b.azimuth) / 2,
+        velocity: (a.velocity + b.velocity) / 2
+      };
+    }
+
+    function easeTaper(t) {
+      t = clamp(t, 0, 1);
+      var e = t * t * (3 - 2 * t);
+      return e * e;
+    }
+
+    function taperLengths(stroke) {
+      var s = typeof stroke.sensTaper === "number" ? stroke.sensTaper : state.sensTaper;
+      var size = stroke.baseSize;
+      if (stroke.brush === "marker") return { inLen: 0, outLen: 0 };
+      return {
+        inLen: (8 + size * 0.85) * s,
+        outLen: (10 + size * 1.0) * s
+      };
+    }
+
+    function measureStroke(stroke) {
       var pts = stroke.points;
-      if (pts.length === 1) {
-        if (state.brush === "bleistift") {
-          stampPencil(pt);
-        } else {
-          setBrushStyle(1);
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
-          ctx.fill();
-          resetStyle();
+      var total = 0;
+      if (pts.length) pts[0].dist = 0;
+      for (var i = 1; i < pts.length; i++) {
+        total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        pts[i].dist = total;
+      }
+      stroke.length = total;
+      return total;
+    }
+
+    function applyTaperRadii(stroke, finalize) {
+      var pts = stroke.points;
+      if (!pts.length) return;
+      var total = measureStroke(stroke);
+      var lens = taperLengths(stroke);
+      var inLen = lens.inLen;
+      var outLen = lens.outLen;
+      if (total > 0 && inLen + outLen > 0) {
+        var cap = total * 0.4;
+        if (inLen + outLen > total) {
+          var k = total / (inLen + outLen);
+          inLen *= k;
+          outLen *= k;
         }
+        inLen = Math.min(inLen, cap);
+        outLen = Math.min(outLen, cap);
+      }
+      if (pts.length < 2 || total < 2.5) {
+        var tapR = stroke.brush === "marker"
+          ? Math.max(0.8, pts[0].rawRadius * 0.85)
+          : Math.max(0.5, (stroke.baseSize / 2) * 0.22);
+        for (var k = 0; k < pts.length; k++) pts[k].radius = tapR;
         return;
       }
-      if (pts.length === 2) {
-        stroke.lastMid = {
-          x: (pts[0].x + pts[1].x) / 2,
-          y: (pts[0].y + pts[1].y) / 2,
-          radius: (pts[0].radius + pts[1].radius) / 2,
-          pressure: (pts[0].pressure + pts[1].pressure) / 2,
-          altitude: (pts[0].altitude + pts[1].altitude) / 2,
-          azimuth: (pts[0].azimuth + pts[1].azimuth) / 2,
-          velocity: (pts[0].velocity + pts[1].velocity) / 2
-        };
+      for (var j = 0; j < pts.length; j++) {
+        var tin = inLen > 0 ? easeTaper(pts[j].dist / inLen) : 1;
+        var tout = 1;
+        if (finalize && outLen > 0) tout = easeTaper((total - pts[j].dist) / outLen);
+        pts[j].radius = Math.max(0.16, pts[j].rawRadius * Math.max(0.015, tin * tout));
+      }
+    }
+
+    function drawTapDot(pt, stroke) {
+      if (stroke.brush === "bleistift") {
+        stampPencil(pt);
+        return;
+      }
+      setBrushStyle(1);
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+      ctx.fill();
+      resetStyle();
+    }
+
+    function drawEntireStroke(stroke) {
+      var pts = stroke.points;
+      if (!pts.length) return;
+      if (pts.length === 1 || (stroke.length != null && stroke.length < 2.5)) {
+        drawTapDot(pts[0], stroke);
+        return;
+      }
+      var lastMid = null;
+      for (var i = 1; i < pts.length; i++) {
+        if (i === 1) {
+          lastMid = midpoint(pts[0], pts[1]);
+          drawSegmentPair(pts[0], lastMid);
+          continue;
+        }
+        var mid = midpoint(pts[i - 1], pts[i]);
+        drawQuadratic(lastMid, pts[i - 1], mid);
+        lastMid = mid;
+      }
+      if (lastMid) drawSegmentPair(lastMid, pts[pts.length - 1]);
+    }
+
+    function emitOne(stroke) {
+      var pts = stroke.points;
+      stroke.emitCount += 1;
+      var n = stroke.emitCount;
+      if (n === 1) return;
+      if (n === 2) {
+        stroke.lastMid = midpoint(pts[0], pts[1]);
         drawSegmentPair(pts[0], stroke.lastMid);
         return;
       }
-      var prev = pts[pts.length - 2];
-      var mid = {
-        x: (prev.x + pt.x) / 2,
-        y: (prev.y + pt.y) / 2,
-        radius: (prev.radius + pt.radius) / 2,
-        pressure: (prev.pressure + pt.pressure) / 2,
-        altitude: (prev.altitude + pt.altitude) / 2,
-        azimuth: (prev.azimuth + pt.azimuth) / 2,
-        velocity: (prev.velocity + pt.velocity) / 2
-      };
+      var prev = pts[n - 2];
+      var pt = pts[n - 1];
+      var mid = midpoint(prev, pt);
       drawQuadratic(stroke.lastMid, prev, mid);
       stroke.lastMid = mid;
     }
 
-    function finishStroke(stroke) {
+    function emitPending(stroke, holdBack) {
       var pts = stroke.points;
-      if (pts.length === 0) return;
-      if (pts.length === 1) return;
-      var last = pts[pts.length - 1];
-      if (stroke.lastMid) drawSegmentPair(stroke.lastMid, last);
-      else drawSegmentPair(pts[0], last);
+      var cutoff = (stroke.length || 0) - holdBack;
+      var target = 0;
+      for (var i = 0; i < pts.length; i++) {
+        if ((pts[i].dist || 0) <= cutoff + 0.001) target = i + 1;
+        else break;
+      }
+      while (stroke.emitCount < target) emitOne(stroke);
+    }
+
+    function appendPoint(stroke, pt, incremental) {
+      if (typeof pt.rawRadius !== "number") pt.rawRadius = pt.radius;
+      stroke.points.push(pt);
+      if (!incremental) return;
+      applyTaperRadii(stroke, false);
+      emitPending(stroke, 0);
+    }
+
+    function finalizeStroke(stroke) {
+      applyTaperRadii(stroke, true);
+      restoreCommitted();
+      drawEntireStroke(stroke);
+      saveCommitted();
     }
 
     function redrawStroke(stroke) {
@@ -680,23 +835,23 @@
       var prevP = state.sensPress;
       var prevT = state.sensTilt;
       var prevV = state.sensVel;
+      var prevTap = state.sensTaper;
       state.brush = stroke.brush;
       state.color = stroke.color;
       state.baseSize = stroke.baseSize;
       state.sensPress = stroke.sensPress;
       state.sensTilt = stroke.sensTilt;
       state.sensVel = stroke.sensVel;
-      var replay = { points: [], lastMid: null, brush: stroke.brush, color: stroke.color };
-      for (var i = 0; i < stroke.points.length; i++) {
-        appendPoint(replay, stroke.points[i], true);
-      }
-      finishStroke(replay);
+      state.sensTaper = typeof stroke.sensTaper === "number" ? stroke.sensTaper : 1;
+      applyTaperRadii(stroke, true);
+      drawEntireStroke(stroke);
       state.brush = prevBrush;
       state.color = prevColor;
       state.baseSize = prevBase;
       state.sensPress = prevP;
       state.sensTilt = prevT;
       state.sensVel = prevV;
+      state.sensTaper = prevTap;
     }
 
     function redrawAll(strokes) {
@@ -795,13 +950,16 @@
         sensPress: state.sensPress,
         sensTilt: state.sensTilt,
         sensVel: state.sensVel,
+        sensTaper: state.sensTaper,
         points: [],
-        lastMid: null
+        lastMid: null,
+        emitCount: 0
       };
       state.current = stroke;
-      state.pointers[e.pointerId] = { stroke: stroke, last: null };
-      var pt = eventPoint(e, null);
-      state.pointers[e.pointerId].last = pt;
+      var rec = { stroke: stroke, last: null, sampleIndex: 0, velEma: NEUTRAL_VEL, pressEma: NEUTRAL_PRESS };
+      state.pointers[e.pointerId] = rec;
+      var pt = eventPoint(e, rec, false);
+      rec.last = pt;
       appendPoint(stroke, pt, true);
       updateHudFrom(pt, 1);
     }
@@ -812,7 +970,7 @@
       e.preventDefault();
       var evs = coalescedList(e);
       for (var i = 0; i < evs.length; i++) {
-        var pt = eventPoint(evs[i], rec.last);
+        var pt = eventPoint(evs[i], rec, false);
         rec.last = pt;
         appendPoint(rec.stroke, pt, true);
         updateHudFrom(pt, evs.length);
@@ -826,12 +984,12 @@
       try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       var evs = coalescedList(e);
       for (var i = 0; i < evs.length; i++) {
-        var pt = eventPoint(evs[i], rec.last);
+        var pt = eventPoint(evs[i], rec, true);
         rec.last = pt;
-        appendPoint(rec.stroke, pt, true);
+        appendPoint(rec.stroke, pt, false);
         updateHudFrom(pt, evs.length);
       }
-      finishStroke(rec.stroke);
+      finalizeStroke(rec.stroke);
       if (rec.stroke.points.length) state.strokes.push(rec.stroke);
       delete state.pointers[e.pointerId];
       if (state.current === rec.stroke) state.current = null;
@@ -906,16 +1064,21 @@
     document.getElementById("sens-vel").addEventListener("input", function (e) {
       state.sensVel = parseFloat(e.target.value);
     });
+    document.getElementById("sens-taper").addEventListener("input", function (e) {
+      state.sensTaper = parseFloat(e.target.value);
+    });
 
     document.getElementById("undo").addEventListener("click", function () {
       if (!state.strokes.length) return;
       state.strokes.pop();
       redrawAll(state.strokes);
+      saveCommitted();
     });
 
     document.getElementById("clear").addEventListener("click", function () {
       state.strokes = [];
       fillPaper();
+      saveCommitted();
     });
 
     document.getElementById("save").addEventListener("click", function () {
