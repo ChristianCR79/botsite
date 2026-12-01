@@ -550,23 +550,21 @@
       margin-bottom: 8px;
     }
     #gen-pop .gen-wait-head strong { display: block; font-size: 14px; margin-bottom: 2px; }
-    #gen-pop .gen-badge {
-      margin: 0 0 8px;
-      font-size: 11px;
-      font-weight: 650;
-      letter-spacing: 0.02em;
-      color: #2a2622;
-      background: #e8d48a;
-      border-radius: 999px;
-      padding: 4px 10px;
-      display: inline-block;
+    #gen-pop .gen-steps {
+      margin: 0 0 10px;
+      padding: 0 0 0 1.35em;
+      font-size: 12.5px;
+      line-height: 1.45;
+      opacity: 0.92;
     }
+    #gen-pop .gen-steps li { margin: 0 0 5px; padding-left: 2px; }
+    #gen-pop .gen-steps[hidden] { display: none; }
     #gen-pop .gen-error {
       margin: 0 0 8px;
       font-size: 12.5px;
       color: #ffd0c8;
     }
-    #gen-pop .gen-error[hidden], #gen-test-badge[hidden] { display: none; }
+    #gen-pop .gen-error[hidden] { display: none; }
     #dev .dev-gen {
       margin-top: 12px;
       padding-top: 4px;
@@ -703,11 +701,14 @@
         <div class="gen-wait-head">
           <span class="gen-spin" aria-hidden="true"></span>
           <div>
-            <strong>Warte auf das Bild</strong>
-            <p class="gen-hint" id="gen-wait-hint">Skizze teilen, dann das Ergebnis hier einfügen.</p>
+            <strong>Wartet auf Bild</strong>
+            <p class="gen-hint" id="gen-wait-hint"></p>
           </div>
         </div>
-        <p class="gen-badge" id="gen-test-badge">Testmodus — kein automatisches Ergebnis</p>
+        <ol class="gen-steps" id="gen-test-badge">
+          <li>Skizze teilen (an Engineer schicken)</li>
+          <li>Generiertes Bild hier einfügen</li>
+        </ol>
         <p class="gen-error" id="gen-error" hidden></p>
         <div class="gen-actions">
           <button type="button" id="gen-import" class="primary">Bild einfügen</button>
@@ -2170,8 +2171,7 @@
         var lab = el.querySelector(".gen-wait-label");
         if (o.status === "waiting") {
           lab.hidden = false;
-          var styleName = (STYLE_META[o.style] || {}).label || o.style;
-          lab.innerHTML = '<span class="gen-spin"></span><span>Warte auf ' + styleName + '…</span>';
+          lab.innerHTML = '<span class="gen-spin"></span><span>Wartet auf Bild</span>';
         } else {
           lab.hidden = true;
           lab.innerHTML = "";
@@ -2202,16 +2202,20 @@
         document.getElementById("gen-prompt").value = ov.prompt || "";
       }
       if (mode === "wait") {
-        document.getElementById("gen-test-badge").hidden = hasGeneratorEndpoint() && !ov.error && ov.busy;
+        var steps = document.getElementById("gen-test-badge");
+        var hint = document.getElementById("gen-wait-hint");
         if (ov.busy && hasGeneratorEndpoint()) {
-          document.getElementById("gen-wait-hint").textContent = "Endpoint wird gefragt… Du kannst das Bild weiterhin selbst einfügen.";
-          document.getElementById("gen-test-badge").hidden = true;
+          hint.textContent = "Endpoint wird gefragt… Du kannst das Bild weiterhin selbst einfügen.";
+          hint.hidden = false;
+          steps.hidden = true;
         } else if (hasGeneratorEndpoint()) {
-          document.getElementById("gen-wait-hint").textContent = "Skizze teilen oder das Ergebnis hier einfügen.";
-          document.getElementById("gen-test-badge").hidden = true;
+          hint.textContent = "Skizze teilen oder das Ergebnis hier einfügen.";
+          hint.hidden = false;
+          steps.hidden = true;
         } else {
-          document.getElementById("gen-wait-hint").textContent = "Skizze teilen, dann das generierte Bild hier einfügen.";
-          document.getElementById("gen-test-badge").hidden = false;
+          hint.textContent = "";
+          hint.hidden = true;
+          steps.hidden = false;
         }
         var errEl = document.getElementById("gen-error");
         if (ov.error) { errEl.hidden = false; errEl.textContent = ov.error; }
