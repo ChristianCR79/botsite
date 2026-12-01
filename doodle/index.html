@@ -377,6 +377,222 @@
       cursor: pointer;
     }
     #dev-import-box .primary { background: #f3efe4; color: #2a2622; }
+    #bar button#btn-gen svg { width: 26px; height: 26px; }
+
+    #gen-root {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+    .gen-box {
+      position: fixed;
+      pointer-events: auto;
+      box-sizing: border-box;
+      border: 1.5px dashed rgba(42, 38, 34, 0.72);
+      border-radius: 3px;
+      box-shadow: 0 0 0 1px rgba(243, 239, 228, 0.7), 0 8px 28px rgba(0,0,0,0.12);
+      background: rgba(243, 239, 228, 0.06);
+      touch-action: none;
+      cursor: move;
+    }
+    .gen-box.selected { border-color: #2a2622; border-style: solid; }
+    .gen-box.waiting {
+      border-style: solid;
+      border-color: rgba(42, 38, 34, 0.55);
+      background:
+        repeating-linear-gradient(-45deg, rgba(42,38,34,0.05) 0 8px, rgba(243,239,228,0.08) 8px 16px);
+      animation: gen-pulse 1.6s ease-in-out infinite;
+    }
+    .gen-box.preview {
+      border-style: solid;
+      border-width: 1.5px;
+      border-color: rgba(42, 38, 34, 0.4);
+      background: var(--paper);
+      overflow: hidden;
+    }
+    .gen-box.preview.compare { box-shadow: none; }
+    .gen-box .gen-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: var(--paper);
+      pointer-events: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .gen-box.compare .gen-img { opacity: 0.28; }
+    .gen-box .gen-wait-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #2a2622;
+      font: 600 13px/1.3 -apple-system, sans-serif;
+      text-align: center;
+      padding: 10px;
+      pointer-events: none;
+    }
+    .gen-spin {
+      width: 22px; height: 22px;
+      border: 2px solid rgba(42,38,34,0.18);
+      border-top-color: #2a2622;
+      border-radius: 50%;
+      animation: gen-spin 0.8s linear infinite;
+    }
+    @keyframes gen-spin { to { transform: rotate(360deg); } }
+    @keyframes gen-pulse {
+      0%, 100% { background-color: rgba(243,239,228,0.04); }
+      50% { background-color: rgba(42,38,34,0.07); }
+    }
+    .gen-handle {
+      position: absolute;
+      width: 16px; height: 16px;
+      margin: -8px 0 0 -8px;
+      background: #f7f3ea;
+      border: 1.5px solid #2a2622;
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+      pointer-events: auto;
+      z-index: 2;
+    }
+    .gen-handle.nw { left: 0; top: 0; cursor: nwse-resize; }
+    .gen-handle.ne { left: 100%; top: 0; cursor: nesw-resize; }
+    .gen-handle.sw { left: 0; top: 100%; cursor: nesw-resize; }
+    .gen-handle.se { left: 100%; top: 100%; cursor: nwse-resize; }
+    .gen-handle.n { left: 50%; top: 0; cursor: ns-resize; }
+    .gen-handle.s { left: 50%; top: 100%; cursor: ns-resize; }
+    .gen-handle.w { left: 0; top: 50%; cursor: ew-resize; }
+    .gen-handle.e { left: 100%; top: 50%; cursor: ew-resize; }
+
+    #gen-pop {
+      position: fixed;
+      pointer-events: auto;
+      width: min(292px, calc(100vw - 20px));
+      background: rgba(36, 33, 30, 0.94);
+      color: #f3efe6;
+      border-radius: 16px;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.32);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      padding: 12px;
+      z-index: 13;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: none;
+    }
+    #gen-pop.open { display: block; }
+    #gen-pop .gen-styles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    #gen-pop .gen-styles button {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 8px;
+      font: 600 12px/1.2 -apple-system, sans-serif;
+      background: rgba(255,255,255,0.08);
+      color: #f3efe6;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #gen-pop .gen-styles button.on {
+      background: #f3efe4;
+      color: #2a2622;
+    }
+    #gen-prompt {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #1c1a18;
+      color: #f3efe6;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font: 13px/1.3 -apple-system, sans-serif;
+      margin-bottom: 8px;
+    }
+    #gen-pop .gen-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+    #gen-pop .gen-actions button,
+    #gen-pop .gen-hold {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font: 600 12.5px/1.2 -apple-system, sans-serif;
+      background: rgba(255,255,255,0.1);
+      color: #f3efe6;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #gen-pop .gen-actions button.primary { background: #f3efe4; color: #2a2622; }
+    #gen-pop .gen-hint {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      opacity: 0.88;
+    }
+    #gen-pop .gen-wait-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    #gen-pop .gen-wait-head strong { display: block; font-size: 14px; margin-bottom: 2px; }
+    #gen-pop .gen-badge {
+      margin: 0 0 8px;
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      color: #2a2622;
+      background: #e8d48a;
+      border-radius: 999px;
+      padding: 4px 10px;
+      display: inline-block;
+    }
+    #gen-pop .gen-error {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      color: #ffd0c8;
+    }
+    #gen-pop .gen-error[hidden], #gen-test-badge[hidden] { display: none; }
+    #dev .dev-gen {
+      margin-top: 12px;
+      padding-top: 4px;
+    }
+    #dev .dev-gen label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin: 8px 0 4px;
+    }
+    #dev .dev-gen input {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #1c1a18;
+      color: #f3efe6;
+      border-radius: 8px;
+      padding: 7px 8px;
+      font: 12.5px/1.3 -apple-system, sans-serif;
+    }
+    #dev .dev-gen .hint {
+      margin: 6px 0 0;
+      font-size: 11px;
+      opacity: 0.6;
+      line-height: 1.35;
+    }
   </style>
 
 </head>
@@ -399,6 +615,13 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M18.5 8.5l-6-6-9 9 6 6 9-9z"/>
         <path d="M6.5 14.5L13 21h8"/>
+      </svg>
+    </button>
+    <button type="button" id="btn-gen" title="Generieren (G)" aria-label="Generieren" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20l9.5-9.5"/>
+        <path d="M14.5 9.5l3-1 1-3 1 3 3 1-3 1-1 3-1-3-3-1z"/>
+        <path d="M8.5 4.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4z"/>
       </svg>
     </button>
     <span class="sep"></span>
@@ -460,6 +683,52 @@
     </div>
   </div>
   <input type="file" id="dev-file" accept="application/json,.json" hidden>
+  <div id="gen-root" aria-hidden="true">
+    <div id="gen-boxes"></div>
+    <div id="gen-pop" role="dialog" aria-label="Generieren">
+      <div class="gen-mode" id="gen-mode-select">
+        <div class="gen-styles" id="gen-styles">
+          <button type="button" data-style="photo" class="on">Realistisches Foto</button>
+          <button type="button" data-style="comic">Comicfigur</button>
+          <button type="button" data-style="character3d">3D-Charakter</button>
+          <button type="button" data-style="watercolor">Aquarell</button>
+        </div>
+        <input type="text" id="gen-prompt" maxlength="200" placeholder="Optional: z. B. Abendlicht, Blick nach links" enterkeyhint="done" />
+        <div class="gen-actions">
+          <button type="button" id="gen-cancel">Abbrechen</button>
+          <button type="button" id="gen-go" class="primary">Generieren</button>
+        </div>
+      </div>
+      <div class="gen-mode" id="gen-mode-wait" hidden>
+        <div class="gen-wait-head">
+          <span class="gen-spin" aria-hidden="true"></span>
+          <div>
+            <strong>Warte auf das Bild</strong>
+            <p class="gen-hint" id="gen-wait-hint">Skizze teilen, dann das Ergebnis hier einfügen.</p>
+          </div>
+        </div>
+        <p class="gen-badge" id="gen-test-badge">Testmodus — kein automatisches Ergebnis</p>
+        <p class="gen-error" id="gen-error" hidden></p>
+        <div class="gen-actions">
+          <button type="button" id="gen-import" class="primary">Bild einfügen</button>
+          <button type="button" id="gen-share">Skizze teilen</button>
+          <button type="button" id="gen-copy">Kopieren</button>
+          <button type="button" id="gen-download">Sichern</button>
+          <button type="button" id="gen-wait-cancel">Abbrechen</button>
+        </div>
+      </div>
+      <div class="gen-mode" id="gen-mode-preview" hidden>
+        <p class="gen-hint">Zum Vergleich die Abbildung oder die Taste unten halten.</p>
+        <div class="gen-actions">
+          <button type="button" id="gen-compare" class="gen-hold">Vergleich halten</button>
+          <button type="button" id="gen-accept" class="primary">Übernehmen</button>
+          <button type="button" id="gen-again">Neu generieren</button>
+          <button type="button" id="gen-discard">Verwerfen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="gen-file" accept="image/*" hidden>
 
   <script>
   (function () {
@@ -686,6 +955,9 @@
       fillPaper(baseCtx);
       state.strokes = [];
       state.redo = [];
+      state.overlays = [];
+      state.genSelected = null;
+      if (typeof syncGenUI === "function") syncGenUI();
       updateUndoButtons();
       scheduleSave();
     }
@@ -725,6 +997,7 @@
       sheet.style.top = (view.baseTop + view.panY) + "px";
       sheet.style.transform = "scale(" + view.scale + ")";
       sheet.style.transformOrigin = "center center";
+      if (typeof syncGenUI === "function") syncGenUI();
     }
 
     function resetView() {
@@ -1357,6 +1630,7 @@
       for (var i = 0; i < state.strokes.length; i++) {
         var s = state.strokes[i];
         if (s.tool === "eraser") replayEraser(s);
+        else if (s.tool === "image") drawImageStroke(s, paperCtx);
         else {
           applyTaperRadii(s, true);
           drawPencilStroke(s, paperCtx);
@@ -1531,9 +1805,21 @@
       if (inChrome(e)) return;
       state.pointers[e.pointerId] = { x: e.clientX, y: e.clientY, type: e.pointerType, t: performance.now() };
       if (e.pointerType === "touch") {
-        if (touchCount() >= 2) beginGesture();
+        if (touchCount() >= 2) {
+          if (state.genDrag) endGenPointer(e);
+          beginGesture();
+          return;
+        }
+        if (state.tool !== "gen") return;
+      }
+      if (state.tool === "gen") {
+        if (maybeDoubleTap(e)) {
+          return;
+        }
+        startGenPointer(e);
         return;
       }
+      if (e.pointerType === "touch") return;
       if (!acceptDraw(e)) return;
       if (maybeDoubleTap(e)) {
         if (state.strokes.length) {
@@ -1610,6 +1896,11 @@
         state.pointers[e.pointerId].x = e.clientX;
         state.pointers[e.pointerId].y = e.clientY;
       }
+      if (state.genDrag && state.genDrag.pointerId === e.pointerId) {
+        e.preventDefault();
+        moveGenPointer(e);
+        return;
+      }
       if (state.gesture && e.pointerType === "touch") {
         e.preventDefault();
         updateGesture();
@@ -1633,6 +1924,9 @@
     }
 
     function onUp(e) {
+      if (state.genDrag && state.genDrag.pointerId === e.pointerId) {
+        endGenPointer(e);
+      }
       var wasTouch = state.pointers[e.pointerId] && state.pointers[e.pointerId].type === "touch";
       delete state.pointers[e.pointerId];
       if (state.gesture) {
@@ -1689,7 +1983,7 @@
     });
 
     function inChrome(e) {
-      return !!(e.target && e.target.closest && e.target.closest("#bar, #confirm, #dev, #dev-import-box"));
+      return !!(e.target && e.target.closest && e.target.closest("#bar, #confirm, #dev, #dev-import-box, #gen-pop, .gen-box"));
     }
 
     function onWheel(e) {
@@ -1749,13 +2043,870 @@
     window.addEventListener("resize", function () { layout(); clampPan(); });
     window.addEventListener("orientationchange", function () { setTimeout(function () { layout(); clampPan(); }, 80); });
 
+    var STYLE_META = {
+      photo: {
+        label: "Realistisches Foto",
+        prompt: "Transform this sketch into a realistic photograph. Preserve the exact composition, pose, camera framing, proportions and layout of the sketch. Do not add or remove subjects or change the pose. Photorealistic, natural light, fine detail, photographic depth of field."
+      },
+      comic: {
+        label: "Comicfigur",
+        prompt: "Transform this sketch into a comic-book / graphic-novel illustration. Preserve the exact composition, pose, framing, proportions and layout. Do not change the pose or add new characters. Bold ink, clean shapes, expressive color, cel-shaded comic style."
+      },
+      character3d: {
+        label: "3D-Charakter",
+        prompt: "Transform this sketch into a 3D character render, clay-like / Pixar-style, studio lighting, subtle subsurface scattering. Preserve the exact composition, pose, framing, proportions and layout of the sketch. Do not change the pose or add new characters."
+      },
+      watercolor: {
+        label: "Aquarell",
+        prompt: "Transform this sketch into a watercolor painting on paper. Preserve the exact composition, pose, framing, proportions and layout. Soft pigment washes, visible paper texture, delicate edges. Do not change the pose."
+      }
+    };
+    var MIN_GEN = 48;
+    var genId = 1;
+    var genBoxes = document.getElementById("gen-boxes");
+    var genPop = document.getElementById("gen-pop");
+    var genFile = document.getElementById("gen-file");
+    state.overlays = [];
+    state.generator = { endpoint: "", apiKey: "" };
+    state.genSelected = null;
+    state.genDrag = null;
+    state.genCompareTimer = 0;
+
+    function paperToScreen(x, y) {
+      var r = sheet.getBoundingClientRect();
+      return { x: r.left + (x / PAPER_W) * r.width, y: r.top + (y / PAPER_H) * r.height };
+    }
+    function clampRect(r) {
+      var x = r.x, y = r.y, w = r.w, h = r.h;
+      if (w < 0) { x += w; w = -w; }
+      if (h < 0) { y += h; h = -h; }
+      if (x < 0) { w += x; x = 0; }
+      if (y < 0) { h += y; y = 0; }
+      if (x + w > PAPER_W) w = PAPER_W - x;
+      if (y + h > PAPER_H) h = PAPER_H - y;
+      return { x: x, y: y, w: w, h: h };
+    }
+    function overlayById(id) {
+      for (var i = 0; i < state.overlays.length; i++) if (state.overlays[i].id === id) return state.overlays[i];
+      return null;
+    }
+    function selectedOverlay() {
+      return overlayById(state.genSelected);
+    }
+    function hasGeneratorEndpoint() {
+      return !!(state.generator && String(state.generator.endpoint || "").trim());
+    }
+    function newOverlay(rect) {
+      var o = {
+        id: "g" + (genId++),
+        status: "select",
+        x: rect.x, y: rect.y, w: rect.w, h: rect.h,
+        style: "photo",
+        prompt: "",
+        sketchBlob: null,
+        imageBlob: null,
+        img: null,
+        error: "",
+        busy: false
+      };
+      state.overlays.push(o);
+      state.genSelected = o.id;
+      return o;
+    }
+    function removeOverlay(ov, keepImage) {
+      state.overlays = state.overlays.filter(function (o) { return o !== ov; });
+      if (state.genSelected === ov.id) state.genSelected = state.overlays.length ? state.overlays[state.overlays.length - 1].id : null;
+      if (!keepImage && ov.img && ov.img.src && String(ov.img.src).indexOf("blob:") === 0) {
+        try { URL.revokeObjectURL(ov.img.src); } catch (err) {}
+      }
+      syncGenUI();
+    }
+
+    function syncGenUI() {
+      var used = Object.create(null);
+      state.overlays.forEach(function (o) {
+        var el = document.getElementById("gen-box-" + o.id);
+        if (!el) {
+          el = document.createElement("div");
+          el.id = "gen-box-" + o.id;
+          el.className = "gen-box";
+          el.setAttribute("data-id", o.id);
+          var handles = "nw,ne,sw,se,n,s,w,e".split(",");
+          for (var i = 0; i < handles.length; i++) {
+            var h = document.createElement("span");
+            h.className = "gen-handle " + handles[i];
+            h.setAttribute("data-handle", handles[i]);
+            el.appendChild(h);
+          }
+          var label = document.createElement("div");
+          label.className = "gen-wait-label";
+          el.appendChild(label);
+          genBoxes.appendChild(el);
+        }
+        used[el.id] = true;
+        el.classList.toggle("selected", o.id === state.genSelected);
+        el.classList.toggle("waiting", o.status === "waiting");
+        el.classList.toggle("preview", o.status === "preview");
+        el.classList.toggle("compare", !!o._compare);
+        var a = paperToScreen(o.x, o.y);
+        var b = paperToScreen(o.x + o.w, o.y + o.h);
+        var left = Math.min(a.x, b.x), top = Math.min(a.y, b.y);
+        el.style.left = left + "px";
+        el.style.top = top + "px";
+        el.style.width = Math.abs(b.x - a.x) + "px";
+        el.style.height = Math.abs(b.y - a.y) + "px";
+        var img = el.querySelector("img.gen-img");
+        if (o.status === "preview" && o.img) {
+          if (!img) {
+            img = document.createElement("img");
+            img.className = "gen-img";
+            img.alt = "Generiertes Bild";
+            el.insertBefore(img, el.firstChild);
+          }
+          if (img.src !== o.img.src) img.src = o.img.src;
+        } else if (img) {
+          img.remove();
+        }
+        var lab = el.querySelector(".gen-wait-label");
+        if (o.status === "waiting") {
+          lab.hidden = false;
+          var styleName = (STYLE_META[o.style] || {}).label || o.style;
+          lab.innerHTML = '<span class="gen-spin"></span><span>Warte auf ' + styleName + '…</span>';
+        } else {
+          lab.hidden = true;
+          lab.innerHTML = "";
+        }
+      });
+      Array.prototype.slice.call(genBoxes.children).forEach(function (el) {
+        if (!used[el.id]) el.remove();
+      });
+      positionGenPop();
+    }
+
+    function positionGenPop() {
+      var ov = selectedOverlay();
+      if (!ov || (state.tool !== "gen" && ov.status === "select")) {
+        genPop.classList.remove("open");
+        document.getElementById("gen-root").setAttribute("aria-hidden", state.overlays.length ? "false" : "true");
+        return;
+      }
+      document.getElementById("gen-root").setAttribute("aria-hidden", "false");
+      var mode = ov.status === "waiting" ? "wait" : ov.status === "preview" ? "preview" : "select";
+      document.getElementById("gen-mode-select").hidden = mode !== "select";
+      document.getElementById("gen-mode-wait").hidden = mode !== "wait";
+      document.getElementById("gen-mode-preview").hidden = mode !== "preview";
+      if (mode === "select") {
+        Array.prototype.forEach.call(document.querySelectorAll("#gen-styles button"), function (b) {
+          b.classList.toggle("on", b.getAttribute("data-style") === ov.style);
+        });
+        document.getElementById("gen-prompt").value = ov.prompt || "";
+      }
+      if (mode === "wait") {
+        document.getElementById("gen-test-badge").hidden = hasGeneratorEndpoint() && !ov.error && ov.busy;
+        if (ov.busy && hasGeneratorEndpoint()) {
+          document.getElementById("gen-wait-hint").textContent = "Endpoint wird gefragt… Du kannst das Bild weiterhin selbst einfügen.";
+          document.getElementById("gen-test-badge").hidden = true;
+        } else if (hasGeneratorEndpoint()) {
+          document.getElementById("gen-wait-hint").textContent = "Skizze teilen oder das Ergebnis hier einfügen.";
+          document.getElementById("gen-test-badge").hidden = true;
+        } else {
+          document.getElementById("gen-wait-hint").textContent = "Skizze teilen, dann das generierte Bild hier einfügen.";
+          document.getElementById("gen-test-badge").hidden = false;
+        }
+        var errEl = document.getElementById("gen-error");
+        if (ov.error) { errEl.hidden = false; errEl.textContent = ov.error; }
+        else { errEl.hidden = true; errEl.textContent = ""; }
+      }
+      genPop.classList.add("open");
+      var a = paperToScreen(ov.x, ov.y);
+      var b = paperToScreen(ov.x + ov.w, ov.y + ov.h);
+      var left = Math.min(a.x, b.x), top = Math.min(a.y, b.y);
+      var right = Math.max(a.x, b.x), bottom = Math.max(a.y, b.y);
+      var pw = genPop.offsetWidth || 292, ph = genPop.offsetHeight || 180;
+      var barH = (bar.getBoundingClientRect().height || 64) + 12;
+      var x = left;
+      var y = bottom + 10;
+      if (y + ph > window.innerHeight - barH) y = top - ph - 10;
+      if (y < 8) y = Math.min(bottom + 10, Math.max(8, window.innerHeight - barH - ph));
+      if (x + pw > window.innerWidth - 8) x = window.innerWidth - pw - 8;
+      if (x < 8) x = 8;
+      genPop.style.left = x + "px";
+      genPop.style.top = y + "px";
+    }
+
+    function startGenPointer(e) {
+      var handle = e.target && e.target.getAttribute && e.target.getAttribute("data-handle");
+      var box = e.target && e.target.closest && e.target.closest(".gen-box");
+      var ov = box ? overlayById(box.getAttribute("data-id")) : null;
+      if (ov) {
+        state.genSelected = ov.id;
+        var mode = handle ? "resize" : "move";
+        if (ov.status === "preview" && !handle) {
+          state.genCompareTimer = setTimeout(function () {
+            state.genCompareTimer = 0;
+            if (state.genDrag && state.genDrag.mode === "move" && !state.genDrag.moved) {
+              ov._compare = true;
+              state.genDrag.mode = "compare";
+              syncGenUI();
+            }
+          }, 380);
+        }
+        state.genDrag = {
+          mode: mode,
+          handle: handle || "",
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          orig: { x: ov.x, y: ov.y, w: ov.w, h: ov.h },
+          moved: false
+        };
+        try { (box || desk).setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+        syncGenUI();
+        return;
+      }
+      if (state.tool !== "gen") return;
+      var p = screenToPaper(e.clientX, e.clientY);
+      // replace an unfinished draft
+      state.overlays = state.overlays.filter(function (o) { return o.status !== "select"; });
+      var draft = newOverlay({ x: p.x, y: p.y, w: 1, h: 1 });
+      draft._origin = { x: p.x, y: p.y };
+      state.genDrag = { mode: "new", pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, orig: { x: p.x, y: p.y, w: 1, h: 1 }, moved: false };
+      try { desk.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+      syncGenUI();
+    }
+
+    function moveGenPointer(e) {
+      var d = state.genDrag;
+      if (!d || d.pointerId !== e.pointerId) return;
+      var ov = selectedOverlay();
+      if (!ov) return;
+      var dx = (e.clientX - d.startX);
+      var dy = (e.clientY - d.startY);
+      var rect = sheet.getBoundingClientRect();
+      var sx = PAPER_W / rect.width, sy = PAPER_H / rect.height;
+      var px = dx * sx, py = dy * sy;
+      if (Math.hypot(dx, dy) > 7) {
+        d.moved = true;
+        if (state.genCompareTimer) { clearTimeout(state.genCompareTimer); state.genCompareTimer = 0; }
+        if (ov._compare && d.mode === "compare") { ov._compare = false; }
+      }
+      if (d.mode === "compare") return;
+      var o = d.orig;
+      var r;
+      if (d.mode === "new") {
+        var p = screenToPaper(e.clientX, e.clientY);
+        r = clampRect({ x: o.x, y: o.y, w: p.x - o.x, h: p.y - o.y });
+      } else if (d.mode === "move") {
+        r = clampRect({ x: o.x + px, y: o.y + py, w: o.w, h: o.h });
+        if (r.w < o.w) r.x = (o.x + px < 0) ? 0 : PAPER_W - r.w;
+        if (r.h < o.h) r.y = (o.y + py < 0) ? 0 : PAPER_H - r.h;
+        r.w = o.w; r.h = o.h;
+        if (r.x + r.w > PAPER_W) r.x = PAPER_W - r.w;
+        if (r.y + r.h > PAPER_H) r.y = PAPER_H - r.h;
+        if (r.x < 0) r.x = 0;
+        if (r.y < 0) r.y = 0;
+      } else {
+        var x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+        var h = d.handle || "";
+        if (h.indexOf("w") >= 0) x1 = o.x + px;
+        if (h.indexOf("e") >= 0) x2 = o.x + o.w + px;
+        if (h.indexOf("n") >= 0) y1 = o.y + py;
+        if (h.indexOf("s") >= 0) y2 = o.y + o.h + py;
+        r = clampRect({ x: x1, y: y1, w: x2 - x1, h: y2 - y1 });
+        if (r.w < MIN_GEN) r.w = MIN_GEN;
+        if (r.h < MIN_GEN) r.h = MIN_GEN;
+        if (h.indexOf("w") >= 0) r.x = Math.min(x1, x2) > 0 ? (x2 - r.w) : r.x;
+        if (h.indexOf("n") >= 0) r.y = Math.min(y1, y2) > 0 ? (y2 - r.h) : r.y;
+      }
+      ov.x = r.x; ov.y = r.y; ov.w = r.w; ov.h = r.h;
+      syncGenUI();
+    }
+
+    function endGenPointer(e) {
+      var d = state.genDrag;
+      if (!d || (e && d.pointerId !== e.pointerId)) return;
+      if (state.genCompareTimer) { clearTimeout(state.genCompareTimer); state.genCompareTimer = 0; }
+      var ov = selectedOverlay();
+      if (ov && ov._compare) { ov._compare = false; }
+      if (ov && d.mode === "new") {
+        if (ov.w < MIN_GEN || ov.h < MIN_GEN) {
+          removeOverlay(ov);
+          ov = null;
+          toast("Markierung zu klein");
+        }
+      }
+      state.genDrag = null;
+      try { desk.releasePointerCapture(d.pointerId); } catch (err) {}
+      syncGenUI();
+      if (ov && (d.mode === "move" || d.mode === "resize") && (ov.status === "waiting" || ov.status === "preview")) {
+        scheduleSave();
+      }
+    }
+
+    function cropSketch(ov) {
+      return new Promise(function (resolve, reject) {
+        var r = clampRect(ov);
+        var sx = Math.max(0, Math.round(r.x));
+        var sy = Math.max(0, Math.round(r.y));
+        var sw = Math.max(1, Math.round(r.w));
+        var sh = Math.max(1, Math.round(r.h));
+        if (sx + sw > PAPER_W) sw = PAPER_W - sx;
+        if (sy + sh > PAPER_H) sh = PAPER_H - sy;
+        var long = Math.max(sw, sh);
+        var scale = 1;
+        if (long < 768) scale = 768 / long;
+        if (long * scale > 2048) scale = 2048 / long;
+        var cw = Math.max(1, Math.round(sw * scale));
+        var ch = Math.max(1, Math.round(sh * scale));
+        var c = document.createElement("canvas");
+        c.width = cw; c.height = ch;
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = PAPER;
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(paper, sx, sy, sw, sh, 0, 0, cw, ch);
+        c.toBlob(function (blob) {
+          if (!blob) reject(new Error("Ausschnitt fehlgeschlagen"));
+          else resolve({ blob: blob, width: cw, height: ch, aspect: cw + ":" + ch });
+        }, "image/png");
+      });
+    }
+
+    function blobToDataURL(blob) {
+      return new Promise(function (resolve, reject) {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(fr.result); };
+        fr.onerror = function () { reject(fr.error); };
+        fr.readAsDataURL(blob);
+      });
+    }
+    function dataURLToBlob(url) {
+      var m = String(url).match(/^data:([^;]+);base64,(.+)$/);
+      if (!m) return null;
+      var bin = atob(m[2]);
+      var arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: m[1] || "image/png" });
+    }
+    function blobToImage(blob) {
+      return new Promise(function (resolve, reject) {
+        var url = URL.createObjectURL(blob);
+        var img = new Image();
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("Bild unlesbar")); };
+        img.src = url;
+      });
+    }
+    function gcd(a, b) {
+      a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b));
+      while (b) { var t = b; b = a % b; a = t; }
+      return a || 1;
+    }
+    function aspectOf(w, h) {
+      var g = gcd(w, h);
+      return Math.round(w / g) + ":" + Math.round(h / g);
+    }
+
+    function generateFromSketch(imageBlob, style, extraPrompt, aspect) {
+      var endpoint = String((state.generator && state.generator.endpoint) || "").trim();
+      if (!endpoint) {
+        var err = new Error("Kein Endpoint gesetzt. Skizze teilen und das Bild einfügen.");
+        err.code = "no-endpoint";
+        return Promise.reject(err);
+      }
+      var meta = STYLE_META[style] || STYLE_META.photo;
+      var prompt = meta.prompt;
+      if (extraPrompt && String(extraPrompt).trim()) prompt += "\n\nAdditional direction: " + String(extraPrompt).trim();
+      return blobToDataURL(imageBlob).then(function (dataUrl) {
+        var headers = { "Content-Type": "application/json", "Accept": "application/json" };
+        var key = (state.generator && state.generator.apiKey) ? String(state.generator.apiKey).trim() : "";
+        if (key) {
+          headers.Authorization = "Bearer " + key;
+          headers["X-API-Key"] = key;
+        }
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, 90000);
+        return fetch(endpoint, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({ image: dataUrl, style: style, prompt: prompt, aspect: aspect || "" }),
+          signal: ctrl.signal
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            if (!res.ok) throw new Error("Server antwortet " + res.status + (text ? ": " + text.slice(0, 180) : ""));
+            var data;
+            try { data = JSON.parse(text); } catch (e) { throw new Error("Antwort ist kein JSON"); }
+            var src = data && (data.image || data.url || data.data || (data.result && (data.result.image || data.result.url)));
+            if (!src || typeof src !== "string") throw new Error("Antwort enthält kein Bild");
+            if (src.indexOf("data:") === 0) {
+              var b = dataURLToBlob(src);
+              if (!b) throw new Error("Ungültige data-URL");
+              return b;
+            }
+            if (/^https?:\/\//i.test(src)) {
+              return fetch(src).then(function (r) {
+                if (!r.ok) throw new Error("Bild-URL nicht erreichbar");
+                return r.blob();
+              });
+            }
+            throw new Error("Unbekanntes Bildformat in der Antwort");
+          });
+        }).finally(function () { clearTimeout(timer); });
+      }).catch(function (err) {
+        if (err && err.name === "AbortError") {
+          var t = new Error("Zeitüberschreitung. Bitte das Bild selbst einfügen.");
+          t.code = "timeout";
+          throw t;
+        }
+        throw err;
+      });
+    }
+
+    function downloadBlob(blob, name) {
+      var a = document.createElement("a");
+      var url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = name || "skizze.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    }
+
+    function offerSketch(ov, mode) {
+      if (!ov.sketchBlob) return Promise.resolve("none");
+      var file = new File([ov.sketchBlob], "skizze-" + (ov.style || "gen") + ".png", { type: "image/png" });
+      if (mode === "download") { downloadBlob(ov.sketchBlob, file.name); toast("Skizze gesichert"); return Promise.resolve("download"); }
+      if (mode === "copy" || mode === "auto") {
+        if (navigator.clipboard && window.ClipboardItem) {
+          var p = navigator.clipboard.write([new ClipboardItem({ "image/png": ov.sketchBlob })]).then(function () {
+            toast("Skizze kopiert");
+            return "copy";
+          });
+          if (mode === "copy") return p.catch(function () { downloadBlob(ov.sketchBlob, file.name); toast("Skizze gesichert"); return "download"; });
+        } else if (mode === "copy") {
+          downloadBlob(ov.sketchBlob, file.name);
+          toast("Skizze gesichert");
+          return Promise.resolve("download");
+        }
+      }
+      if ((mode === "share" || mode === "auto") && navigator.share) {
+        var shareData = { files: [file], title: "Skizze", text: "Bitte daraus das Bild generieren und in Block einfügen." };
+        var can = !navigator.canShare || navigator.canShare(shareData);
+        if (can) {
+          return navigator.share(shareData).then(function () { return "share"; }).catch(function (err) {
+            if (err && err.name === "AbortError") return "cancel";
+            if (mode === "share") { downloadBlob(ov.sketchBlob, file.name); toast("Skizze gesichert"); return "download"; }
+            return "cancel";
+          });
+        }
+      }
+      if (mode === "share") { downloadBlob(ov.sketchBlob, file.name); toast("Skizze gesichert"); return Promise.resolve("download"); }
+      if (mode === "auto") {
+        if (navigator.clipboard && window.ClipboardItem) {
+          return navigator.clipboard.write([new ClipboardItem({ "image/png": ov.sketchBlob })]).then(function () {
+            toast("Skizze kopiert — Bild danach hier einfügen");
+            return "copy";
+          }).catch(function () {
+            downloadBlob(ov.sketchBlob, file.name);
+            toast("Skizze gesichert");
+            return "download";
+          });
+        }
+        downloadBlob(ov.sketchBlob, file.name);
+        toast("Skizze gesichert");
+        return Promise.resolve("download");
+      }
+      return Promise.resolve("none");
+    }
+
+    function beginGenerate(ov) {
+      ov.prompt = document.getElementById("gen-prompt").value || ov.prompt || "";
+      ov.error = "";
+      ov.busy = false;
+      return cropSketch(ov).then(function (out) {
+        ov.sketchBlob = out.blob;
+        ov.aspect = out.aspect;
+        ov.status = "waiting";
+        syncGenUI();
+        scheduleSave();
+        offerSketch(ov, "auto");
+        if (hasGeneratorEndpoint()) {
+          ov.busy = true;
+          syncGenUI();
+          generateFromSketch(ov.sketchBlob, ov.style, ov.prompt, ov.aspect).then(function (blob) {
+            if (ov.status !== "waiting") return;
+            return importImageInto(ov, blob, "endpoint");
+          }).catch(function (err) {
+            if (ov.status !== "waiting") return;
+            ov.busy = false;
+            ov.error = (err && err.message) ? err.message : "Generierung fehlgeschlagen";
+            toast("Endpoint fehlgeschlagen — bitte Bild einfügen");
+            syncGenUI();
+          });
+        }
+      }).catch(function (err) {
+        toast((err && err.message) || "Ausschnitt fehlgeschlagen");
+      });
+    }
+
+    function importImageInto(ov, blob, source) {
+      if (!blob || !String(blob.type || "").match(/^image\//) && blob.size < 8) {
+        // allow missing type if it's a blob with data
+        if (!blob || !blob.size) return Promise.reject(new Error("Kein Bild"));
+      }
+      return blobToImage(blob).then(function (img) {
+        ov.imageBlob = blob;
+        ov.img = img;
+        ov.status = "preview";
+        ov.busy = false;
+        ov.error = "";
+        ov.source = source || "import";
+        state.genSelected = ov.id;
+        syncGenUI();
+        scheduleSave();
+        toast("Bild eingesetzt");
+      });
+    }
+
+    function acceptOverlay(ov) {
+      if (!ov || ov.status !== "preview" || !ov.img) return;
+      var stroke = {
+        tool: "image",
+        x: ov.x, y: ov.y, w: ov.w, h: ov.h,
+        img: ov.img,
+        blob: ov.imageBlob,
+        style: ov.style,
+        _overlay: {
+          id: ov.id, status: "preview", x: ov.x, y: ov.y, w: ov.w, h: ov.h,
+          style: ov.style, prompt: ov.prompt, sketchBlob: ov.sketchBlob,
+          imageBlob: ov.imageBlob, img: ov.img, aspect: ov.aspect, source: ov.source
+        }
+      };
+      state.strokes.push(stroke);
+      state.redo = [];
+      removeOverlay(ov, true);
+      replayAll();
+      updateUndoButtons();
+      scheduleSave();
+    }
+
+    function restoreOverlayFromStroke(s) {
+      if (!s || !s._overlay) return;
+      var o = s._overlay;
+      var ov = {
+        id: o.id || ("g" + (genId++)),
+        status: "preview",
+        x: s.x, y: s.y, w: s.w, h: s.h,
+        style: o.style || "photo",
+        prompt: o.prompt || "",
+        sketchBlob: o.sketchBlob || null,
+        imageBlob: o.imageBlob || s.blob || null,
+        img: o.img || s.img || null,
+        aspect: o.aspect,
+        source: o.source || "import",
+        error: "",
+        busy: false
+      };
+      if (overlayById(ov.id)) ov.id = "g" + (genId++);
+      state.overlays.push(ov);
+      state.genSelected = ov.id;
+      syncGenUI();
+    }
+
+    function drawImageStroke(s, ctx) {
+      if (!s.img) return;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.drawImage(s.img, s.x, s.y, s.w, s.h);
+      ctx.restore();
+    }
+
+    function waitingOverlayForImport() {
+      var sel = selectedOverlay();
+      if (sel && (sel.status === "waiting" || sel.status === "preview")) return sel;
+      for (var i = state.overlays.length - 1; i >= 0; i--) {
+        if (state.overlays[i].status === "waiting") return state.overlays[i];
+      }
+      for (var j = state.overlays.length - 1; j >= 0; j--) {
+        if (state.overlays[j].status === "preview") return state.overlays[j];
+      }
+      return null;
+    }
+
+    function handleImportedFile(file) {
+      if (!file) return;
+      var ov = waitingOverlayForImport();
+      if (!ov) { toast("Zuerst einen Bereich markieren und auf Generieren tippen"); return; }
+      importImageInto(ov, file, "import").catch(function (err) {
+        toast((err && err.message) || "Bild unlesbar");
+      });
+    }
+
+    function overlaysPayload() {
+      return {
+        version: 1,
+        items: state.overlays.filter(function (o) {
+          return o.status === "waiting" || o.status === "preview";
+        }).map(function (o) {
+          return {
+            id: o.id, status: o.status, x: o.x, y: o.y, w: o.w, h: o.h,
+            style: o.style, prompt: o.prompt, aspect: o.aspect || "",
+            image: o.imageBlob || null, sketch: o.sketchBlob || null, source: o.source || ""
+          };
+        })
+      };
+    }
+
+    function persistOverlays(db) {
+      function write(database) {
+        if (!database.objectStoreNames.contains("overlays")) { database.close(); return Promise.resolve(); }
+        return new Promise(function (resolve) {
+          var tx = database.transaction("overlays", "readwrite");
+          tx.objectStore("overlays").put(overlaysPayload(), "main");
+          tx.oncomplete = function () { database.close(); resolve(); };
+          tx.onerror = function () { try { database.close(); } catch (e) {} resolve(); };
+        });
+      }
+      if (db) return write(db);
+      return openDb().then(write).catch(function () {});
+    }
+
+    function loadOverlays() {
+      return openDb().then(function (db) {
+        if (!db.objectStoreNames.contains("overlays")) { db.close(); return false; }
+        return new Promise(function (resolve) {
+          var tx = db.transaction("overlays", "readonly");
+          var q = tx.objectStore("overlays").get("main");
+          q.onsuccess = function () {
+            db.close();
+            var data = q.result;
+            if (!data || !data.items || !data.items.length) { resolve(false); return; }
+            var jobs = data.items.map(function (it) {
+              var ov = {
+                id: it.id || ("g" + (genId++)),
+                status: it.status === "preview" && it.image ? "preview" : "waiting",
+                x: it.x, y: it.y, w: it.w, h: it.h,
+                style: it.style || "photo",
+                prompt: it.prompt || "",
+                aspect: it.aspect || "",
+                sketchBlob: it.sketch || null,
+                imageBlob: it.image || null,
+                img: null,
+                source: it.source || "",
+                error: "",
+                busy: false
+              };
+              if (overlayById(ov.id)) ov.id = "g" + (genId++);
+              var p = Promise.resolve();
+              if (ov.imageBlob) {
+                p = blobToImage(ov.imageBlob).then(function (img) { ov.img = img; ov.status = "preview"; }).catch(function () { ov.status = "waiting"; });
+              }
+              return p.then(function () { state.overlays.push(ov); });
+            });
+            Promise.all(jobs).then(function () {
+              if (state.overlays.length) state.genSelected = state.overlays[state.overlays.length - 1].id;
+              syncGenUI();
+              resolve(true);
+            });
+          };
+          q.onerror = function () { db.close(); resolve(false); };
+        });
+      }).catch(function () { return false; });
+    }
+
+    function loadGenerator() {
+      return openDb().then(function (db) {
+        if (!db.objectStoreNames.contains("settings")) { db.close(); return false; }
+        return new Promise(function (resolve) {
+          var tx = db.transaction("settings", "readonly");
+          var q = tx.objectStore("settings").get("generator");
+          q.onsuccess = function () {
+            db.close();
+            var v = q.result;
+            if (v && typeof v === "object") {
+              state.generator.endpoint = v.endpoint || "";
+              state.generator.apiKey = v.apiKey || "";
+            }
+            syncDevGenerator();
+            resolve(true);
+          };
+          q.onerror = function () { db.close(); resolve(false); };
+        });
+      }).catch(function () { return false; });
+    }
+
+    function saveGenerator() {
+      var payload = { endpoint: (state.generator.endpoint || "").trim(), apiKey: (state.generator.apiKey || "").trim() };
+      state.generator = payload;
+      return openDb().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction("settings", "readwrite");
+          tx.objectStore("settings").put(payload, "generator");
+          tx.oncomplete = function () { db.close(); resolve(); };
+          tx.onerror = function () { reject(tx.error); };
+        });
+      }).catch(function () {});
+    }
+
+    function syncDevGenerator() {
+      var u = document.getElementById("dev-gen-url");
+      var k = document.getElementById("dev-gen-key");
+      if (u) u.value = (state.generator && state.generator.endpoint) || "";
+      if (k) k.value = (state.generator && state.generator.apiKey) || "";
+    }
+
+    function addDevGeneratorFields() {
+      if (document.getElementById("dev-gen-url")) return;
+      var rows = document.getElementById("dev-rows");
+      if (!rows) return;
+      var wrap = document.createElement("div");
+      wrap.className = "dev-gen";
+      wrap.innerHTML = '<div class="group">Generator</div>' +
+        '<label for="dev-gen-url">Generator-URL</label>' +
+        '<input type="url" id="dev-gen-url" placeholder="https://…/generate" autocomplete="off" spellcheck="false" />' +
+        '<label for="dev-gen-key">API-Key (optional, nur lokal)</label>' +
+        '<input type="password" id="dev-gen-key" placeholder="Nur auf diesem Gerät" autocomplete="off" />' +
+        '<p class="hint">Leer lassen: Skizze teilen und das Bild einfügen. Schlüssel wird nicht in den Dateien gespeichert.</p>';
+      rows.appendChild(wrap);
+      function pull() {
+        state.generator.endpoint = document.getElementById("dev-gen-url").value;
+        state.generator.apiKey = document.getElementById("dev-gen-key").value;
+      }
+      ["dev-gen-url", "dev-gen-key"].forEach(function (id) {
+        document.getElementById(id).addEventListener("change", function () { pull(); saveGenerator(); });
+        document.getElementById(id).addEventListener("blur", function () { pull(); saveGenerator(); });
+      });
+      syncDevGenerator();
+    }
+
+    document.getElementById("gen-styles").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-style]");
+      var ov = selectedOverlay();
+      if (!b || !ov) return;
+      ov.style = b.getAttribute("data-style");
+      syncGenUI();
+    });
+    document.getElementById("gen-prompt").addEventListener("input", function () {
+      var ov = selectedOverlay();
+      if (ov) ov.prompt = this.value;
+    });
+    document.getElementById("gen-go").addEventListener("click", function () {
+      var ov = selectedOverlay();
+      if (!ov) return;
+      beginGenerate(ov);
+    });
+    document.getElementById("gen-cancel").addEventListener("click", function () {
+      var ov = selectedOverlay();
+      if (ov && ov.status === "select") removeOverlay(ov);
+    });
+    document.getElementById("gen-wait-cancel").addEventListener("click", function () {
+      var ov = selectedOverlay();
+      if (ov) { removeOverlay(ov); scheduleSave(); }
+    });
+    document.getElementById("gen-import").addEventListener("click", function () { genFile.click(); });
+    document.getElementById("gen-share").addEventListener("click", function () {
+      var ov = selectedOverlay();
+      if (ov) offerSketch(ov, "share");
+    });
+    document.getElementById("gen-copy").addEventListener("click", function () {
+      var ov = selectedOverlay();
+      if (ov) offerSketch(ov, "copy");
+    });
+    document.getElementById("gen-download").addEventListener("click", function () {
+      var ov = selectedOverlay();
+      if (ov) offerSketch(ov, "download");
+    });
+    document.getElementById("gen-accept").addEventListener("click", function () {
+      acceptOverlay(selectedOverlay());
+    });
+    document.getElementById("gen-again").addEventListener("click", function () {
+      var ov = selectedOverlay();
+      if (!ov) return;
+      ov.status = "waiting";
+      ov.error = "";
+      ov.busy = false;
+      if (ov.img && ov.img.src && String(ov.img.src).indexOf("blob:") === 0) {
+        try { URL.revokeObjectURL(ov.img.src); } catch (err) {}
+      }
+      ov.img = null;
+      ov.imageBlob = null;
+      syncGenUI();
+      if (ov.sketchBlob) offerSketch(ov, "auto");
+      else beginGenerate(ov);
+      scheduleSave();
+    });
+    document.getElementById("gen-discard").addEventListener("click", function () {
+      var ov = selectedOverlay();
+      if (ov) { removeOverlay(ov); scheduleSave(); }
+    });
+    function setCompare(on) {
+      var ov = selectedOverlay();
+      if (!ov) return;
+      ov._compare = !!on;
+      syncGenUI();
+    }
+    document.getElementById("gen-compare").addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      setCompare(true);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) {
+      document.getElementById("gen-compare").addEventListener(n, function () { setCompare(false); });
+    });
+    genFile.addEventListener("change", function () {
+      var f = this.files && this.files[0];
+      this.value = "";
+      if (f) handleImportedFile(f);
+    });
+    genBoxes.addEventListener("pointerdown", function (e) {
+      if (!e.target.closest(".gen-box")) return;
+      startGenPointer(e);
+    });
+    document.addEventListener("paste", function (e) {
+      var tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      var items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].type && items[i].type.indexOf("image/") === 0) {
+          var f = items[i].getAsFile();
+          if (f) { e.preventDefault(); handleImportedFile(f); return; }
+        }
+      }
+    });
+    ["dragover", "dragenter"].forEach(function (n) {
+      document.addEventListener(n, function (e) {
+        if (e.dataTransfer && Array.prototype.slice.call(e.dataTransfer.types || []).indexOf("Files") >= 0) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+        }
+      });
+    });
+    document.addEventListener("drop", function (e) {
+      var files = e.dataTransfer && e.dataTransfer.files;
+      if (!files || !files.length) return;
+      var f = null;
+      for (var i = 0; i < files.length; i++) if (files[i].type.indexOf("image/") === 0) { f = files[i]; break; }
+      if (!f) return;
+      e.preventDefault();
+      handleImportedFile(f);
+    });
+
     function setTool(tool) {
       state.tool = tool;
       document.getElementById("btn-pencil").classList.toggle("on", tool === "pencil");
       document.getElementById("btn-eraser").classList.toggle("on", tool === "eraser");
+      document.getElementById("btn-gen").classList.toggle("on", tool === "gen");
       document.getElementById("btn-pencil").setAttribute("aria-pressed", tool === "pencil" ? "true" : "false");
       document.getElementById("btn-eraser").setAttribute("aria-pressed", tool === "eraser" ? "true" : "false");
+      document.getElementById("btn-gen").setAttribute("aria-pressed", tool === "gen" ? "true" : "false");
       if (tool !== "eraser") hideEraserCursor();
+      if (typeof syncGenUI === "function") syncGenUI();
     }
     document.getElementById("btn-pencil").addEventListener("click", function (e) {
       if (state.pencilHoldOpened) {
@@ -1767,6 +2918,8 @@
       setTool("pencil");
     });
     document.getElementById("btn-eraser").addEventListener("click", function () { setTool("eraser"); });
+    document.getElementById("btn-gen").addEventListener("click", function () { setTool("gen"); });
+
 
     (function bindPencilHold() {
       var btn = document.getElementById("btn-pencil");
@@ -1798,14 +2951,21 @@
     function undo() {
       if (state.drawing) { cancelDrawing(); return; }
       if (!state.strokes.length) return;
-      state.redo.push(state.strokes.pop());
+      var s = state.strokes.pop();
+      state.redo.push(s);
+      if (s && s.tool === "image") restoreOverlayFromStroke(s);
       replayAll();
       updateUndoButtons();
       scheduleSave();
     }
     function redo() {
       if (!state.redo.length) return;
-      state.strokes.push(state.redo.pop());
+      var s = state.redo.pop();
+      if (s && s.tool === "image" && s._overlay) {
+        var ov = overlayById(s._overlay.id) || selectedOverlay();
+        if (ov && ov.status === "preview") removeOverlay(ov, true);
+      }
+      state.strokes.push(s);
       replayAll();
       updateUndoButtons();
       scheduleSave();
@@ -1856,6 +3016,11 @@
         closeDev();
         return;
       }
+      if (e.key === "Escape") {
+        var ov = selectedOverlay && selectedOverlay();
+        if (ov && ov.status === "select") { removeOverlay(ov); return; }
+        if (genPop && genPop.classList.contains("open") && ov) { state.genSelected = null; syncGenUI(); return; }
+      }
       var key = e.key.toLowerCase();
       if ((e.metaKey || e.ctrlKey) && key === "z") {
         e.preventDefault();
@@ -1870,6 +3035,7 @@
       }
       if (key === "b" || key === "p") setTool("pencil");
       if (key === "e") setTool("eraser");
+      if (key === "g") setTool("gen");
     });
 
     function toast(msg) {
@@ -1880,11 +3046,12 @@
 
     function openDb() {
       return new Promise(function (resolve, reject) {
-        var req = indexedDB.open("block-doodle", 2);
+        var req = indexedDB.open("block-doodle", 3);
         req.onupgradeneeded = function () {
           var db = req.result;
           if (!db.objectStoreNames.contains("sheet")) db.createObjectStore("sheet");
           if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings");
+          if (!db.objectStoreNames.contains("overlays")) db.createObjectStore("overlays");
         };
         req.onsuccess = function () { resolve(req.result); };
         req.onerror = function () { reject(req.error); };
@@ -2085,6 +3252,7 @@
 
     function openDev() {
       buildDevOnce();
+    addDevGeneratorFields();
       syncDevSliders();
       devEl.classList.add("open");
       devEl.setAttribute("aria-hidden", "false");
@@ -2133,7 +3301,11 @@
       toast("Code-Defaults wiederhergestellt");
     });
     document.getElementById("dev-save").addEventListener("click", function () {
-      saveParams().then(function () {
+      var urlEl = document.getElementById("dev-gen-url");
+      var keyEl = document.getElementById("dev-gen-key");
+      if (urlEl) state.generator.endpoint = urlEl.value;
+      if (keyEl) state.generator.apiKey = keyEl.value;
+      Promise.all([saveParams(), saveGenerator()]).then(function () {
         toast("Als Standard gespeichert");
         closeDev();
       }).catch(function () { toast("Speichern fehlgeschlagen"); });
@@ -2191,8 +3363,13 @@
         flattenToBlob(function (blob) {
           if (!blob) { reject(new Error("toBlob")); return; }
           openDb().then(function (db) {
-            var tx = db.transaction("sheet", "readwrite");
+            var names = ["sheet"];
+            if (db.objectStoreNames.contains("overlays")) names.push("overlays");
+            var tx = db.transaction(names, "readwrite");
             tx.objectStore("sheet").put(blob, "main");
+            if (db.objectStoreNames.contains("overlays")) {
+              tx.objectStore("overlays").put(overlaysPayload(), "main");
+            }
             tx.oncomplete = function () { db.close(); resolve(blob.size); };
             tx.onerror = function () { reject(tx.error); };
           }).catch(reject);
@@ -2250,12 +3427,14 @@
       wantDev = q === "1" || q === "true" || q === "yes";
     } catch (err) {}
 
-    Promise.all([restore(), loadParams()]).then(function () {
+    Promise.all([restore(), loadParams(), loadGenerator(), loadOverlays()]).then(function () {
       state.ready = true;
       if (wantDev) openDev();
+      syncGenUI();
     }).catch(function () {
       state.ready = true;
       if (wantDev) openDev();
+      syncGenUI();
     });
 
     window.__doodle = {
@@ -2289,7 +3468,27 @@
       paramsJson: paramsJson,
       openDev: openDev,
       closeDev: closeDev,
-      isDevOpen: function () { return devEl.classList.contains("open"); }
+      isDevOpen: function () { return devEl.classList.contains("open"); },
+      generateFromSketch: generateFromSketch,
+      get overlays() { return state.overlays.map(function (o) { return { id: o.id, status: o.status, x: o.x, y: o.y, w: o.w, h: o.h, style: o.style, prompt: o.prompt, hasSketch: !!o.sketchBlob, hasImage: !!o.imageBlob }; }); },
+      selectedOverlay: function () {
+        var o = selectedOverlay();
+        return o ? { id: o.id, status: o.status, x: o.x, y: o.y, w: o.w, h: o.h, style: o.style } : null;
+      },
+      setSelection: function (x, y, w, h, style) {
+        state.overlays = state.overlays.filter(function (o) { return o.status !== "select"; });
+        var o = newOverlay(clampRect({ x: x, y: y, w: w, h: h }));
+        if (style) o.style = style;
+        setTool("gen");
+        syncGenUI();
+        return o.id;
+      },
+      beginGenerate: function () { var o = selectedOverlay(); return o ? beginGenerate(o) : Promise.reject(new Error("no selection")); },
+      importImage: function (blob) { var o = waitingOverlayForImport(); return o ? importImageInto(o, blob, "import") : Promise.reject(new Error("no placeholder")); },
+      acceptOverlay: function () { acceptOverlay(selectedOverlay()); },
+      discardOverlay: function () { var o = selectedOverlay(); if (o) removeOverlay(o); },
+      cropSketch: function () { var o = selectedOverlay(); return o ? cropSketch(o).then(function (r) { return r.blob; }) : Promise.reject(new Error("no selection")); },
+      get generator() { return { endpoint: (state.generator && state.generator.endpoint) || "", hasKey: !!(state.generator && state.generator.apiKey) }; }
     };
   })();
   </script>
