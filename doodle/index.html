@@ -50,6 +50,8 @@
       position: absolute;
       inset: 0;
       overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
       background:
         radial-gradient(1200px 800px at 50% 40%, #d2c9be 0%, var(--desk) 70%);
     }
@@ -333,6 +335,7 @@
       pointers: Object.create(null),
       touches: 0,
       gesture: null,
+      gestureLocked: null,
       lastTap: 0,
       lastTapX: 0,
       lastTapY: 0,
@@ -908,45 +911,100 @@
       }
     }
 
-    function beginGesture() {
-      var ts = touchList();
-      if (ts.length < 2) return;
+    function lockGesture(src) {
+      if (state.gestureLocked && state.gestureLocked !== src) return false;
+      state.gestureLocked = src;
+      return true;
+    }
+
+    function unlockGesture(src) {
+      if (state.gestureLocked === src) state.gestureLocked = null;
+    }
+
+    function applyPinchFromStart(start, midX, midY, newScale) {
+      view.scale = start.scale;
+      view.panX = start.panX;
+      view.panY = start.panY;
+      applyView();
+      zoomAt(start.midX, start.midY, newScale);
+      view.panX += midX - start.midX;
+      view.panY += midY - start.midY;
+      clampPan();
+    }
+
+    function beginTwoFingerGesture(x0, y0, x1, y1) {
+      if (!lockGesture("touch")) return;
       cancelDrawing();
-      var midX = (ts[0].x + ts[1].x) / 2;
-      var midY = (ts[0].y + ts[1].y) / 2;
+      var midX = (x0 + x1) / 2;
+      var midY = (y0 + y1) / 2;
       state.gesture = {
-        dist: Math.hypot(ts[0].x - ts[1].x, ts[0].y - ts[1].y) || 1,
+        dist: Math.hypot(x0 - x1, y0 - y1) || 1,
         midX: midX, midY: midY,
         scale: view.scale, panX: view.panX, panY: view.panY,
         t0: performance.now(), moved: false
       };
     }
 
-    function updateGesture() {
+    function updateTwoFingerGesture(x0, y0, x1, y1) {
       var g = state.gesture;
-      var ts = touchList();
-      if (!g || ts.length < 2) return;
-      var midX = (ts[0].x + ts[1].x) / 2;
-      var midY = (ts[0].y + ts[1].y) / 2;
-      var dist = Math.hypot(ts[0].x - ts[1].x, ts[0].y - ts[1].y) || 1;
-      if (Math.abs(dist - g.dist) > 10 || Math.hypot(midX - g.midX, midY - g.midY) > 10) g.moved = true;
+      if (!g || state.gestureLocked !== "touch") return;
+      var midX = (x0 + x1) / 2;
+      var midY = (y0 + y1) / 2;
+      var dist = Math.hypot(x0 - x1, y0 - y1) || 1;
+      if (Math.abs(dist - g.dist) > 8 || Math.hypot(midX - g.midX, midY - g.midY) > 8) g.moved = true;
       var newScale = clamp(g.scale * (dist / g.dist), MIN_ZOOM, MAX_ZOOM);
-      view.scale = g.scale;
-      view.panX = g.panX;
-      view.panY = g.panY;
-      applyView();
-      zoomAt(g.midX, g.midY, newScale);
-      view.panX += midX - g.midX;
-      view.panY += midY - g.midY;
-      clampPan();
+      applyPinchFromStart(g, midX, midY, newScale);
     }
 
-    function endGesture() {
+    function endTwoFingerGesture() {
       var g = state.gesture;
       state.gesture = null;
+      unlockGesture("touch");
       if (!g) return;
       var dt = performance.now() - g.t0;
       if (!g.moved && dt < 350) undo();
+    }
+
+    function beginGesture() {
+      var ts = touchList();
+      if (ts.length < 2) return;
+      beginTwoFingerGesture(ts[0].x, ts[0].y, ts[1].x, ts[1].y);
+    }
+
+    function updateGesture() {
+      var ts = touchList();
+      if (ts.length < 2) return;
+      updateTwoFingerGesture(ts[0].x, ts[0].y, ts[1].x, ts[1].y);
+    }
+
+    function endGesture() {
+      endTwoFingerGesture();
+    }
+
+    function onSafariGestureStart(e) {
+      e.preventDefault();
+      if (typeof e.scale !== "number") return;
+      if (!lockGesture("safari")) return;
+      cancelDrawing();
+      state.safariGesture = {
+        scale: view.scale, panX: view.panX, panY: view.panY,
+        midX: e.clientX, midY: e.clientY,
+        t0: performance.now()
+      };
+    }
+
+    function onSafariGestureChange(e) {
+      e.preventDefault();
+      var g = state.safariGesture;
+      if (!g || typeof e.scale !== "number" || state.gestureLocked !== "safari") return;
+      var newScale = clamp(g.scale * e.scale, MIN_ZOOM, MAX_ZOOM);
+      applyPinchFromStart(g, e.clientX, e.clientY, newScale);
+    }
+
+    function onSafariGestureEnd(e) {
+      e.preventDefault();
+      state.safariGesture = null;
+      unlockGesture("safari");
     }
 
     function maybeDoubleTap(e) {
@@ -1091,25 +1149,59 @@
       if (e.pointerType === "mouse") hideEraserCursor();
     });
 
-    window.addEventListener("wheel", function (e) {
+    function onWheel(e) {
       e.preventDefault();
+      if (state.gestureLocked === "safari" || state.gestureLocked === "touch") return;
+      var dx = e.deltaX, dy = e.deltaY;
+      if (e.deltaMode === 1) { dx *= 16; dy *= 16; }
+      else if (e.deltaMode === 2) { dx *= 160; dy *= 160; }
       if (e.ctrlKey || e.metaKey) {
-        var factor = Math.exp(-e.deltaY * 0.01);
+        cancelDrawing();
+        var factor = Math.exp(-dy * 0.01);
         zoomAt(e.clientX, e.clientY, view.scale * factor);
       } else {
-        view.panX -= e.deltaX;
-        view.panY -= e.deltaY;
+        view.panX -= dx;
+        view.panY -= dy;
         clampPan();
       }
-    }, { passive: false });
+    }
+    window.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    desk.addEventListener("wheel", onWheel, { passive: false });
 
-    function prevent(e) { e.preventDefault(); }
-    ["gesturestart", "gesturechange", "gestureend"].forEach(function (n) {
-      document.addEventListener(n, prevent, { passive: false });
-    });
-    document.addEventListener("touchmove", prevent, { passive: false });
-    document.addEventListener("contextmenu", prevent);
-    document.addEventListener("dragstart", prevent);
+    document.addEventListener("gesturestart", onSafariGestureStart, { passive: false, capture: true });
+    document.addEventListener("gesturechange", onSafariGestureChange, { passive: false, capture: true });
+    document.addEventListener("gestureend", onSafariGestureEnd, { passive: false, capture: true });
+
+    function touchPair(e) {
+      if (!e.touches || e.touches.length < 2) return null;
+      return [
+        e.touches[0].clientX, e.touches[0].clientY,
+        e.touches[1].clientX, e.touches[1].clientY
+      ];
+    }
+    document.addEventListener("touchstart", function (e) {
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+        var t = touchPair(e);
+        if (t) beginTwoFingerGesture(t[0], t[1], t[2], t[3]);
+      }
+    }, { passive: false, capture: true });
+    document.addEventListener("touchmove", function (e) {
+      e.preventDefault();
+      if (e.touches.length >= 2 && state.gestureLocked === "touch") {
+        var t = touchPair(e);
+        if (t) updateTwoFingerGesture(t[0], t[1], t[2], t[3]);
+      }
+    }, { passive: false, capture: true });
+    document.addEventListener("touchend", function (e) {
+      if (state.gestureLocked === "touch" && e.touches.length < 2) endTwoFingerGesture();
+    }, { passive: false, capture: true });
+    document.addEventListener("touchcancel", function (e) {
+      if (state.gestureLocked === "touch") endTwoFingerGesture();
+    }, { passive: false, capture: true });
+
+    document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    document.addEventListener("dragstart", function (e) { e.preventDefault(); });
     window.addEventListener("resize", function () { layout(); clampPan(); });
     window.addEventListener("orientationchange", function () { setTimeout(function () { layout(); clampPan(); }, 80); });
 
@@ -1287,8 +1379,9 @@
       saveNow: persist,
       load: restore,
       resetView: resetView,
+      zoomAt: zoomAt,
       get strokeCount() { return state.strokes.length; },
-      get view() { return view; },
+      get view() { return { scale: view.scale, panX: view.panX, panY: view.panY, sheetW: view.sheetW, sheetH: view.sheetH }; },
       screenToPaper: screenToPaper,
       ready: function () { return state.ready; }
     };
