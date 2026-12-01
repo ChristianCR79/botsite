@@ -2068,7 +2068,7 @@
     var genPop = document.getElementById("gen-pop");
     var genFile = document.getElementById("gen-file");
     state.overlays = [];
-    state.generator = { endpoint: "", apiKey: "" };
+    state.generator = { endpoint: "https://doodle-higgsfield-proxy.kistl-doodle.workers.dev", apiKey: "" };
     state.genSelected = null;
     state.genDrag = null;
     state.genCompareTimer = 0;
@@ -2734,7 +2734,8 @@
             db.close();
             var v = q.result;
             if (v && typeof v === "object") {
-              state.generator.endpoint = v.endpoint || "";
+              var ep = String(v.endpoint || "").trim();
+              if (ep) state.generator.endpoint = ep;
               state.generator.apiKey = v.apiKey || "";
             }
             syncDevGenerator();
