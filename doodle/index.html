@@ -221,8 +221,164 @@
       pointer-events: none;
       transition: opacity 0.25s;
     }
+
     #toast.show { opacity: 1; }
+
+    #dev {
+      position: fixed;
+      top: calc(10px + var(--safe-t));
+      right: calc(10px + var(--safe-r));
+      bottom: calc(86px + var(--safe-b));
+      width: min(340px, calc(100vw - 24px));
+      background: rgba(36, 33, 30, 0.94);
+      color: #f3efe6;
+      border-radius: 16px;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.35);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      touch-action: pan-y;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    #dev.open { display: flex; }
+    #dev header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px 8px;
+      flex-shrink: 0;
+    }
+    #dev h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+    #dev-close {
+      appearance: none;
+      border: 0;
+      background: rgba(255,255,255,0.08);
+      color: inherit;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    #dev-preview-wrap {
+      margin: 0 14px 8px;
+      background: var(--paper);
+      border-radius: 10px;
+      overflow: hidden;
+      height: 78px;
+      flex-shrink: 0;
+    }
+    #dev-preview { display: block; width: 100%; height: 78px; }
+    #dev-rows {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 14px 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+    #dev .group {
+      margin: 12px 0 6px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.55;
+      font-weight: 700;
+    }
+    #dev .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 2px 10px;
+      margin-bottom: 9px;
+      align-items: center;
+    }
+    #dev .row label { font-size: 13px; font-weight: 500; }
+    #dev .row .val {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
+      font-size: 13px;
+      font-weight: 650;
+      min-width: 3.4em;
+      text-align: right;
+      opacity: 0.92;
+    }
+    #dev .row input[type="range"] {
+      grid-column: 1 / -1;
+      width: 100%;
+      margin: 0;
+      accent-color: #e8e0d2;
+      height: 22px;
+    }
+    #dev footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px 12px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      flex-shrink: 0;
+    }
+    #dev footer button {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font: 600 12.5px/1.2 -apple-system, sans-serif;
+      background: rgba(255,255,255,0.1);
+      color: #f3efe6;
+      cursor: pointer;
+    }
+    #dev footer button.primary { background: #f3efe4; color: #2a2622; }
+    #dev-import-box {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgba(20,18,16,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    #dev-import-box.open { display: flex; }
+    #dev-import-box .box {
+      width: min(420px, 100%);
+      background: #2c2926;
+      color: #f3efe6;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.4);
+    }
+    #dev-import-box h3 { margin: 0 0 8px; font-size: 15px; }
+    #dev-import-box textarea {
+      width: 100%;
+      min-height: 140px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #1c1a18;
+      color: #f3efe6;
+      font: 12px/1.4 ui-monospace, Menlo, monospace;
+      padding: 8px;
+      resize: vertical;
+      box-sizing: border-box;
+    }
+    #dev-import-box .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+    #dev-import-box button {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font: 600 13px/1 -apple-system, sans-serif;
+      background: rgba(255,255,255,0.1);
+      color: #f3efe6;
+      cursor: pointer;
+    }
+    #dev-import-box .primary { background: #f3efe4; color: #2a2622; }
   </style>
+
 </head>
 <body>
   <div id="desk">
@@ -277,6 +433,33 @@
     </div>
   </div>
   <div id="toast" role="status"></div>
+  <aside id="dev" aria-hidden="true" aria-label="Entwicklung">
+    <header>
+      <h2>Entwicklung</h2>
+      <button type="button" id="dev-close" title="Menü ausblenden" aria-label="Menü ausblenden">&times;</button>
+    </header>
+    <div id="dev-preview-wrap"><canvas id="dev-preview" width="600" height="144" aria-hidden="true"></canvas></div>
+    <div id="dev-rows"></div>
+    <footer>
+      <button type="button" id="dev-save" class="primary">Als Standard speichern</button>
+      <button type="button" id="dev-reset">Zurücksetzen</button>
+      <button type="button" id="dev-export">JSON kopieren</button>
+      <button type="button" id="dev-import">Import</button>
+      <button type="button" id="dev-hide">Menü ausblenden</button>
+    </footer>
+  </aside>
+  <div id="dev-import-box" aria-hidden="true">
+    <div class="box">
+      <h3>Parameter importieren</h3>
+      <textarea id="dev-import-text" placeholder="JSON hier einfügen" spellcheck="false"></textarea>
+      <div class="actions">
+        <button type="button" id="dev-import-file">Datei wählen</button>
+        <button type="button" id="dev-import-cancel">Abbrechen</button>
+        <button type="button" id="dev-import-ok" class="primary">Übernehmen</button>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="dev-file" accept="application/json,.json" hidden>
 
   <script>
   (function () {
@@ -289,13 +472,51 @@
     var MM = PAPER_W / ASPECT_W;
     var PAPER = "#f3efe4";
     var GRAPHITE = "#2a2622";
-    var BASE_RADIUS = (0.55 * MM) / 2;
-    var ERASER_R = (8 * MM) / 2;
     var NEUTRAL_VEL = 0.7;
     var VEL_FLOOR = 0.4;
     var NEUTRAL_PRESS = 0.5;
-    var MIN_ZOOM = 1;
-    var MAX_ZOOM = 6;
+
+    var CODE_DEFAULTS = {
+      widthMm: 0.55,
+      widthMinMm: 0.22,
+      widthMaxMm: 1.40,
+      alphaMin: 0.15,
+      alphaMax: 0.95,
+      alphaExp: 1.25,
+      pressSmooth: 0.65,
+      velSens: 0.70,
+      tiltSens: 1.05,
+      taper: 1.00,
+      grain: 1.00,
+      eraserMm: 8.00,
+      eraserSoft: 0.65,
+      zoomMin: 1.00,
+      zoomMax: 6.00
+    };
+    var PARAM_META = [
+      { group: "Bleistift", key: "widthMm", label: "Grundbreite (mm)", min: 0.15, max: 2, step: 0.01, fmt: 2 },
+      { group: "Bleistift", key: "widthMinMm", label: "Min. Breite (mm)", min: 0.08, max: 1.5, step: 0.01, fmt: 2 },
+      { group: "Bleistift", key: "widthMaxMm", label: "Max. Breite (mm)", min: 0.3, max: 4, step: 0.01, fmt: 2 },
+      { group: "Bleistift", key: "alphaMin", label: "Deckkraft min", min: 0.02, max: 0.8, step: 0.01, fmt: 2 },
+      { group: "Bleistift", key: "alphaMax", label: "Deckkraft max", min: 0.2, max: 1, step: 0.01, fmt: 2 },
+      { group: "Bleistift", key: "alphaExp", label: "Deckkraft-Kurve", min: 0.4, max: 3, step: 0.05, fmt: 2 },
+      { group: "Bleistift", key: "pressSmooth", label: "Druck-Glättung", min: 0, max: 0.95, step: 0.01, fmt: 2 },
+      { group: "Bleistift", key: "velSens", label: "Tempo-Einfluss", min: 0, max: 2.5, step: 0.05, fmt: 2 },
+      { group: "Bleistift", key: "tiltSens", label: "Neigungs-Einfluss", min: 0, max: 3, step: 0.05, fmt: 2 },
+      { group: "Bleistift", key: "taper", label: "Ein-/Auslauf", min: 0, max: 2.5, step: 0.05, fmt: 2 },
+      { group: "Bleistift", key: "grain", label: "Körnung", min: 0, max: 2, step: 0.05, fmt: 2 },
+      { group: "Radierer", key: "eraserMm", label: "Größe (mm)", min: 2, max: 24, step: 0.1, fmt: 1 },
+      { group: "Radierer", key: "eraserSoft", label: "Weichheit", min: 0, max: 1, step: 0.01, fmt: 2 },
+      { group: "Ansicht", key: "zoomMin", label: "Zoom min", min: 0.5, max: 2, step: 0.05, fmt: 2 },
+      { group: "Ansicht", key: "zoomMax", label: "Zoom max", min: 2, max: 12, step: 0.1, fmt: 1 }
+    ];
+    var P = {};
+    Object.keys(CODE_DEFAULTS).forEach(function (k) { P[k] = CODE_DEFAULTS[k]; });
+
+    function zoomMin() { return Number(P.zoomMin) || 1; }
+    function zoomMax() { return Math.max(zoomMin(), Number(P.zoomMax) || 6); }
+    function baseRadius() { return (P.widthMm * MM) / 2; }
+    function eraserRadius() { return (P.eraserMm * MM) / 2; }
 
     var desk = document.getElementById("desk");
     var sheet = document.getElementById("sheet");
@@ -305,6 +526,8 @@
     var bar = document.getElementById("bar");
     var confirmEl = document.getElementById("confirm");
     var toastEl = document.getElementById("toast");
+    var devEl = document.getElementById("dev");
+    var devImportBox = document.getElementById("dev-import-box");
 
     paper.width = PAPER_W;
     paper.height = PAPER_H;
@@ -439,15 +662,16 @@
     }
 
     function resetView() {
-      view.scale = 1;
+      view.scale = clamp(1, zoomMin(), zoomMax());
       view.panX = 0;
       view.panY = 0;
       applyView();
     }
 
     function clampPan() {
-      if (view.scale <= 1.001) {
-        view.scale = 1;
+      view.scale = clamp(view.scale, zoomMin(), zoomMax());
+      if (view.scale <= 1.001 && zoomMin() >= 0.999) {
+        view.scale = Math.max(1, zoomMin());
         view.panX = 0;
         view.panY = 0;
         applyView();
@@ -480,7 +704,7 @@
 
     function zoomAt(sx, sy, newScale) {
       var p = screenToPaper(sx, sy);
-      view.scale = clamp(newScale, MIN_ZOOM, MAX_ZOOM);
+      view.scale = clamp(newScale, zoomMin(), zoomMax());
       applyView();
       var rect = sheet.getBoundingClientRect();
       var nx = rect.left + (p.x / PAPER_W) * rect.width;
@@ -496,7 +720,7 @@
     }
 
     function showEraserCursor(clientX, clientY) {
-      var r = paperToScreenRadius(ERASER_R);
+      var r = paperToScreenRadius(eraserRadius());
       cursor.style.width = (r * 2) + "px";
       cursor.style.height = (r * 2) + "px";
       cursor.style.left = clientX + "px";
@@ -546,15 +770,20 @@
     function radiusFor(pt) {
       var pFactor = Math.max(0.28, 1 + 0.9 * (pt.pressure - 0.5));
       var v = typeof pt.velForWidth === "number" ? pt.velForWidth : Math.max(pt.velocity, VEL_FLOOR);
-      var vFactor = Math.max(0.28, 1 / (1 + 0.7 * v));
+      var vFactor = Math.max(0.28, 1 / (1 + P.velSens * v));
       var flat = 1 - clamp(pt.altitude / (Math.PI / 2), 0, 1);
-      var tFactor = 1 + flat * 1.05;
-      return Math.max(0.35, BASE_RADIUS * pFactor * vFactor * tFactor);
+      var tFactor = 1 + flat * P.tiltSens;
+      var r = baseRadius() * pFactor * vFactor * tFactor;
+      var rMin = (P.widthMinMm * MM) / 2;
+      var rMax = (P.widthMaxMm * MM) / 2;
+      if (rMax < rMin) { var tmp = rMin; rMin = rMax; rMax = tmp; }
+      return clamp(r, Math.max(0.2, rMin), Math.max(rMin, rMax));
     }
 
     function pencilAlpha(pressure) {
       var p = clamp(pressure, 0, 1);
-      return clamp(0.15 + 0.80 * Math.pow(p, 1.25), 0.12, 0.98);
+      var a = P.alphaMin + (P.alphaMax - P.alphaMin) * Math.pow(p, Math.max(0.05, P.alphaExp));
+      return clamp(a, 0.02, 1);
     }
 
     function pointPencilAlpha(pt) {
@@ -594,9 +823,11 @@
           velocity = rec.velEma;
           if (rec.sampleIndex < 2) {
             var limited = clamp(rawPress, rec.pressEma - 0.12, rec.pressEma + 0.12);
-            rec.pressEma = rec.pressEma * 0.82 + limited * 0.18;
+            var firstKeep = Math.min(0.95, clamp(P.pressSmooth, 0, 0.95) + 0.17);
+            rec.pressEma = rec.pressEma * firstKeep + limited * (1 - firstKeep);
           } else {
-            rec.pressEma = rec.pressEma * 0.65 + rawPress * 0.35;
+            var keep = clamp(P.pressSmooth, 0, 0.95);
+            rec.pressEma = rec.pressEma * keep + rawPress * (1 - keep);
           }
           pressure = rec.pressEma;
         }
@@ -656,8 +887,9 @@
       var pts = stroke.points;
       if (!pts.length) return;
       var total = measureStroke(stroke);
-      var inLen = 8 + 0.55 * MM * 0.85;
-      var outLen = 10 + 0.55 * MM;
+      var taper = Math.max(0, P.taper);
+      var inLen = (8 + P.widthMm * MM * 0.85) * taper;
+      var outLen = (10 + P.widthMm * MM) * taper;
       if (stroke.tool === "eraser") { inLen = 0; outLen = 0; }
       if (total > 0 && inLen + outLen > 0) {
         var cap = total * 0.4;
@@ -669,7 +901,7 @@
         outLen = Math.min(outLen, cap);
       }
       if (pts.length < 2 || total < 2.5) {
-        var tapR = Math.max(0.5, BASE_RADIUS * 0.22);
+        var tapR = Math.max(0.5, baseRadius() * 0.22);
         for (var k = 0; k < pts.length; k++) pts[k].radius = tapR;
         return;
       }
@@ -769,7 +1001,8 @@
       for (var i = 0; i < pts.length; i++) {
         var p = pts[i];
         var a0 = pointPencilAlpha(p);
-        var ngr = 2 + Math.floor(p.radius);
+        if (P.grain > 0.01) {
+        var ngr = Math.max(0, Math.round((2 + Math.floor(p.radius)) * P.grain));
         for (var k = 0; k < ngr; k++) {
           var gx = p.x + (hashNoise(p.x + k, p.y) - 0.5) * p.radius * 2.2;
           var gy = p.y + (hashNoise(p.y + k + 2, p.x) - 0.5) * p.radius * 2.2;
@@ -778,6 +1011,7 @@
           g.beginPath();
           g.arc(gx, gy, 0.35 + hashNoise(k, p.y) * 0.7, 0, Math.PI * 2);
           g.fill();
+        }
         }
       }
       g.restore();
@@ -813,15 +1047,20 @@
     }
 
     function stampEraser(ctx, x, y) {
+      var R = eraserRadius();
+      var soft = clamp(P.eraserSoft, 0, 1);
+      var inner = R * clamp(0.92 - soft * 0.88, 0, 0.95);
+      var midPos = clamp(0.85 - 0.35 * soft, 0.2, 0.96);
+      var midA = 0.95 - 0.20 * soft;
       ctx.save();
       ctx.globalCompositeOperation = "destination-out";
-      var g = ctx.createRadialGradient(x, y, ERASER_R * 0.35, x, y, ERASER_R);
+      var g = ctx.createRadialGradient(x, y, inner, x, y, R);
       g.addColorStop(0, "rgba(0,0,0,1)");
-      g.addColorStop(0.62, "rgba(0,0,0,0.82)");
+      g.addColorStop(midPos, "rgba(0,0,0," + midA + ")");
       g.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(x, y, ERASER_R, 0, Math.PI * 2);
+      ctx.arc(x, y, R, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -834,7 +1073,7 @@
       for (var i = 1; i < pts.length; i++) {
         var p = pts[i];
         var dist = Math.hypot(p.x - prev.x, p.y - prev.y);
-        var step = ERASER_R * 0.35;
+        var step = eraserRadius() * 0.35;
         var n = Math.max(1, Math.ceil(dist / step));
         for (var k = 1; k <= n; k++) {
           var t = k / n;
@@ -952,7 +1191,7 @@
       var midY = (y0 + y1) / 2;
       var dist = Math.hypot(x0 - x1, y0 - y1) || 1;
       if (Math.abs(dist - g.dist) > 8 || Math.hypot(midX - g.midX, midY - g.midY) > 8) g.moved = true;
-      var newScale = clamp(g.scale * (dist / g.dist), MIN_ZOOM, MAX_ZOOM);
+      var newScale = clamp(g.scale * (dist / g.dist), zoomMin(), zoomMax());
       applyPinchFromStart(g, midX, midY, newScale);
     }
 
@@ -982,6 +1221,7 @@
     }
 
     function onSafariGestureStart(e) {
+      if (inChrome(e)) return;
       e.preventDefault();
       if (typeof e.scale !== "number") return;
       if (!lockGesture("safari")) return;
@@ -997,7 +1237,7 @@
       e.preventDefault();
       var g = state.safariGesture;
       if (!g || typeof e.scale !== "number" || state.gestureLocked !== "safari") return;
-      var newScale = clamp(g.scale * e.scale, MIN_ZOOM, MAX_ZOOM);
+      var newScale = clamp(g.scale * e.scale, zoomMin(), zoomMax());
       applyPinchFromStart(g, e.clientX, e.clientY, newScale);
     }
 
@@ -1032,7 +1272,7 @@
     }
 
     function onDown(e) {
-      if (e.target.closest && e.target.closest("#bar, #confirm")) return;
+      if (inChrome(e)) return;
       state.pointers[e.pointerId] = { x: e.clientX, y: e.clientY, type: e.pointerType, t: performance.now() };
       if (e.pointerType === "touch") {
         if (touchCount() >= 2) beginGesture();
@@ -1091,7 +1331,7 @@
           var pts = d.stroke.points;
           var prev = pts[pts.length - 2] || pt;
           var dist = Math.hypot(pt.x - prev.x, pt.y - prev.y);
-          var n = Math.max(1, Math.ceil(dist / (ERASER_R * 0.35)));
+          var n = Math.max(1, Math.ceil(dist / (eraserRadius() * 0.35)));
           for (var k = 1; k <= n; k++) {
             var t = k / n;
             stampEraser(paperCtx, prev.x + (pt.x - prev.x) * t, prev.y + (pt.y - prev.y) * t);
@@ -1149,7 +1389,12 @@
       if (e.pointerType === "mouse") hideEraserCursor();
     });
 
+    function inChrome(e) {
+      return !!(e.target && e.target.closest && e.target.closest("#bar, #confirm, #dev, #dev-import-box"));
+    }
+
     function onWheel(e) {
+      if (inChrome(e)) return;
       e.preventDefault();
       if (state.gestureLocked === "safari" || state.gestureLocked === "touch") return;
       var dx = e.deltaX, dy = e.deltaY;
@@ -1213,8 +1458,39 @@
       document.getElementById("btn-eraser").setAttribute("aria-pressed", tool === "eraser" ? "true" : "false");
       if (tool !== "eraser") hideEraserCursor();
     }
-    document.getElementById("btn-pencil").addEventListener("click", function () { setTool("pencil"); });
+    document.getElementById("btn-pencil").addEventListener("click", function (e) {
+      if (state.pencilHoldOpened) {
+        e.preventDefault();
+        e.stopPropagation();
+        state.pencilHoldOpened = false;
+        return;
+      }
+      setTool("pencil");
+    });
     document.getElementById("btn-eraser").addEventListener("click", function () { setTool("eraser"); });
+
+    (function bindPencilHold() {
+      var btn = document.getElementById("btn-pencil");
+      var timer = 0, sx = 0, sy = 0;
+      function cancel() { if (timer) { clearTimeout(timer); timer = 0; } }
+      btn.addEventListener("pointerdown", function (e) {
+        state.pencilHoldOpened = false;
+        sx = e.clientX; sy = e.clientY;
+        cancel();
+        timer = setTimeout(function () {
+          timer = 0;
+          state.pencilHoldOpened = true;
+          openDev();
+        }, 1500);
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) {
+        btn.addEventListener(n, cancel);
+      });
+      btn.addEventListener("pointermove", function (e) {
+        if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 14) cancel();
+      });
+      btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    })();
 
     function updateUndoButtons() {
       document.getElementById("btn-undo").disabled = state.strokes.length === 0;
@@ -1271,8 +1547,14 @@
     });
 
     document.addEventListener("keydown", function (e) {
+      var tag = (e.target && e.target.tagName) || "";
+      var typing = tag === "INPUT" || tag === "TEXTAREA" || !!(e.target && e.target.isContentEditable);
       if (confirmEl.classList.contains("show")) {
         if (e.key === "Escape") confirmEl.classList.remove("show");
+        return;
+      }
+      if (e.key === "Escape" && devEl.classList.contains("open")) {
+        closeDev();
         return;
       }
       var key = e.key.toLowerCase();
@@ -1282,6 +1564,11 @@
         return;
       }
       if ((e.metaKey || e.ctrlKey) && key === "y") { e.preventDefault(); redo(); return; }
+      if (typing) return;
+      if (key === "d" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        noteDevKey();
+        return;
+      }
       if (key === "b" || key === "p") setTool("pencil");
       if (key === "e") setTool("eraser");
     });
@@ -1294,14 +1581,310 @@
 
     function openDb() {
       return new Promise(function (resolve, reject) {
-        var req = indexedDB.open("block-doodle", 1);
+        var req = indexedDB.open("block-doodle", 2);
         req.onupgradeneeded = function () {
-          if (!req.result.objectStoreNames.contains("sheet")) req.result.createObjectStore("sheet");
+          var db = req.result;
+          if (!db.objectStoreNames.contains("sheet")) db.createObjectStore("sheet");
+          if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings");
         };
         req.onsuccess = function () { resolve(req.result); };
         req.onerror = function () { reject(req.error); };
       });
     }
+
+    function snapshotParams() {
+      var o = {};
+      Object.keys(CODE_DEFAULTS).forEach(function (k) { o[k] = P[k]; });
+      return o;
+    }
+
+    function metaFor(key) {
+      for (var i = 0; i < PARAM_META.length; i++) if (PARAM_META[i].key === key) return PARAM_META[i];
+      return null;
+    }
+
+    function sanitizeParams(obj) {
+      var out = snapshotParams();
+      Object.keys(CODE_DEFAULTS).forEach(function (k) { out[k] = CODE_DEFAULTS[k]; });
+      var src = obj && obj.params && typeof obj.params === "object" ? obj.params : obj;
+      if (!src || typeof src !== "object") return out;
+      Object.keys(CODE_DEFAULTS).forEach(function (k) {
+        var v = Number(src[k]);
+        if (!isFinite(v)) return;
+        var m = metaFor(k);
+        if (m) v = clamp(v, m.min, m.max);
+        out[k] = v;
+      });
+      return out;
+    }
+
+    function applyParams(obj) {
+      var next = sanitizeParams(obj);
+      Object.keys(CODE_DEFAULTS).forEach(function (k) { P[k] = next[k]; });
+      if (view && typeof view.scale === "number") {
+        view.scale = clamp(view.scale, zoomMin(), zoomMax());
+        if (typeof clampPan === "function") clampPan();
+      }
+      syncDevSliders();
+      scheduleDevPreview();
+    }
+
+    function loadParams() {
+      return openDb().then(function (db) {
+        return new Promise(function (resolve) {
+          if (!db.objectStoreNames.contains("settings")) { db.close(); resolve(false); return; }
+          var tx = db.transaction("settings", "readonly");
+          var q = tx.objectStore("settings").get("params");
+          q.onsuccess = function () {
+            db.close();
+            if (q.result) applyParams(q.result);
+            resolve(!!q.result);
+          };
+          q.onerror = function () { db.close(); resolve(false); };
+        });
+      }).catch(function () { return false; });
+    }
+
+    function saveParams() {
+      var payload = { version: 1, params: snapshotParams() };
+      return openDb().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction("settings", "readwrite");
+          tx.objectStore("settings").put(payload, "params");
+          tx.oncomplete = function () { db.close(); resolve(payload); };
+          tx.onerror = function () { reject(tx.error); };
+        });
+      });
+    }
+
+    function paramsJson() {
+      return JSON.stringify({ version: 1, params: snapshotParams() }, null, 2);
+    }
+
+    var devBuilt = false;
+    var devPreviewTimer = 0;
+    var dKeyTimes = [];
+
+    function formatParam(m, v) {
+      var n = Number(v);
+      if (!isFinite(n)) return "–";
+      return n.toFixed(m.fmt);
+    }
+
+    function buildDevOnce() {
+      if (devBuilt) return;
+      devBuilt = true;
+      var root = document.getElementById("dev-rows");
+      var lastGroup = "";
+      PARAM_META.forEach(function (m) {
+        if (m.group !== lastGroup) {
+          var g = document.createElement("div");
+          g.className = "group";
+          g.textContent = m.group;
+          root.appendChild(g);
+          lastGroup = m.group;
+        }
+        var row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = '<label for="dev-' + m.key + '">' + m.label + '</label>' +
+          '<span class="val" id="dev-val-' + m.key + '"></span>' +
+          '<input type="range" id="dev-' + m.key + '" min="' + m.min + '" max="' + m.max + '" step="' + m.step + '" />';
+        root.appendChild(row);
+        row.querySelector("input").addEventListener("input", function () {
+          var v = Number(this.value);
+          if (!isFinite(v)) return;
+          P[m.key] = v;
+          document.getElementById("dev-val-" + m.key).textContent = formatParam(m, v);
+          if (m.key === "zoomMin" || m.key === "zoomMax") {
+            view.scale = clamp(view.scale, zoomMin(), zoomMax());
+            clampPan();
+          }
+          scheduleDevPreview();
+        });
+      });
+      syncDevSliders();
+    }
+
+    function syncDevSliders() {
+      if (!devBuilt) return;
+      PARAM_META.forEach(function (m) {
+        var input = document.getElementById("dev-" + m.key);
+        var label = document.getElementById("dev-val-" + m.key);
+        if (input) input.value = String(P[m.key]);
+        if (label) label.textContent = formatParam(m, P[m.key]);
+      });
+    }
+
+    function scheduleDevPreview() {
+      if (devPreviewTimer) cancelAnimationFrame(devPreviewTimer);
+      devPreviewTimer = requestAnimationFrame(function () {
+        devPreviewTimer = 0;
+        renderDevPreview();
+      });
+    }
+
+    function renderDevPreview() {
+      var c = document.getElementById("dev-preview");
+      if (!c || !devEl.classList.contains("open")) return;
+      var cssW = c.clientWidth || 300;
+      var cssH = c.clientHeight || 72;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      c.width = Math.round(cssW * dpr);
+      c.height = Math.round(cssH * dpr);
+      var ctx = c.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(0, 0, cssW, cssH);
+      var scale = 2.15;
+      function mk(pressure, alt) {
+        var pt = {
+          x: 0, y: 0, pressure: pressure, velocity: VEL_FLOOR,
+          velForWidth: VEL_FLOOR, altitude: alt, rawRadius: 0, radius: 0
+        };
+        pt.rawRadius = radiusFor(pt);
+        pt.radius = pt.rawRadius * scale;
+        return pt;
+      }
+      function strokeAt(y, pressure, alt) {
+        var sample = mk(pressure, alt);
+        var r = Math.max(0.7, sample.radius);
+        var a = pencilAlpha(pressure);
+        var x0 = 14, x1 = cssW - 14;
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(42,38,34," + a + ")";
+        ctx.lineWidth = r * 2;
+        ctx.beginPath();
+        ctx.moveTo(x0, y);
+        ctx.lineTo(x1, y);
+        ctx.stroke();
+        if (P.grain > 0.01) {
+          var ngr = Math.max(0, Math.round((2 + Math.floor(r)) * P.grain));
+          var dots = Math.max(8, Math.round((x1 - x0) / 9));
+          for (var i = 0; i <= dots; i++) {
+            var x = x0 + (x1 - x0) * (i / dots);
+            for (var k = 0; k < ngr; k++) {
+              ctx.fillStyle = "rgba(42,38,34," + (a * (0.28 + 0.3 * hashNoise(x, k + y))) + ")";
+              ctx.beginPath();
+              ctx.arc(
+                x + (hashNoise(x + k, y) - 0.5) * r * 2.0,
+                y + (hashNoise(y + k + 2, x) - 0.5) * r * 2.0,
+                0.35 + hashNoise(k, y) * 0.55,
+                0, Math.PI * 2
+              );
+              ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+      }
+      strokeAt(cssH * 0.26, 0.28, Math.PI / 2);
+      strokeAt(cssH * 0.50, 0.55, Math.PI / 2.6);
+      strokeAt(cssH * 0.76, 0.88, Math.PI / 3.2);
+    }
+
+    function openDev() {
+      buildDevOnce();
+      syncDevSliders();
+      devEl.classList.add("open");
+      devEl.setAttribute("aria-hidden", "false");
+      scheduleDevPreview();
+    }
+
+    function closeDev() {
+      devEl.classList.remove("open");
+      devEl.setAttribute("aria-hidden", "true");
+      closeImportBox();
+    }
+
+    function noteDevKey() {
+      var now = performance.now();
+      dKeyTimes.push(now);
+      dKeyTimes = dKeyTimes.filter(function (t) { return now - t < 1200; });
+      if (dKeyTimes.length >= 3) {
+        dKeyTimes = [];
+        if (devEl.classList.contains("open")) closeDev(); else openDev();
+      }
+    }
+
+    function closeImportBox() {
+      devImportBox.classList.remove("open");
+      devImportBox.setAttribute("aria-hidden", "true");
+    }
+
+    function openImportBox() {
+      devImportBox.classList.add("open");
+      devImportBox.setAttribute("aria-hidden", "false");
+      var ta = document.getElementById("dev-import-text");
+      ta.value = "";
+      setTimeout(function () { ta.focus(); }, 40);
+    }
+
+    function importParamsText(raw) {
+      var data = JSON.parse(raw);
+      applyParams(data);
+      toast("Parameter übernommen");
+    }
+
+    document.getElementById("dev-close").addEventListener("click", closeDev);
+    document.getElementById("dev-hide").addEventListener("click", closeDev);
+    document.getElementById("dev-reset").addEventListener("click", function () {
+      applyParams(CODE_DEFAULTS);
+      toast("Code-Defaults wiederhergestellt");
+    });
+    document.getElementById("dev-save").addEventListener("click", function () {
+      saveParams().then(function () {
+        toast("Als Standard gespeichert");
+        closeDev();
+      }).catch(function () { toast("Speichern fehlgeschlagen"); });
+    });
+    document.getElementById("dev-export").addEventListener("click", function () {
+      var text = paramsJson();
+      function fallback() {
+        var a = document.createElement("a");
+        var url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+        a.href = url;
+        a.download = "doodle-params.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        toast("JSON exportiert");
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast("JSON kopiert"); }).catch(fallback);
+      } else fallback();
+    });
+    document.getElementById("dev-import").addEventListener("click", openImportBox);
+    document.getElementById("dev-import-cancel").addEventListener("click", closeImportBox);
+    document.getElementById("dev-import-ok").addEventListener("click", function () {
+      var raw = document.getElementById("dev-import-text").value;
+      try {
+        importParamsText(raw);
+        closeImportBox();
+      } catch (err) {
+        toast("JSON ungültig");
+      }
+    });
+    document.getElementById("dev-import-file").addEventListener("click", function () {
+      document.getElementById("dev-file").click();
+    });
+    document.getElementById("dev-file").addEventListener("change", function () {
+      var f = this.files && this.files[0];
+      this.value = "";
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          importParamsText(String(reader.result || ""));
+          closeImportBox();
+        } catch (err) {
+          toast("JSON ungültig");
+        }
+      };
+      reader.readAsText(f);
+    });
 
     function persist() {
       return new Promise(function (resolve, reject) {
@@ -1358,11 +1941,20 @@
     fillPaper(baseCtx);
     layout();
     updateUndoButtons();
+    buildDevOnce();
 
-    restore().then(function () {
+    var wantDev = false;
+    try {
+      var q = new URLSearchParams(location.search).get("dev");
+      wantDev = q === "1" || q === "true" || q === "yes";
+    } catch (err) {}
+
+    Promise.all([restore(), loadParams()]).then(function () {
       state.ready = true;
+      if (wantDev) openDev();
     }).catch(function () {
       state.ready = true;
+      if (wantDev) openDev();
     });
 
     window.__doodle = {
@@ -1383,7 +1975,17 @@
       get strokeCount() { return state.strokes.length; },
       get view() { return { scale: view.scale, panX: view.panX, panY: view.panY, sheetW: view.sheetW, sheetH: view.sheetH }; },
       screenToPaper: screenToPaper,
-      ready: function () { return state.ready; }
+      ready: function () { return state.ready; },
+      defaults: CODE_DEFAULTS,
+      get params() { return snapshotParams(); },
+      applyParams: applyParams,
+      saveParams: saveParams,
+      loadParams: loadParams,
+      resetParams: function () { applyParams(CODE_DEFAULTS); },
+      paramsJson: paramsJson,
+      openDev: openDev,
+      closeDev: closeDev,
+      isDevOpen: function () { return devEl.classList.contains("open"); }
     };
   })();
   </script>
