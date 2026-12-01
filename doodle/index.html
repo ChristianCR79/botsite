@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Block">
+  <meta name="theme-color" content="#c4bbb0">
+  <meta name="format-detection" content="telephone=no">
+  <title>Block</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%23f3efe4' width='64' height='64' rx='12'/%3E%3Cpath stroke='%232a2622' stroke-width='4' stroke-linecap='round' fill='none' d='M16 44l28-28'/%3E%3C/svg%3E">
+  <link rel="manifest" id="manifest">
+  <style>
+    :root {
+      --paper: #f3efe4;
+      --desk: #c4bbb0;
+      --ink: #2a2622;
+      --bar: rgba(38, 34, 30, 0.88);
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      position: fixed;
+      inset: 0;
+      background: var(--desk);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-text-size-adjust: 100%;
+      overscroll-behavior: none;
+    }
+
+    #desk {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(1200px 800px at 50% 40%, #d2c9be 0%, var(--desk) 70%);
+    }
+
+    #sheet {
+      position: absolute;
+      background: var(--paper);
+      border-radius: 2px;
+      box-shadow:
+        0 1px 1px rgba(40, 30, 20, 0.08),
+        0 12px 36px rgba(40, 30, 20, 0.22),
+        0 2px 6px rgba(40, 30, 20, 0.12);
+      touch-action: none;
+      will-change: transform;
+    }
+
+    #paper {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    #bind {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 22px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 36px;
+      padding-top: 7px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    #bind i {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #7a746c, #3a3530 70%);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.18),
+        0 0 0 2px rgba(80, 70, 60, 0.08);
+      display: block;
+    }
+
+    #cursor {
+      position: fixed;
+      pointer-events: none;
+      border: 1.5px solid rgba(40, 34, 28, 0.45);
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 8;
+      display: none;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+    }
+    #cursor.show { display: block; }
+
+    #bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(12px + var(--safe-b));
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      background: var(--bar);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+      touch-action: manipulation;
+    }
+
+    #bar button {
+      appearance: none;
+      border: 0;
+      margin: 0;
+      background: transparent;
+      color: #f3efe6;
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #bar button.mini {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      color: rgba(243, 239, 230, 0.78);
+    }
+    #bar button svg { width: 28px; height: 28px; display: block; }
+    #bar button.mini svg { width: 20px; height: 20px; }
+    #bar button.on {
+      background: #efe8d8;
+      color: #2a2622;
+    }
+    #bar button:disabled { opacity: 0.32; }
+    #bar button:active:not(:disabled) { transform: scale(0.96); }
+    #bar .sep {
+      width: 1px;
+      height: 26px;
+      background: rgba(255, 255, 255, 0.14);
+      margin: 0 4px;
+    }
+
+    #confirm {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(30, 26, 22, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      touch-action: manipulation;
+    }
+    #confirm.show { display: flex; }
+    #confirm .box {
+      background: #f7f3ea;
+      color: #2a2622;
+      border-radius: 18px;
+      padding: 22px 22px 16px;
+      width: min(360px, 100%);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
+    }
+    #confirm p {
+      margin: 0 0 18px;
+      font-size: 17px;
+      line-height: 1.35;
+      font-weight: 500;
+    }
+    #confirm .actions { display: flex; justify-content: flex-end; gap: 8px; }
+    #confirm button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      font: 600 15px/1 -apple-system, sans-serif;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    #confirm #confirm-yes { background: #2a2622; color: #f3efe4; }
+
+    #toast {
+      position: fixed;
+      top: calc(12px + var(--safe-t));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bar);
+      color: #f3efe6;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="desk">
+    <div id="sheet">
+      <div id="bind" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <canvas id="paper"></canvas>
+    </div>
+  </div>
+  <div id="cursor" aria-hidden="true"></div>
+  <nav id="bar" aria-label="Werkzeuge">
+    <button type="button" id="btn-pencil" class="on" title="Bleistift (B)" aria-label="Bleistift" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.5 4.5l5 5L8 21H3v-5L14.5 4.5z"/>
+        <path d="M12.5 6.5l5 5"/>
+      </svg>
+    </button>
+    <button type="button" id="btn-eraser" title="Radiergummi (E)" aria-label="Radiergummi" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18.5 8.5l-6-6-9 9 6 6 9-9z"/>
+        <path d="M6.5 14.5L13 21h8"/>
+      </svg>
+    </button>
+    <span class="sep"></span>
+    <button type="button" class="mini" id="btn-undo" title="Rückgängig" aria-label="Rückgängig" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 7H5v4"/><path d="M5 11c2.2-3.3 5.5-5 9-5a8 8 0 1 1-1 15.9"/>
+      </svg>
+    </button>
+    <button type="button" class="mini" id="btn-redo" title="Wiederholen" aria-label="Wiederholen" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 7h4v4"/><path d="M19 11c-2.2-3.3-5.5-5-9-5A8 8 0 1 0 11 21.9"/>
+      </svg>
+    </button>
+    <button type="button" class="mini" id="btn-clear" title="Blatt leeren" aria-label="Blatt leeren">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 13h8l1-13"/>
+      </svg>
+    </button>
+    <button type="button" class="mini" id="btn-export" title="Als PNG sichern" aria-label="Als PNG sichern">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/>
+      </svg>
+    </button>
+  </nav>
+  <div id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-msg">
+    <div class="box">
+      <p id="confirm-msg">Das Blatt leeren? Das lässt sich nicht rückgängig machen.</p>
+      <div class="actions">
+        <button type="button" id="confirm-no">Abbrechen</button>
+        <button type="button" id="confirm-yes">Leeren</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" role="status"></div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var ASPECT_W = 420, ASPECT_H = 297;
+    var TILE = 22;
+    var PAPER_W = 140 * TILE;
+    var PAPER_H = 99 * TILE;
+    var MM = PAPER_W / ASPECT_W;
+    var PAPER = "#f3efe4";
+    var GRAPHITE = "#2a2622";
+    var BASE_RADIUS = (0.55 * MM) / 2;
+    var ERASER_R = (8 * MM) / 2;
+    var NEUTRAL_VEL = 0.7;
+    var VEL_FLOOR = 0.4;
+    var NEUTRAL_PRESS = 0.5;
+    var MIN_ZOOM = 1;
+    var MAX_ZOOM = 6;
+
+    var desk = document.getElementById("desk");
+    var sheet = document.getElementById("sheet");
+    var paper = document.getElementById("paper");
+    var paperCtx = paper.getContext("2d", { alpha: true });
+    var cursor = document.getElementById("cursor");
+    var bar = document.getElementById("bar");
+    var confirmEl = document.getElementById("confirm");
+    var toastEl = document.getElementById("toast");
+
+    paper.width = PAPER_W;
+    paper.height = PAPER_H;
+
+    var committed = document.createElement("canvas");
+    committed.width = PAPER_W;
+    committed.height = PAPER_H;
+    var committedCtx = committed.getContext("2d", { alpha: true });
+    var base = document.createElement("canvas");
+    base.width = PAPER_W;
+    base.height = PAPER_H;
+    var baseCtx = base.getContext("2d", { alpha: true });
+
+    var pencilMask = document.createElement("canvas");
+    pencilMask.width = PAPER_W;
+    pencilMask.height = PAPER_H;
+    var pencilMaskCtx = pencilMask.getContext("2d", { alpha: true, willReadFrequently: true });
+    var pencilLayer = document.createElement("canvas");
+    pencilLayer.width = PAPER_W;
+    pencilLayer.height = PAPER_H;
+    var pencilLayerCtx = pencilLayer.getContext("2d", { alpha: true });
+
+    var state = {
+      tool: "pencil",
+      strokes: [],
+      redo: [],
+      drawing: null,
+      pointers: Object.create(null),
+      touches: 0,
+      gesture: null,
+      lastTap: 0,
+      lastTapX: 0,
+      lastTapY: 0,
+      saveTimer: 0,
+      ready: false
+    };
+
+    var view = { scale: 1, panX: 0, panY: 0, sheetW: 0, sheetH: 0, baseLeft: 0, baseTop: 0 };
+
+    function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+    function installManifest() {
+      var manifest = {
+        name: "Block",
+        short_name: "Block",
+        display: "standalone",
+        background_color: "#c4bbb0",
+        theme_color: "#c4bbb0",
+        start_url: ".",
+        orientation: "any"
+      };
+      var link = document.getElementById("manifest");
+      link.setAttribute("href", "data:application/json," + encodeURIComponent(JSON.stringify(manifest)));
+    }
+    installManifest();
+
+    function fillPaper(ctx) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(0, 0, PAPER_W, PAPER_H);
+    }
+
+    function copyCanvas(from, toCtx) {
+      toCtx.setTransform(1, 0, 0, 1, 0, 0);
+      toCtx.globalAlpha = 1;
+      toCtx.globalCompositeOperation = "source-over";
+      toCtx.drawImage(from, 0, 0);
+    }
+
+    function flattenToBlob(cb) {
+      var tmp = document.createElement("canvas");
+      tmp.width = PAPER_W;
+      tmp.height = PAPER_H;
+      var tctx = tmp.getContext("2d", { alpha: false });
+      tctx.fillStyle = PAPER;
+      tctx.fillRect(0, 0, PAPER_W, PAPER_H);
+      tctx.drawImage(paper, 0, 0);
+      tmp.toBlob(cb, "image/png");
+    }
+
+    function saveCommitted() { copyCanvas(paper, committedCtx); }
+    function restoreCommitted() { copyCanvas(committed, paperCtx); }
+
+    function clearSheet() {
+      fillPaper(paperCtx);
+      fillPaper(committedCtx);
+      fillPaper(baseCtx);
+      state.strokes = [];
+      state.redo = [];
+      updateUndoButtons();
+      scheduleSave();
+    }
+
+    function layout() {
+      var barH = bar.getBoundingClientRect().height || 64;
+      var cs = getComputedStyle(document.documentElement);
+      function inset(name) {
+        var v = cs.getPropertyValue(name).trim();
+        return v ? parseFloat(v) || 0 : 0;
+      }
+      var sl = inset("--safe-l") || 0;
+      var sr = inset("--safe-r") || 0;
+      var st = inset("--safe-t") || 0;
+      var sb = inset("--safe-b") || 0;
+      var left = 22 + sl;
+      var right = 22 + sr;
+      var top = 22 + st;
+      var bottom = 22 + sb + barH + 8;
+      var availW = Math.max(80, window.innerWidth - left - right);
+      var availH = Math.max(80, window.innerHeight - top - bottom);
+      var aspect = ASPECT_W / ASPECT_H;
+      var w = availW;
+      var h = w / aspect;
+      if (h > availH) { h = availH; w = h * aspect; }
+      view.sheetW = w;
+      view.sheetH = h;
+      view.baseLeft = left + (availW - w) / 2;
+      view.baseTop = top + (availH - h) / 2;
+      applyView();
+    }
+
+    function applyView() {
+      sheet.style.width = view.sheetW + "px";
+      sheet.style.height = view.sheetH + "px";
+      sheet.style.left = (view.baseLeft + view.panX) + "px";
+      sheet.style.top = (view.baseTop + view.panY) + "px";
+      sheet.style.transform = "scale(" + view.scale + ")";
+      sheet.style.transformOrigin = "center center";
+    }
+
+    function resetView() {
+      view.scale = 1;
+      view.panX = 0;
+      view.panY = 0;
+      applyView();
+    }
+
+    function clampPan() {
+      if (view.scale <= 1.001) {
+        view.scale = 1;
+        view.panX = 0;
+        view.panY = 0;
+        applyView();
+        return;
+      }
+      applyView();
+      var rect = sheet.getBoundingClientRect();
+      var margin = 64;
+      var dx = 0, dy = 0;
+      if (rect.left > window.innerWidth - margin) dx = window.innerWidth - margin - rect.left;
+      if (rect.right < margin) dx = margin - rect.right;
+      var bottomLimit = window.innerHeight - (bar.getBoundingClientRect().height || 64) - 8;
+      if (rect.top > bottomLimit) dy = bottomLimit - rect.top;
+      if (rect.bottom < margin) dy = margin - rect.bottom;
+      if (dx || dy) {
+        view.panX += dx;
+        view.panY += dy;
+        applyView();
+      }
+    }
+
+    function screenToPaper(clientX, clientY) {
+      var rect = sheet.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return { x: 0, y: 0 };
+      return {
+        x: (clientX - rect.left) / rect.width * PAPER_W,
+        y: (clientY - rect.top) / rect.height * PAPER_H
+      };
+    }
+
+    function zoomAt(sx, sy, newScale) {
+      var p = screenToPaper(sx, sy);
+      view.scale = clamp(newScale, MIN_ZOOM, MAX_ZOOM);
+      applyView();
+      var rect = sheet.getBoundingClientRect();
+      var nx = rect.left + (p.x / PAPER_W) * rect.width;
+      var ny = rect.top + (p.y / PAPER_H) * rect.height;
+      view.panX += sx - nx;
+      view.panY += sy - ny;
+      clampPan();
+    }
+
+    function paperToScreenRadius(rPaper) {
+      var rect = sheet.getBoundingClientRect();
+      return rPaper * (rect.width / PAPER_W);
+    }
+
+    function showEraserCursor(clientX, clientY) {
+      var r = paperToScreenRadius(ERASER_R);
+      cursor.style.width = (r * 2) + "px";
+      cursor.style.height = (r * 2) + "px";
+      cursor.style.left = clientX + "px";
+      cursor.style.top = clientY + "px";
+      cursor.classList.add("show");
+    }
+
+    function hideEraserCursor() { cursor.classList.remove("show"); }
+
+    function tiltToSpherical(tiltX, tiltY) {
+      var tx = (tiltX || 0) * Math.PI / 180;
+      var ty = (tiltY || 0) * Math.PI / 180;
+      if (tiltX === 0 && tiltY === 0) return { altitude: Math.PI / 2, azimuth: 0 };
+      var altitude;
+      if (Math.abs(tiltX) === 90 || Math.abs(tiltY) === 90) altitude = 0;
+      else {
+        var tanX = Math.tan(tx), tanY = Math.tan(ty);
+        altitude = Math.atan(1 / Math.sqrt(tanX * tanX + tanY * tanY));
+      }
+      var azimuth = Math.atan2(Math.tan(ty), Math.tan(tx));
+      if (azimuth < 0) azimuth += Math.PI * 2;
+      return { altitude: altitude, azimuth: azimuth };
+    }
+
+    function readTilt(e) {
+      var tx = e.tiltX || 0, ty = e.tiltY || 0;
+      var alt = e.altitudeAngle, az = e.azimuthAngle;
+      var hasAlt = typeof alt === "number" && Number.isFinite(alt);
+      if (hasAlt && !(alt === 0 && (!az || az === 0) && tx === 0 && ty === 0)) {
+        if (typeof az !== "number" || !Number.isFinite(az)) az = 0;
+        return { altitude: alt, azimuth: az, tiltX: tx, tiltY: ty };
+      }
+      var s = tiltToSpherical(tx, ty);
+      return { altitude: s.altitude, azimuth: s.azimuth, tiltX: tx, tiltY: ty };
+    }
+
+    function readPressure(e) {
+      var p = e.pressure;
+      if (e.pointerType === "pen") {
+        if (typeof p !== "number" || !Number.isFinite(p) || p <= 0) return 0.4;
+        return clamp(p, 0, 1);
+      }
+      if (typeof p === "number" && p > 0 && p < 1) return p;
+      return 0.55;
+    }
+
+    function radiusFor(pt) {
+      var pFactor = Math.max(0.28, 1 + 0.9 * (pt.pressure - 0.5));
+      var v = typeof pt.velForWidth === "number" ? pt.velForWidth : Math.max(pt.velocity, VEL_FLOOR);
+      var vFactor = Math.max(0.28, 1 / (1 + 0.7 * v));
+      var flat = 1 - clamp(pt.altitude / (Math.PI / 2), 0, 1);
+      var tFactor = 1 + flat * 1.05;
+      return Math.max(0.35, BASE_RADIUS * pFactor * vFactor * tFactor);
+    }
+
+    function pencilAlpha(pressure) {
+      var p = clamp(pressure, 0, 1);
+      return clamp(0.15 + 0.80 * Math.pow(p, 1.25), 0.12, 0.98);
+    }
+
+    function pointPencilAlpha(pt) {
+      var a = pencilAlpha(pt.pressure);
+      if (pt.rawRadius > 0 && pt.radius < pt.rawRadius) {
+        var w = pt.radius / pt.rawRadius;
+        if (w < 0.4) a *= 0.35 + 0.65 * (w / 0.4);
+      }
+      return clamp(a, 0.04, 1);
+    }
+
+    function eventPoint(e, rec, isUp) {
+      var pos = screenToPaper(e.clientX, e.clientY);
+      var tilt = readTilt(e);
+      var t = typeof e.timeStamp === "number" ? e.timeStamp : performance.now();
+      var rawPress = readPressure(e);
+      var prev = rec && rec.last;
+      var velocity, pressure;
+      if (!prev) {
+        rec.sampleIndex = 0;
+        rec.velEma = NEUTRAL_VEL;
+        rec.pressEma = NEUTRAL_PRESS;
+        if (rawPress >= 0.2 && rawPress <= 0.75) rec.pressEma = NEUTRAL_PRESS * 0.85 + rawPress * 0.15;
+        velocity = NEUTRAL_VEL;
+        pressure = rec.pressEma;
+      } else {
+        rec.sampleIndex += 1;
+        if (isUp) {
+          velocity = rec.velEma;
+          pressure = rec.pressEma;
+        } else {
+          var dt = t - prev.t;
+          var dist = Math.hypot(pos.x - prev.x, pos.y - prev.y);
+          if (dt < 1) dt = 8;
+          var inst = Math.min(dist / dt, 5.5);
+          rec.velEma = rec.velEma * 0.72 + inst * 0.28;
+          velocity = rec.velEma;
+          if (rec.sampleIndex < 2) {
+            var limited = clamp(rawPress, rec.pressEma - 0.12, rec.pressEma + 0.12);
+            rec.pressEma = rec.pressEma * 0.82 + limited * 0.18;
+          } else {
+            rec.pressEma = rec.pressEma * 0.65 + rawPress * 0.35;
+          }
+          pressure = rec.pressEma;
+        }
+      }
+      var pt = {
+        x: pos.x, y: pos.y, pressure: pressure, rawPressure: rawPress,
+        altitude: tilt.altitude, azimuth: tilt.azimuth,
+        tiltX: tilt.tiltX, tiltY: tilt.tiltY, t: t,
+        velocity: velocity, velForWidth: Math.max(velocity, VEL_FLOOR)
+      };
+      pt.rawRadius = radiusFor(pt);
+      pt.radius = pt.rawRadius;
+      return pt;
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function midpoint(a, b) {
+      return {
+        x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+        radius: (a.radius + b.radius) / 2,
+        pressure: (a.pressure + b.pressure) / 2,
+        altitude: (a.altitude + b.altitude) / 2,
+        azimuth: (a.azimuth + b.azimuth) / 2,
+        velocity: (a.velocity + b.velocity) / 2,
+        rawRadius: ((a.rawRadius || a.radius) + (b.rawRadius || b.radius)) / 2
+      };
+    }
+    function quadPoint(p0, p1, p2, t) {
+      var u = 1 - t;
+      return {
+        x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+        y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
+        radius: u * u * p0.radius + 2 * u * t * p1.radius + t * t * p2.radius,
+        pressure: u * u * p0.pressure + 2 * u * t * p1.pressure + t * t * p2.pressure,
+        altitude: u * u * p0.altitude + 2 * u * t * p1.altitude + t * t * p2.altitude,
+        azimuth: u * u * p0.azimuth + 2 * u * t * p1.azimuth + t * t * p2.azimuth,
+        velocity: u * u * p0.velocity + 2 * u * t * p1.velocity + t * t * p2.velocity,
+        rawRadius: u * u * (p0.rawRadius || p0.radius) + 2 * u * t * (p1.rawRadius || p1.radius) + t * t * (p2.rawRadius || p2.radius)
+      };
+    }
+    function easeTaper(t) {
+      t = clamp(t, 0, 1);
+      var e = t * t * (3 - 2 * t);
+      return e * e;
+    }
+    function measureStroke(stroke) {
+      var pts = stroke.points, total = 0;
+      if (pts.length) pts[0].dist = 0;
+      for (var i = 1; i < pts.length; i++) {
+        total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        pts[i].dist = total;
+      }
+      stroke.length = total;
+      return total;
+    }
+    function applyTaperRadii(stroke, finalize) {
+      var pts = stroke.points;
+      if (!pts.length) return;
+      var total = measureStroke(stroke);
+      var inLen = 8 + 0.55 * MM * 0.85;
+      var outLen = 10 + 0.55 * MM;
+      if (stroke.tool === "eraser") { inLen = 0; outLen = 0; }
+      if (total > 0 && inLen + outLen > 0) {
+        var cap = total * 0.4;
+        if (inLen + outLen > total) {
+          var k = total / (inLen + outLen);
+          inLen *= k; outLen *= k;
+        }
+        inLen = Math.min(inLen, cap);
+        outLen = Math.min(outLen, cap);
+      }
+      if (pts.length < 2 || total < 2.5) {
+        var tapR = Math.max(0.5, BASE_RADIUS * 0.22);
+        for (var k = 0; k < pts.length; k++) pts[k].radius = tapR;
+        return;
+      }
+      for (var j = 0; j < pts.length; j++) {
+        var tin = inLen > 0 ? easeTaper(pts[j].dist / inLen) : 1;
+        var tout = 1;
+        if (finalize && outLen > 0) tout = easeTaper((total - pts[j].dist) / outLen);
+        pts[j].radius = Math.max(0.16, pts[j].rawRadius * Math.max(0.015, tin * tout));
+      }
+    }
+
+    function hashNoise(x, y) {
+      var n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      return n - Math.floor(n);
+    }
+    function grayRgb(v) {
+      var n = Math.round(clamp(v, 0, 1) * 255);
+      return "rgb(" + n + "," + n + "," + n + ")";
+    }
+    function pencilStamp(g, p, fill) {
+      var flat = 1 - clamp((p.altitude || Math.PI / 2) / (Math.PI / 2), 0, 1);
+      var rx = Math.max(0.2, p.radius * (1 + flat * 1.35));
+      var ry = Math.max(0.2, p.radius * (1 - flat * 0.35));
+      g.fillStyle = fill;
+      g.beginPath();
+      g.ellipse(p.x, p.y, rx, ry, p.azimuth || 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    function pencilQuad(g, a, b, fill0, fill1) {
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist < 0.04) return;
+      var nx = -dy / dist, ny = dx / dist;
+      var flat0 = 1 - clamp((a.altitude || Math.PI / 2) / (Math.PI / 2), 0, 1);
+      var flat1 = 1 - clamp((b.altitude || Math.PI / 2) / (Math.PI / 2), 0, 1);
+      var w0 = a.radius * (1 + flat0 * 1.35);
+      var w1 = b.radius * (1 + flat1 * 1.35);
+      var grd = g.createLinearGradient(a.x, a.y, b.x, b.y);
+      grd.addColorStop(0, fill0);
+      grd.addColorStop(1, fill1);
+      g.fillStyle = grd;
+      g.beginPath();
+      g.moveTo(a.x + nx * w0, a.y + ny * w0);
+      g.lineTo(b.x + nx * w1, b.y + ny * w1);
+      g.lineTo(b.x - nx * w1, b.y - ny * w1);
+      g.lineTo(a.x - nx * w0, a.y - ny * w0);
+      g.closePath();
+      g.fill();
+    }
+    function walkStrokePairs(stroke, fn) {
+      var pts = stroke.points;
+      if (!pts.length) return;
+      if (pts.length === 1 || (stroke.length != null && stroke.length < 2.5)) {
+        fn(pts[0], null);
+        return;
+      }
+      var lastMid = null;
+      for (var i = 1; i < pts.length; i++) {
+        if (i === 1) {
+          lastMid = midpoint(pts[0], pts[1]);
+          fn(pts[0], lastMid);
+          continue;
+        }
+        var mid = midpoint(pts[i - 1], pts[i]);
+        var p0 = lastMid, p1 = pts[i - 1], p2 = mid;
+        var dist = Math.hypot(p2.x - p0.x, p2.y - p0.y) + Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.35;
+        var n = Math.max(1, Math.ceil(dist / 1.05));
+        var prev = p0;
+        for (var k = 1; k <= n; k++) {
+          var cur = quadPoint(p0, p1, p2, k / n);
+          fn(prev, cur);
+          prev = cur;
+        }
+        lastMid = mid;
+      }
+      if (lastMid) fn(lastMid, pts[pts.length - 1]);
+    }
+
+    function drawPencilStroke(stroke, destCtx) {
+      pencilMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilMaskCtx.clearRect(0, 0, PAPER_W, PAPER_H);
+      pencilLayerCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilLayerCtx.clearRect(0, 0, PAPER_W, PAPER_H);
+      var g = pencilMaskCtx;
+      g.save();
+      g.globalCompositeOperation = "lighten";
+      g.globalAlpha = 1;
+      walkStrokePairs(stroke, function (a, b) {
+        var aA = pointPencilAlpha(a);
+        if (!b) { pencilStamp(g, a, grayRgb(aA)); return; }
+        var bA = pointPencilAlpha(b);
+        pencilQuad(g, a, b, grayRgb(aA), grayRgb(bA));
+        pencilStamp(g, a, grayRgb(aA));
+        pencilStamp(g, b, grayRgb(bA));
+      });
+      var pts = stroke.points;
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        var a0 = pointPencilAlpha(p);
+        var ngr = 2 + Math.floor(p.radius);
+        for (var k = 0; k < ngr; k++) {
+          var gx = p.x + (hashNoise(p.x + k, p.y) - 0.5) * p.radius * 2.2;
+          var gy = p.y + (hashNoise(p.y + k + 2, p.x) - 0.5) * p.radius * 2.2;
+          var gv = a0 * (0.7 + 0.45 * hashNoise(p.x * 0.17, k + p.y));
+          g.fillStyle = grayRgb(gv);
+          g.beginPath();
+          g.arc(gx, gy, 0.35 + hashNoise(k, p.y) * 0.7, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      g.restore();
+
+      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (var i = 0; i < pts.length; i++) {
+        var pad = Math.max(2, (pts[i].radius || 1) * 3 + 4);
+        if (pts[i].x - pad < minX) minX = pts[i].x - pad;
+        if (pts[i].y - pad < minY) minY = pts[i].y - pad;
+        if (pts[i].x + pad > maxX) maxX = pts[i].x + pad;
+        if (pts[i].y + pad > maxY) maxY = pts[i].y + pad;
+      }
+      var bx = Math.max(0, Math.floor(minX) - 2);
+      var by = Math.max(0, Math.floor(minY) - 2);
+      var bw = Math.min(PAPER_W - bx, Math.ceil(maxX - minX) + 4);
+      var bh = Math.min(PAPER_H - by, Math.ceil(maxY - minY) + 4);
+      if (!(bw >= 1 && bh >= 1 && isFinite(bx) && isFinite(by))) return;
+      var img = pencilMaskCtx.getImageData(bx, by, bw, bh);
+      var data = img.data;
+      var cr = 0x2a, cg = 0x26, cb = 0x22;
+      for (var i = 0; i < data.length; i += 4) {
+        var a = data[i];
+        if (a === 0) { data[i + 3] = 0; continue; }
+        data[i] = cr; data[i + 1] = cg; data[i + 2] = cb; data[i + 3] = a;
+      }
+      pencilLayerCtx.putImageData(img, bx, by);
+      destCtx.save();
+      destCtx.setTransform(1, 0, 0, 1, 0, 0);
+      destCtx.globalAlpha = 1;
+      destCtx.globalCompositeOperation = "source-over";
+      destCtx.drawImage(pencilLayer, 0, 0);
+      destCtx.restore();
+    }
+
+    function stampEraser(ctx, x, y) {
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      var g = ctx.createRadialGradient(x, y, ERASER_R * 0.35, x, y, ERASER_R);
+      g.addColorStop(0, "rgba(0,0,0,1)");
+      g.addColorStop(0.62, "rgba(0,0,0,0.82)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, ERASER_R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function replayEraser(stroke) {
+      var pts = stroke.points;
+      if (!pts.length) return;
+      var prev = pts[0];
+      stampEraser(paperCtx, prev.x, prev.y);
+      for (var i = 1; i < pts.length; i++) {
+        var p = pts[i];
+        var dist = Math.hypot(p.x - prev.x, p.y - prev.y);
+        var step = ERASER_R * 0.35;
+        var n = Math.max(1, Math.ceil(dist / step));
+        for (var k = 1; k <= n; k++) {
+          var t = k / n;
+          stampEraser(paperCtx, prev.x + (p.x - prev.x) * t, prev.y + (p.y - prev.y) * t);
+        }
+        prev = p;
+      }
+    }
+
+    function replayAll() {
+      copyCanvas(base, paperCtx);
+      for (var i = 0; i < state.strokes.length; i++) {
+        var s = state.strokes[i];
+        if (s.tool === "eraser") replayEraser(s);
+        else {
+          applyTaperRadii(s, true);
+          drawPencilStroke(s, paperCtx);
+        }
+      }
+      saveCommitted();
+    }
+
+    var pencilPreviewRaf = 0;
+    var pencilPreviewStroke = null;
+    function schedulePencilPreview(stroke) {
+      pencilPreviewStroke = stroke;
+      if (pencilPreviewRaf) return;
+      pencilPreviewRaf = requestAnimationFrame(function () {
+        pencilPreviewRaf = 0;
+        var s = pencilPreviewStroke;
+        pencilPreviewStroke = null;
+        if (!s || !state.drawing || state.drawing.stroke !== s) return;
+        applyTaperRadii(s, false);
+        restoreCommitted();
+        drawPencilStroke(s, paperCtx);
+      });
+    }
+    function cancelPencilPreview() {
+      if (pencilPreviewRaf) {
+        cancelAnimationFrame(pencilPreviewRaf);
+        pencilPreviewRaf = 0;
+        pencilPreviewStroke = null;
+      }
+    }
+
+    function acceptDraw(e) {
+      if (e.pointerType === "pen") return true;
+      if (e.pointerType === "mouse" && e.button === 0) return true;
+      return false;
+    }
+
+    function touchCount() {
+      var n = 0;
+      for (var id in state.pointers) {
+        if (state.pointers[id] && state.pointers[id].type === "touch") n++;
+      }
+      return n;
+    }
+
+    function touchList() {
+      var a = [];
+      for (var id in state.pointers) {
+        var p = state.pointers[id];
+        if (p && p.type === "touch") a.push(p);
+      }
+      return a;
+    }
+
+    function cancelDrawing(commitNone) {
+      cancelPencilPreview();
+      if (state.drawing) {
+        restoreCommitted();
+        state.drawing = null;
+      }
+    }
+
+    function beginGesture() {
+      var ts = touchList();
+      if (ts.length < 2) return;
+      cancelDrawing();
+      var midX = (ts[0].x + ts[1].x) / 2;
+      var midY = (ts[0].y + ts[1].y) / 2;
+      state.gesture = {
+        dist: Math.hypot(ts[0].x - ts[1].x, ts[0].y - ts[1].y) || 1,
+        midX: midX, midY: midY,
+        scale: view.scale, panX: view.panX, panY: view.panY,
+        t0: performance.now(), moved: false
+      };
+    }
+
+    function updateGesture() {
+      var g = state.gesture;
+      var ts = touchList();
+      if (!g || ts.length < 2) return;
+      var midX = (ts[0].x + ts[1].x) / 2;
+      var midY = (ts[0].y + ts[1].y) / 2;
+      var dist = Math.hypot(ts[0].x - ts[1].x, ts[0].y - ts[1].y) || 1;
+      if (Math.abs(dist - g.dist) > 10 || Math.hypot(midX - g.midX, midY - g.midY) > 10) g.moved = true;
+      var newScale = clamp(g.scale * (dist / g.dist), MIN_ZOOM, MAX_ZOOM);
+      view.scale = g.scale;
+      view.panX = g.panX;
+      view.panY = g.panY;
+      applyView();
+      zoomAt(g.midX, g.midY, newScale);
+      view.panX += midX - g.midX;
+      view.panY += midY - g.midY;
+      clampPan();
+    }
+
+    function endGesture() {
+      var g = state.gesture;
+      state.gesture = null;
+      if (!g) return;
+      var dt = performance.now() - g.t0;
+      if (!g.moved && dt < 350) undo();
+    }
+
+    function maybeDoubleTap(e) {
+      var now = performance.now();
+      var dx = e.clientX - state.lastTapX;
+      var dy = e.clientY - state.lastTapY;
+      if (state.lastTap && now - state.lastTap < 320 && Math.hypot(dx, dy) < 28) {
+        resetView();
+        state.lastTap = 0;
+        return true;
+      }
+      return false;
+    }
+
+    function recordTapIfShort(stroke, e) {
+      var len = stroke.length || 0;
+      var n = stroke.points ? stroke.points.length : 0;
+      if (len < 5 && n < 8) {
+        state.lastTap = performance.now();
+        state.lastTapX = e.clientX;
+        state.lastTapY = e.clientY;
+      } else {
+        state.lastTap = 0;
+      }
+    }
+
+    function onDown(e) {
+      if (e.target.closest && e.target.closest("#bar, #confirm")) return;
+      state.pointers[e.pointerId] = { x: e.clientX, y: e.clientY, type: e.pointerType, t: performance.now() };
+      if (e.pointerType === "touch") {
+        if (touchCount() >= 2) beginGesture();
+        return;
+      }
+      if (!acceptDraw(e)) return;
+      if (maybeDoubleTap(e)) {
+        if (state.strokes.length) {
+          var last = state.strokes[state.strokes.length - 1];
+          if ((last.length || 0) < 5 && last.points && last.points.length < 8) undo();
+        }
+        return;
+      }
+      try { paper.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+      var rec = { last: null, sampleIndex: 0, velEma: NEUTRAL_VEL, pressEma: NEUTRAL_PRESS };
+      var pt = eventPoint(e, rec, false);
+      rec.last = pt;
+      if (state.tool === "eraser") {
+        var stroke = { tool: "eraser", points: [pt] };
+        state.drawing = { stroke: stroke, rec: rec, pointerId: e.pointerId };
+        stampEraser(paperCtx, pt.x, pt.y);
+        showEraserCursor(e.clientX, e.clientY);
+      } else {
+        var stroke = { tool: "pencil", points: [pt] };
+        state.drawing = { stroke: stroke, rec: rec, pointerId: e.pointerId };
+        schedulePencilPreview(stroke);
+      }
+    }
+
+    function onMove(e) {
+      if (state.pointers[e.pointerId]) {
+        state.pointers[e.pointerId].x = e.clientX;
+        state.pointers[e.pointerId].y = e.clientY;
+      }
+      if (state.gesture && e.pointerType === "touch") {
+        e.preventDefault();
+        updateGesture();
+        return;
+      }
+      if (state.tool === "eraser" && (e.pointerType === "pen" || e.pointerType === "mouse")) {
+        showEraserCursor(e.clientX, e.clientY);
+      }
+      var d = state.drawing;
+      if (!d || d.pointerId !== e.pointerId) return;
+      e.preventDefault();
+      var evs = [e];
+      if (typeof e.getCoalescedEvents === "function") {
+        try { var c = e.getCoalescedEvents(); if (c && c.length) evs = c; } catch (err) {}
+      }
+      for (var i = 0; i < evs.length; i++) {
+        var pt = eventPoint(evs[i], d.rec, false);
+        d.rec.last = pt;
+        d.stroke.points.push(pt);
+        if (d.stroke.tool === "eraser") {
+          var pts = d.stroke.points;
+          var prev = pts[pts.length - 2] || pt;
+          var dist = Math.hypot(pt.x - prev.x, pt.y - prev.y);
+          var n = Math.max(1, Math.ceil(dist / (ERASER_R * 0.35)));
+          for (var k = 1; k <= n; k++) {
+            var t = k / n;
+            stampEraser(paperCtx, prev.x + (pt.x - prev.x) * t, prev.y + (pt.y - prev.y) * t);
+          }
+        }
+      }
+      if (d.stroke.tool === "pencil") schedulePencilPreview(d.stroke);
+    }
+
+    function onUp(e) {
+      var wasTouch = state.pointers[e.pointerId] && state.pointers[e.pointerId].type === "touch";
+      delete state.pointers[e.pointerId];
+      if (state.gesture) {
+        if (touchCount() < 2) endGesture();
+        return;
+      }
+      var d = state.drawing;
+      if (!d || d.pointerId !== e.pointerId) {
+        if (state.tool !== "eraser") hideEraserCursor();
+        return;
+      }
+      e.preventDefault();
+      try { paper.releasePointerCapture(e.pointerId); } catch (err) {}
+      var evs = [e];
+      if (typeof e.getCoalescedEvents === "function") {
+        try { var c = e.getCoalescedEvents(); if (c && c.length) evs = c; } catch (err) {}
+      }
+      for (var i = 0; i < evs.length; i++) {
+        var pt = eventPoint(evs[i], d.rec, true);
+        d.rec.last = pt;
+        d.stroke.points.push(pt);
+      }
+      cancelPencilPreview();
+      if (d.stroke.tool === "pencil") {
+        applyTaperRadii(d.stroke, true);
+        restoreCommitted();
+        drawPencilStroke(d.stroke, paperCtx);
+        saveCommitted();
+      } else {
+        saveCommitted();
+      }
+      state.strokes.push(d.stroke);
+      state.redo = [];
+      state.drawing = null;
+      recordTapIfShort(state.strokes[state.strokes.length - 1], e);
+      updateUndoButtons();
+      scheduleSave();
+    }
+
+    desk.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    desk.addEventListener("pointerleave", function (e) {
+      if (e.pointerType === "mouse") hideEraserCursor();
+    });
+
+    window.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        var factor = Math.exp(-e.deltaY * 0.01);
+        zoomAt(e.clientX, e.clientY, view.scale * factor);
+      } else {
+        view.panX -= e.deltaX;
+        view.panY -= e.deltaY;
+        clampPan();
+      }
+    }, { passive: false });
+
+    function prevent(e) { e.preventDefault(); }
+    ["gesturestart", "gesturechange", "gestureend"].forEach(function (n) {
+      document.addEventListener(n, prevent, { passive: false });
+    });
+    document.addEventListener("touchmove", prevent, { passive: false });
+    document.addEventListener("contextmenu", prevent);
+    document.addEventListener("dragstart", prevent);
+    window.addEventListener("resize", function () { layout(); clampPan(); });
+    window.addEventListener("orientationchange", function () { setTimeout(function () { layout(); clampPan(); }, 80); });
+
+    function setTool(tool) {
+      state.tool = tool;
+      document.getElementById("btn-pencil").classList.toggle("on", tool === "pencil");
+      document.getElementById("btn-eraser").classList.toggle("on", tool === "eraser");
+      document.getElementById("btn-pencil").setAttribute("aria-pressed", tool === "pencil" ? "true" : "false");
+      document.getElementById("btn-eraser").setAttribute("aria-pressed", tool === "eraser" ? "true" : "false");
+      if (tool !== "eraser") hideEraserCursor();
+    }
+    document.getElementById("btn-pencil").addEventListener("click", function () { setTool("pencil"); });
+    document.getElementById("btn-eraser").addEventListener("click", function () { setTool("eraser"); });
+
+    function updateUndoButtons() {
+      document.getElementById("btn-undo").disabled = state.strokes.length === 0;
+      document.getElementById("btn-redo").disabled = state.redo.length === 0;
+    }
+    function undo() {
+      if (state.drawing) { cancelDrawing(); return; }
+      if (!state.strokes.length) return;
+      state.redo.push(state.strokes.pop());
+      replayAll();
+      updateUndoButtons();
+      scheduleSave();
+    }
+    function redo() {
+      if (!state.redo.length) return;
+      state.strokes.push(state.redo.pop());
+      replayAll();
+      updateUndoButtons();
+      scheduleSave();
+    }
+    document.getElementById("btn-undo").addEventListener("click", undo);
+    document.getElementById("btn-redo").addEventListener("click", redo);
+
+    var clearHold = 0;
+    document.getElementById("btn-clear").addEventListener("click", function () {
+      confirmEl.classList.add("show");
+    });
+    document.getElementById("btn-clear").addEventListener("pointerdown", function (e) {
+      clearHold = setTimeout(function () { confirmEl.classList.add("show"); }, 650);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) {
+      document.getElementById("btn-clear").addEventListener(n, function () { clearTimeout(clearHold); });
+    });
+    document.getElementById("confirm-no").addEventListener("click", function () {
+      confirmEl.classList.remove("show");
+    });
+    document.getElementById("confirm-yes").addEventListener("click", function () {
+      confirmEl.classList.remove("show");
+      clearSheet();
+    });
+
+    document.getElementById("btn-export").addEventListener("click", function () {
+      flattenToBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        var url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = "block.png";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      }, "image/png");
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (confirmEl.classList.contains("show")) {
+        if (e.key === "Escape") confirmEl.classList.remove("show");
+        return;
+      }
+      var key = e.key.toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && key === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo(); else undo();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && key === "y") { e.preventDefault(); redo(); return; }
+      if (key === "b" || key === "p") setTool("pencil");
+      if (key === "e") setTool("eraser");
+    });
+
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(function () { toastEl.classList.remove("show"); }, 1600);
+    }
+
+    function openDb() {
+      return new Promise(function (resolve, reject) {
+        var req = indexedDB.open("block-doodle", 1);
+        req.onupgradeneeded = function () {
+          if (!req.result.objectStoreNames.contains("sheet")) req.result.createObjectStore("sheet");
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error); };
+      });
+    }
+
+    function persist() {
+      return new Promise(function (resolve, reject) {
+        flattenToBlob(function (blob) {
+          if (!blob) { reject(new Error("toBlob")); return; }
+          openDb().then(function (db) {
+            var tx = db.transaction("sheet", "readwrite");
+            tx.objectStore("sheet").put(blob, "main");
+            tx.oncomplete = function () { db.close(); resolve(blob.size); };
+            tx.onerror = function () { reject(tx.error); };
+          }).catch(reject);
+        }, "image/png");
+      });
+    }
+
+    function restore() {
+      return openDb().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction("sheet", "readonly");
+          var q = tx.objectStore("sheet").get("main");
+          q.onsuccess = function () {
+            db.close();
+            var blob = q.result;
+            if (!blob) { resolve(false); return; }
+            createImageBitmap(blob).then(function (bmp) {
+              if (state.strokes.length || state.drawing) { resolve(false); return; }
+              paperCtx.setTransform(1, 0, 0, 1, 0, 0);
+              paperCtx.drawImage(bmp, 0, 0, PAPER_W, PAPER_H);
+              if (bmp.close) bmp.close();
+              copyCanvas(paper, baseCtx);
+              saveCommitted();
+              resolve(true);
+            }).catch(reject);
+          };
+          q.onerror = function () { reject(q.error); };
+        });
+      });
+    }
+
+    function scheduleSave() {
+      if (state.saveTimer) clearTimeout(state.saveTimer);
+      state.saveTimer = setTimeout(function () {
+        persist().catch(function () {});
+      }, 400);
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") persist().catch(function () {});
+    });
+    window.addEventListener("pagehide", function () { persist().catch(function () {}); });
+
+    fillPaper(paperCtx);
+    fillPaper(committedCtx);
+    fillPaper(baseCtx);
+    layout();
+    updateUndoButtons();
+
+    restore().then(function () {
+      state.ready = true;
+    }).catch(function () {
+      state.ready = true;
+    });
+
+    window.__doodle = {
+      PAPER_W: PAPER_W,
+      PAPER_H: PAPER_H,
+      MM: MM,
+      dpi: PAPER_W / (ASPECT_W / 25.4),
+      canvas: paper,
+      get tool() { return state.tool; },
+      setTool: setTool,
+      undo: undo,
+      redo: redo,
+      clear: clearSheet,
+      saveNow: persist,
+      load: restore,
+      resetView: resetView,
+      get strokeCount() { return state.strokes.length; },
+      get view() { return view; },
+      screenToPaper: screenToPaper,
+      ready: function () { return state.ready; }
+    };
+  })();
+  </script>
+</body>
+</html>
