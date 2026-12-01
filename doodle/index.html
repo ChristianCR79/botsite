@@ -563,7 +563,14 @@
       lastTapX: 0,
       lastTapY: 0,
       saveTimer: 0,
-      ready: false
+      ready: false,
+      predRect: null,
+      predRaf: 0,
+      liveBounds: null,
+      lastRawKey: "",
+      lastLiveDrawMs: 0,
+      lastFlushAt: 0,
+      supportsRawUpdate: ("onpointerrawupdate" in window)
     };
 
     var view = { scale: 1, panX: 0, panY: 0, sheetW: 0, sheetH: 0, baseLeft: 0, baseTop: 0 };
@@ -597,7 +604,66 @@
       toCtx.setTransform(1, 0, 0, 1, 0, 0);
       toCtx.globalAlpha = 1;
       toCtx.globalCompositeOperation = "source-over";
+      toCtx.clearRect(0, 0, PAPER_W, PAPER_H);
       toCtx.drawImage(from, 0, 0);
+    }
+
+    function restoreRect(from, toCtx, x, y, w, h) {
+      if (!(w > 0 && h > 0)) return;
+      toCtx.setTransform(1, 0, 0, 1, 0, 0);
+      toCtx.globalAlpha = 1;
+      toCtx.globalCompositeOperation = "source-over";
+      toCtx.clearRect(x, y, w, h);
+      toCtx.drawImage(from, x, y, w, h, x, y, w, h);
+    }
+
+    function rectUnion(a, b) {
+      if (!a) return b ? { x: b.x, y: b.y, w: b.w, h: b.h } : null;
+      if (!b) return { x: a.x, y: a.y, w: a.w, h: a.h };
+      var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+      return { x: x, y: y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+    }
+    function inflateRect(r, pad) {
+      if (!r) return null;
+      var x = r.x - pad, y = r.y - pad;
+      return { x: x, y: y, w: r.w + pad * 2, h: r.h + pad * 2 };
+    }
+    function clipRectToPaper(r) {
+      if (!r) return null;
+      var x = Math.max(0, Math.floor(r.x));
+      var y = Math.max(0, Math.floor(r.y));
+      var x2 = Math.min(PAPER_W, Math.ceil(r.x + r.w));
+      var y2 = Math.min(PAPER_H, Math.ceil(r.y + r.h));
+      if (x2 <= x || y2 <= y) return null;
+      return { x: x, y: y, w: x2 - x, h: y2 - y };
+    }
+    function intersectRect(a, b) {
+      if (!a || !b) return null;
+      var x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+      var x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h);
+      if (x2 <= x || y2 <= y) return null;
+      return { x: x, y: y, w: x2 - x, h: y2 - y };
+    }
+    function visiblePaperRect() {
+      var r = sheet.getBoundingClientRect();
+      var left = Math.max(r.left, 0);
+      var top = Math.max(r.top, 0);
+      var right = Math.min(r.right, window.innerWidth);
+      var bottom = Math.min(r.bottom, window.innerHeight);
+      if (right <= left || bottom <= top) return { x: 0, y: 0, w: PAPER_W, h: PAPER_H };
+      var p0 = screenToPaper(left, top);
+      var p1 = screenToPaper(right, bottom);
+      return clipRectToPaper({
+        x: Math.min(p0.x, p1.x) - 4,
+        y: Math.min(p0.y, p1.y) - 4,
+        w: Math.abs(p1.x - p0.x) + 8,
+        h: Math.abs(p1.y - p0.y) + 8
+      }) || { x: 0, y: 0, w: PAPER_W, h: PAPER_H };
+    }
+    function pointDirtyRect(p) {
+      var flat = 1 - clamp((p.altitude || Math.PI / 2) / (Math.PI / 2), 0, 1);
+      var pad = Math.max(6, (p.radius || 1) * (2.6 + flat * 1.4) + 8);
+      return { x: p.x - pad, y: p.y - pad, w: pad * 2, h: pad * 2 };
     }
 
     function flattenToBlob(cb) {
@@ -980,56 +1046,51 @@
       if (lastMid) fn(lastMid, pts[pts.length - 1]);
     }
 
-    function drawPencilStroke(stroke, destCtx) {
-      pencilMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
-      pencilMaskCtx.clearRect(0, 0, PAPER_W, PAPER_H);
-      pencilLayerCtx.setTransform(1, 0, 0, 1, 0, 0);
-      pencilLayerCtx.clearRect(0, 0, PAPER_W, PAPER_H);
+    function strokePixelBounds(stroke) {
+      var pts = stroke.points;
+      if (!pts || !pts.length) return null;
+      var acc = null;
+      for (var i = 0; i < pts.length; i++) acc = rectUnion(acc, pointDirtyRect(pts[i]));
+      return clipRectToPaper(inflateRect(acc, 2));
+    }
+
+    function paintMaskPair(g, a, b) {
+      var aA = pointPencilAlpha(a);
+      if (!b) { pencilStamp(g, a, grayRgb(aA)); return; }
+      var bA = pointPencilAlpha(b);
+      pencilQuad(g, a, b, grayRgb(aA), grayRgb(bA));
+      pencilStamp(g, a, grayRgb(aA));
+      pencilStamp(g, b, grayRgb(bA));
+    }
+
+    function paintMaskGrain(g, p) {
+      if (P.grain <= 0.01) return;
+      var a0 = pointPencilAlpha(p);
+      var ngr = Math.max(0, Math.round((2 + Math.floor(p.radius)) * P.grain));
+      for (var k = 0; k < ngr; k++) {
+        var gx = p.x + (hashNoise(p.x + k, p.y) - 0.5) * p.radius * 2.2;
+        var gy = p.y + (hashNoise(p.y + k + 2, p.x) - 0.5) * p.radius * 2.2;
+        var gv = a0 * (0.7 + 0.45 * hashNoise(p.x * 0.17, k + p.y));
+        g.fillStyle = grayRgb(gv);
+        g.beginPath();
+        g.arc(gx, gy, 0.35 + hashNoise(k, p.y) * 0.7, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+
+    function beginMaskPass() {
       var g = pencilMaskCtx;
+      g.setTransform(1, 0, 0, 1, 0, 0);
       g.save();
       g.globalCompositeOperation = "lighten";
       g.globalAlpha = 1;
-      walkStrokePairs(stroke, function (a, b) {
-        var aA = pointPencilAlpha(a);
-        if (!b) { pencilStamp(g, a, grayRgb(aA)); return; }
-        var bA = pointPencilAlpha(b);
-        pencilQuad(g, a, b, grayRgb(aA), grayRgb(bA));
-        pencilStamp(g, a, grayRgb(aA));
-        pencilStamp(g, b, grayRgb(bA));
-      });
-      var pts = stroke.points;
-      for (var i = 0; i < pts.length; i++) {
-        var p = pts[i];
-        var a0 = pointPencilAlpha(p);
-        if (P.grain > 0.01) {
-        var ngr = Math.max(0, Math.round((2 + Math.floor(p.radius)) * P.grain));
-        for (var k = 0; k < ngr; k++) {
-          var gx = p.x + (hashNoise(p.x + k, p.y) - 0.5) * p.radius * 2.2;
-          var gy = p.y + (hashNoise(p.y + k + 2, p.x) - 0.5) * p.radius * 2.2;
-          var gv = a0 * (0.7 + 0.45 * hashNoise(p.x * 0.17, k + p.y));
-          g.fillStyle = grayRgb(gv);
-          g.beginPath();
-          g.arc(gx, gy, 0.35 + hashNoise(k, p.y) * 0.7, 0, Math.PI * 2);
-          g.fill();
-        }
-        }
-      }
-      g.restore();
+      return g;
+    }
 
-      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      for (var i = 0; i < pts.length; i++) {
-        var pad = Math.max(2, (pts[i].radius || 1) * 3 + 4);
-        if (pts[i].x - pad < minX) minX = pts[i].x - pad;
-        if (pts[i].y - pad < minY) minY = pts[i].y - pad;
-        if (pts[i].x + pad > maxX) maxX = pts[i].x + pad;
-        if (pts[i].y + pad > maxY) maxY = pts[i].y + pad;
-      }
-      var bx = Math.max(0, Math.floor(minX) - 2);
-      var by = Math.max(0, Math.floor(minY) - 2);
-      var bw = Math.min(PAPER_W - bx, Math.ceil(maxX - minX) + 4);
-      var bh = Math.min(PAPER_H - by, Math.ceil(maxY - minY) + 4);
-      if (!(bw >= 1 && bh >= 1 && isFinite(bx) && isFinite(by))) return;
-      var img = pencilMaskCtx.getImageData(bx, by, bw, bh);
+    function maskRectToLayer(r) {
+      r = clipRectToPaper(r);
+      if (!r) return null;
+      var img = pencilMaskCtx.getImageData(r.x, r.y, r.w, r.h);
       var data = img.data;
       var cr = 0x2a, cg = 0x26, cb = 0x22;
       for (var i = 0; i < data.length; i += 4) {
@@ -1037,13 +1098,221 @@
         if (a === 0) { data[i + 3] = 0; continue; }
         data[i] = cr; data[i + 1] = cg; data[i + 2] = cb; data[i + 3] = a;
       }
-      pencilLayerCtx.putImageData(img, bx, by);
+      pencilLayerCtx.putImageData(img, r.x, r.y);
+      return r;
+    }
+
+    function blitLayerRect(destCtx, r, fromCommitted) {
+      r = clipRectToPaper(r);
+      if (!r) return;
+      if (fromCommitted) restoreRect(committed, destCtx, r.x, r.y, r.w, r.h);
       destCtx.save();
       destCtx.setTransform(1, 0, 0, 1, 0, 0);
       destCtx.globalAlpha = 1;
       destCtx.globalCompositeOperation = "source-over";
-      destCtx.drawImage(pencilLayer, 0, 0);
+      destCtx.drawImage(pencilLayer, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
       destCtx.restore();
+    }
+
+    function paintFullStrokeMask(stroke) {
+      var g = beginMaskPass();
+      walkStrokePairs(stroke, function (a, b) { paintMaskPair(g, a, b); });
+      var pts = stroke.points;
+      for (var i = 0; i < pts.length; i++) paintMaskGrain(g, pts[i]);
+      g.restore();
+    }
+
+    function drawPencilStroke(stroke, destCtx) {
+      var bounds = strokePixelBounds(stroke);
+      if (!bounds) return;
+      pencilMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilMaskCtx.clearRect(bounds.x, bounds.y, bounds.w, bounds.h);
+      pencilLayerCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilLayerCtx.clearRect(bounds.x, bounds.y, bounds.w, bounds.h);
+      paintFullStrokeMask(stroke);
+      maskRectToLayer(bounds);
+      destCtx.save();
+      destCtx.setTransform(1, 0, 0, 1, 0, 0);
+      destCtx.globalAlpha = 1;
+      destCtx.globalCompositeOperation = "source-over";
+      destCtx.drawImage(pencilLayer, bounds.x, bounds.y, bounds.w, bounds.h, bounds.x, bounds.y, bounds.w, bounds.h);
+      destCtx.restore();
+    }
+
+    function taperLiveStable(stroke) {
+      var inLen = (8 + P.widthMm * MM * 0.85) * Math.max(0, P.taper);
+      return (stroke.length || 0) >= inLen / 0.4 + 6;
+    }
+
+    function resetLiveWalk(stroke) {
+      stroke._walkI = 1;
+      stroke._walkMid = null;
+      stroke._grainUntil = 0;
+    }
+
+    function clearLiveBuffers(bounds) {
+      var r = clipRectToPaper(inflateRect(bounds, 4));
+      if (!r) return;
+      pencilMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilMaskCtx.clearRect(r.x, r.y, r.w, r.h);
+      pencilLayerCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilLayerCtx.clearRect(r.x, r.y, r.w, r.h);
+    }
+
+    function paintIncrementalMask(stroke) {
+      var pts = stroke.points;
+      if (!pts.length) return null;
+      var dirty = null;
+      function touch(p) { dirty = rectUnion(dirty, pointDirtyRect(p)); }
+      var g = beginMaskPass();
+      if (pts.length === 1) {
+        paintMaskPair(g, pts[0], null);
+        touch(pts[0]);
+        if (!stroke._grainUntil) { paintMaskGrain(g, pts[0]); stroke._grainUntil = 1; }
+        g.restore();
+        stroke._walkI = 1;
+        stroke._walkMid = null;
+        return dirty;
+      }
+      var lastMid = stroke._walkMid || null;
+      var i0 = stroke._walkI || 1;
+      for (var i = i0; i < pts.length; i++) {
+        if (i === 1) {
+          lastMid = midpoint(pts[0], pts[1]);
+          paintMaskPair(g, pts[0], lastMid);
+          touch(pts[0]); touch(lastMid);
+          continue;
+        }
+        var mid = midpoint(pts[i - 1], pts[i]);
+        var p0 = lastMid, p1 = pts[i - 1], p2 = mid;
+        if (!p0) {
+          lastMid = mid;
+          continue;
+        }
+        var dist = Math.hypot(p2.x - p0.x, p2.y - p0.y) + Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.35;
+        var n = Math.max(1, Math.ceil(dist / 1.05));
+        var prev = p0;
+        for (var k = 1; k <= n; k++) {
+          var cur = quadPoint(p0, p1, p2, k / n);
+          paintMaskPair(g, prev, cur);
+          touch(prev); touch(cur);
+          prev = cur;
+        }
+        lastMid = mid;
+      }
+      if (lastMid) {
+        paintMaskPair(g, lastMid, pts[pts.length - 1]);
+        touch(lastMid); touch(pts[pts.length - 1]);
+      }
+      var g0 = stroke._grainUntil || 0;
+      for (var j = g0; j < pts.length; j++) {
+        paintMaskGrain(g, pts[j]);
+        touch(pts[j]);
+      }
+      stroke._grainUntil = pts.length;
+      g.restore();
+      stroke._walkI = pts.length;
+      stroke._walkMid = lastMid;
+      return dirty;
+    }
+
+    function discardPrediction() {
+      var r = state.predRect;
+      if (!r) return;
+      state.predRect = null;
+      var vis = visiblePaperRect();
+      var area = intersectRect(r, vis) || r;
+      blitLayerRect(paperCtx, area, true);
+    }
+
+    function schedulePredExpiry() {
+      if (state.predRaf) return;
+      state.predRaf = requestAnimationFrame(function () {
+        state.predRaf = 0;
+        discardPrediction();
+      });
+    }
+
+    function drawPredictedTip(e, rec, lastPt) {
+      if (!e || typeof e.getPredictedEvents !== "function") return;
+      var preds;
+      try { preds = e.getPredictedEvents(); } catch (err) { preds = null; }
+      if (!preds || !preds.length || !lastPt) return;
+      var clone = {
+        last: lastPt,
+        sampleIndex: rec.sampleIndex,
+        velEma: rec.velEma,
+        pressEma: rec.pressEma
+      };
+      var prev = lastPt;
+      var dirty = pointDirtyRect(prev);
+      paperCtx.save();
+      paperCtx.setTransform(1, 0, 0, 1, 0, 0);
+      paperCtx.globalCompositeOperation = "source-over";
+      paperCtx.lineCap = "round";
+      paperCtx.lineJoin = "round";
+      for (var i = 0; i < preds.length; i++) {
+        var pt = eventPoint(preds[i], clone, false);
+        clone.last = pt;
+        var a = pencilAlpha(pt.pressure);
+        paperCtx.strokeStyle = "rgba(42,38,34," + a + ")";
+        paperCtx.lineWidth = Math.max(0.8, (prev.radius || 1) + (pt.radius || 1));
+        paperCtx.beginPath();
+        paperCtx.moveTo(prev.x, prev.y);
+        paperCtx.lineTo(pt.x, pt.y);
+        paperCtx.stroke();
+        dirty = rectUnion(dirty, pointDirtyRect(pt));
+        prev = pt;
+      }
+      paperCtx.restore();
+      state.predRect = clipRectToPaper(inflateRect(dirty, 3));
+      schedulePredExpiry();
+    }
+
+    function flushLivePencil(e, withPred) {
+      var d = state.drawing;
+      if (!d || !d.stroke || d.stroke.tool !== "pencil") return;
+      var t0 = performance.now();
+      if (state.predRaf) { cancelAnimationFrame(state.predRaf); state.predRaf = 0; }
+      discardPrediction();
+      applyTaperRadii(d.stroke, false);
+      var stable = taperLiveStable(d.stroke);
+      var dirty;
+      if (!stable || !d.stroke._liveReady) {
+        var prev = d.liveBounds;
+        if (prev) {
+          restoreRect(committed, paperCtx, prev.x, prev.y, prev.w, prev.h);
+          clearLiveBuffers(prev);
+        }
+        resetLiveWalk(d.stroke);
+        dirty = paintIncrementalMask(d.stroke);
+        d.stroke._liveReady = !!stable;
+        d.liveBounds = clipRectToPaper(rectUnion(prev, dirty));
+        state.liveBounds = d.liveBounds;
+      } else {
+        dirty = paintIncrementalMask(d.stroke);
+        d.liveBounds = clipRectToPaper(rectUnion(d.liveBounds, dirty));
+        state.liveBounds = d.liveBounds;
+      }
+      var vis = visiblePaperRect();
+      var blit = intersectRect(clipRectToPaper(inflateRect(dirty, 2)), vis);
+      if (!blit && dirty) blit = clipRectToPaper(inflateRect(dirty, 2));
+      if (blit) {
+        maskRectToLayer(blit);
+        blitLayerRect(paperCtx, blit, true);
+      }
+      if (withPred && e) drawPredictedTip(e, d.rec, d.rec.last);
+      state.lastLiveDrawMs = performance.now() - t0;
+      state.lastFlushAt = performance.now();
+    }
+
+    function beginPencilLive(stroke) {
+      cancelPencilPreview();
+      if (state.liveBounds) clearLiveBuffers(state.liveBounds);
+      state.liveBounds = null;
+      state.predRect = null;
+      resetLiveWalk(stroke);
+      stroke._liveReady = false;
     }
 
     function stampEraser(ctx, x, y) {
@@ -1096,27 +1365,12 @@
       saveCommitted();
     }
 
-    var pencilPreviewRaf = 0;
-    var pencilPreviewStroke = null;
-    function schedulePencilPreview(stroke) {
-      pencilPreviewStroke = stroke;
-      if (pencilPreviewRaf) return;
-      pencilPreviewRaf = requestAnimationFrame(function () {
-        pencilPreviewRaf = 0;
-        var s = pencilPreviewStroke;
-        pencilPreviewStroke = null;
-        if (!s || !state.drawing || state.drawing.stroke !== s) return;
-        applyTaperRadii(s, false);
-        restoreCommitted();
-        drawPencilStroke(s, paperCtx);
-      });
-    }
     function cancelPencilPreview() {
-      if (pencilPreviewRaf) {
-        cancelAnimationFrame(pencilPreviewRaf);
-        pencilPreviewRaf = 0;
-        pencilPreviewStroke = null;
+      if (state.predRaf) {
+        cancelAnimationFrame(state.predRaf);
+        state.predRaf = 0;
       }
+      discardPrediction();
     }
 
     function acceptDraw(e) {
@@ -1146,6 +1400,8 @@
       cancelPencilPreview();
       if (state.drawing) {
         restoreCommitted();
+        if (state.liveBounds) clearLiveBuffers(state.liveBounds);
+        state.liveBounds = null;
         state.drawing = null;
       }
     }
@@ -1286,21 +1542,67 @@
         }
         return;
       }
-      try { paper.setPointerCapture(e.pointerId); } catch (err) {}
+      try { desk.setPointerCapture(e.pointerId); } catch (err) {
+        try { paper.setPointerCapture(e.pointerId); } catch (err2) {}
+      }
       e.preventDefault();
       var rec = { last: null, sampleIndex: 0, velEma: NEUTRAL_VEL, pressEma: NEUTRAL_PRESS };
       var pt = eventPoint(e, rec, false);
       rec.last = pt;
       if (state.tool === "eraser") {
         var stroke = { tool: "eraser", points: [pt] };
-        state.drawing = { stroke: stroke, rec: rec, pointerId: e.pointerId };
+        state.drawing = { stroke: stroke, rec: rec, pointerId: e.pointerId, usedRaw: false };
         stampEraser(paperCtx, pt.x, pt.y);
         showEraserCursor(e.clientX, e.clientY);
       } else {
         var stroke = { tool: "pencil", points: [pt] };
-        state.drawing = { stroke: stroke, rec: rec, pointerId: e.pointerId };
-        schedulePencilPreview(stroke);
+        state.drawing = { stroke: stroke, rec: rec, pointerId: e.pointerId, usedRaw: false, liveBounds: null };
+        beginPencilLive(stroke);
+        flushLivePencil(e, false);
       }
+    }
+
+    function coalescedEvents(e) {
+      if (typeof e.getCoalescedEvents === "function") {
+        try {
+          var c = e.getCoalescedEvents();
+          if (c && c.length) return c;
+        } catch (err) {}
+      }
+      return [e];
+    }
+
+    function appendDrawingEvents(e) {
+      var d = state.drawing;
+      var evs = coalescedEvents(e);
+      for (var i = 0; i < evs.length; i++) {
+        var pt = eventPoint(evs[i], d.rec, false);
+        d.rec.last = pt;
+        d.stroke.points.push(pt);
+        if (d.stroke.tool === "eraser") {
+          var pts = d.stroke.points;
+          var prev = pts[pts.length - 2] || pt;
+          var dist = Math.hypot(pt.x - prev.x, pt.y - prev.y);
+          var n = Math.max(1, Math.ceil(dist / (eraserRadius() * 0.35)));
+          for (var k = 1; k <= n; k++) {
+            var t = k / n;
+            stampEraser(paperCtx, prev.x + (pt.x - prev.x) * t, prev.y + (pt.y - prev.y) * t);
+          }
+        }
+      }
+    }
+
+    function onRawUpdate(e) {
+      var d = state.drawing;
+      if (!d || d.pointerId !== e.pointerId) return;
+      var key = e.pointerId + ":" + e.timeStamp + ":" + e.clientX + ":" + e.clientY;
+      if (state.lastRawKey === key) return;
+      state.lastRawKey = key;
+      d.usedRaw = true;
+      state.supportsRawUpdate = true;
+      e.preventDefault();
+      appendDrawingEvents(e);
+      if (d.stroke.tool === "pencil") flushLivePencil(e, true);
     }
 
     function onMove(e) {
@@ -1319,26 +1621,15 @@
       var d = state.drawing;
       if (!d || d.pointerId !== e.pointerId) return;
       e.preventDefault();
-      var evs = [e];
-      if (typeof e.getCoalescedEvents === "function") {
-        try { var c = e.getCoalescedEvents(); if (c && c.length) evs = c; } catch (err) {}
-      }
-      for (var i = 0; i < evs.length; i++) {
-        var pt = eventPoint(evs[i], d.rec, false);
-        d.rec.last = pt;
-        d.stroke.points.push(pt);
-        if (d.stroke.tool === "eraser") {
-          var pts = d.stroke.points;
-          var prev = pts[pts.length - 2] || pt;
-          var dist = Math.hypot(pt.x - prev.x, pt.y - prev.y);
-          var n = Math.max(1, Math.ceil(dist / (eraserRadius() * 0.35)));
-          for (var k = 1; k <= n; k++) {
-            var t = k / n;
-            stampEraser(paperCtx, prev.x + (pt.x - prev.x) * t, prev.y + (pt.y - prev.y) * t);
-          }
+      if (d.usedRaw) {
+        if (d.stroke.tool === "pencil") {
+          discardPrediction();
+          drawPredictedTip(e, d.rec, d.rec.last);
         }
+        return;
       }
-      if (d.stroke.tool === "pencil") schedulePencilPreview(d.stroke);
+      appendDrawingEvents(e);
+      if (d.stroke.tool === "pencil") flushLivePencil(e, true);
     }
 
     function onUp(e) {
@@ -1354,7 +1645,8 @@
         return;
       }
       e.preventDefault();
-      try { paper.releasePointerCapture(e.pointerId); } catch (err) {}
+      try { desk.releasePointerCapture(e.pointerId); } catch (err) {}
+      try { paper.releasePointerCapture(e.pointerId); } catch (err2) {}
       var evs = [e];
       if (typeof e.getCoalescedEvents === "function") {
         try { var c = e.getCoalescedEvents(); if (c && c.length) evs = c; } catch (err) {}
@@ -1367,9 +1659,12 @@
       cancelPencilPreview();
       if (d.stroke.tool === "pencil") {
         applyTaperRadii(d.stroke, true);
-        restoreCommitted();
+        if (d.liveBounds) restoreRect(committed, paperCtx, d.liveBounds.x, d.liveBounds.y, d.liveBounds.w, d.liveBounds.h);
+        else restoreCommitted();
         drawPencilStroke(d.stroke, paperCtx);
         saveCommitted();
+        if (state.liveBounds) clearLiveBuffers(state.liveBounds);
+        state.liveBounds = null;
       } else {
         saveCommitted();
       }
@@ -1381,10 +1676,14 @@
       scheduleSave();
     }
 
-    desk.addEventListener("pointerdown", onDown);
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    var ptrOpts = { passive: false };
+    desk.addEventListener("pointerdown", onDown, ptrOpts);
+    window.addEventListener("pointermove", onMove, ptrOpts);
+    window.addEventListener("pointerup", onUp, ptrOpts);
+    window.addEventListener("pointercancel", onUp, ptrOpts);
+    window.addEventListener("pointerrawupdate", onRawUpdate, ptrOpts);
+    desk.addEventListener("pointerrawupdate", onRawUpdate, ptrOpts);
+    paper.addEventListener("pointerrawupdate", onRawUpdate, ptrOpts);
     desk.addEventListener("pointerleave", function (e) {
       if (e.pointerType === "mouse") hideEraserCursor();
     });
@@ -1887,6 +2186,7 @@
     });
 
     function persist() {
+      if (state.drawing) return Promise.resolve(0);
       return new Promise(function (resolve, reject) {
         flattenToBlob(function (blob) {
           if (!blob) { reject(new Error("toBlob")); return; }
@@ -1927,14 +2227,15 @@
     function scheduleSave() {
       if (state.saveTimer) clearTimeout(state.saveTimer);
       state.saveTimer = setTimeout(function () {
+        if (state.drawing) { scheduleSave(); return; }
         persist().catch(function () {});
       }, 400);
     }
 
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "hidden") persist().catch(function () {});
+      if (document.visibilityState === "hidden" && !state.drawing) persist().catch(function () {});
     });
-    window.addEventListener("pagehide", function () { persist().catch(function () {}); });
+    window.addEventListener("pagehide", function () { if (!state.drawing) persist().catch(function () {}); });
 
     fillPaper(paperCtx);
     fillPaper(committedCtx);
@@ -1976,6 +2277,9 @@
       get view() { return { scale: view.scale, panX: view.panX, panY: view.panY, sheetW: view.sheetW, sheetH: view.sheetH }; },
       screenToPaper: screenToPaper,
       ready: function () { return state.ready; },
+      livePointCount: function () { return (state.drawing && state.drawing.stroke) ? state.drawing.stroke.points.length : 0; },
+      get lastLiveDrawMs() { return state.lastLiveDrawMs || 0; },
+      get supportsRawUpdate() { return !!state.supportsRawUpdate || ("onpointerrawupdate" in window); },
       defaults: CODE_DEFAULTS,
       get params() { return snapshotParams(); },
       applyParams: applyParams,
