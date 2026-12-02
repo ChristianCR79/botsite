@@ -8,12 +8,15 @@ import {
   sampleTimes,
 } from "./metrics.js";
 import { drawOverlay } from "./overlay.js";
+import { APP_NAME } from "./brand.js";
 
 // Module 2 Bunny Hop, 3 Manual und 4 Wheelie sind auf dem Startschirm nur markiert.
 // Live-Kamera und Audio-Ansagen kommen mit diesen Modulen, nicht hier.
 
 const $ = (id) => document.getElementById(id);
-const THEME_KEY = "bikecheck-theme";
+document.title = APP_NAME;
+const appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+if (appleTitle) appleTitle.setAttribute("content", APP_NAME);
 
 const home = $("home");
 const fit = $("fit");
@@ -31,20 +34,6 @@ let side = "left";
 let raf = 0;
 let scrubbing = false;
 let loopOn = false;
-
-function theme() {
-  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-}
-
-function applyTheme(next) {
-  if (next === "dark") document.documentElement.dataset.theme = "dark";
-  else document.documentElement.removeAttribute("data-theme");
-  document.querySelector('meta[name="theme-color"]').content = next === "dark" ? "#000000" : "#fffaef";
-  const button = $("theme");
-  button.textContent = next === "dark" ? "Hell" : "Dunkel";
-  button.setAttribute("aria-pressed", next === "dark" ? "true" : "false");
-  try { localStorage.setItem(THEME_KEY, next); } catch { /* private mode */ }
-}
 
 function showError(message) {
   const node = $("error");
@@ -111,7 +100,7 @@ async function waitUntilReady() {
     };
     const bad = () => {
       cleanup();
-      reject(new Error("Dieses Video kann der Browser nicht abspielen. In Safari auf dem iPhone gehen auch .mov-Dateien."));
+      reject(new Error("Dieses Video spielt hier nicht. Auf dem iPhone in Safari klappt auch .mov."));
     };
     const cleanup = () => {
       video.removeEventListener("loadedmetadata", ok);
@@ -247,17 +236,25 @@ function renderReport(next) {
   for (const row of next.rows) {
     const article = document.createElement("article");
     article.className = "metric";
+    const flag = document.createElement("div");
+    flag.className = "flag";
     const dot = document.createElement("span");
     dot.className = "dot";
+    const word = document.createElement("span");
+    word.className = "flag-word";
     if (row.inRange === true) {
       dot.classList.add("dot-in");
+      word.textContent = "drin";
       dot.setAttribute("aria-label", "Im Richtbereich");
     } else if (row.inRange === false) {
       dot.classList.add("dot-out");
+      word.textContent = "außerhalb";
       dot.setAttribute("aria-label", "Außerhalb des Richtbereichs");
     } else {
+      word.textContent = "ohne Ampel";
       dot.setAttribute("aria-label", "Kein Ampelwert");
     }
+    flag.append(dot, word);
     const copy = document.createElement("div");
     const title = document.createElement("h3");
     title.textContent = row.label;
@@ -271,10 +268,10 @@ function renderReport(next) {
     const value = document.createElement("p");
     value.className = "value";
     value.textContent = row.display;
-    article.append(dot, copy, value);
+    article.append(flag, copy, value);
     metrics.append(article);
   }
-  $("chart").innerHTML = kneeChartSvg(next.kneeSeries) || "<p>Kein Kniewinkel vorhanden.</p>";
+  $("chart").innerHTML = kneeChartSvg(next.kneeSeries) || "<p>Kein Kniewinkel in den Bildern.</p>";
   $("results").hidden = false;
   $("copy-status").textContent = "";
 }
@@ -299,7 +296,7 @@ async function copyProtocol() {
   }
   $("copy-status").textContent = copied
     ? "Kopiert."
-    : "Kopieren ist hier blockiert. Markiere das Protokoll und kopiere es von Hand.";
+    : "Kopieren ist hier blockiert. Markiere das Protokoll und nimm es von Hand.";
 }
 
 async function runAnalysis() {
@@ -318,9 +315,9 @@ async function runAnalysis() {
   try {
     await waitUntilReady();
     if (!Number.isFinite(video.duration) || video.duration <= 0) {
-      throw new Error("Die Videolänge lässt sich nicht lesen.");
+      throw new Error("Die Länge vom Video ist nicht lesbar.");
     }
-    $("status").textContent = "Modell wird geladen …";
+    $("status").textContent = "Modell kommt.";
     $("bar").style.width = "0%";
     await ensureLandmarker();
     if (token !== runToken) return;
@@ -345,7 +342,7 @@ async function runAnalysis() {
       } catch (error) {
         if (!switched && delegate !== "CPU") {
           switched = true;
-          $("status").textContent = "GPU nicht verfügbar, rechne auf der CPU …";
+          $("status").textContent = "GPU macht nicht mit. Weiter auf der CPU.";
           await fallbackToCpu();
           landmarks = cloneLandmarks(landmarker.detect(video));
         } else {
@@ -367,8 +364,8 @@ async function runAnalysis() {
     overlaySamples = samples.filter((sample) => sample.landmarks);
     $("bar").style.width = "100%";
     $("status").textContent = next.detectedCount
-      ? "Fertig."
-      : "Fertig. In den Bildern war keine Person zuverlässig zu sehen.";
+      ? "Durch."
+      : "Kein Fahrer im Bild. Rein da.";
     renderReport(next);
     await seek(0);
     $("scrub").max = String(video.duration);
@@ -379,7 +376,7 @@ async function runAnalysis() {
     $("results").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
     if (token !== runToken) return;
-    showError(error?.message || "Die Auswertung ist fehlgeschlagen.");
+    showError(error?.message || "Die Auswertung ist hängen geblieben.");
     $("status").textContent = "";
   } finally {
     if (token === runToken) {
@@ -399,10 +396,6 @@ function resetPlayback() {
   $("chart").innerHTML = "";
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
-
-$("theme").addEventListener("click", () => {
-  applyTheme(theme() === "dark" ? "light" : "dark");
-});
 
 $("open-bikefit").addEventListener("click", () => {
   home.hidden = true;
@@ -481,4 +474,3 @@ $("scrub").addEventListener("input", () => {
 $("copy").addEventListener("click", () => { copyProtocol(); });
 
 new ResizeObserver(() => drawCurrent()).observe($("stage"));
-applyTheme(theme());

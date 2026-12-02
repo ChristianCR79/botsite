@@ -215,10 +215,10 @@ function rangedRow({ id, label, raw, min, max, sentence }) {
     return {
       id,
       label,
-      display: "–",
+      display: "-",
       inRange: null,
-      rangeText: `${min}–${max}°`,
-      sentence: "Zu wenig sichtbare Bilder für diesen Wert.",
+      rangeText: `${min}-${max}°`,
+      sentence: "Dafür reichen die sichtbaren Bilder nicht.",
     };
   }
   const shown = Math.round(raw);
@@ -228,15 +228,15 @@ function rangedRow({ id, label, raw, min, max, sentence }) {
     label,
     display: `${shown}°`,
     inRange,
-    rangeText: `${min}–${max}°`,
+    rangeText: `${min}-${max}°`,
     sentence: sentence(shown),
   };
 }
 
 function sideLine(side, left, right) {
-  if (left === right) return "Beide Seiten sind gleich sichtbar. Gewertet wird die linke.";
-  if (side === "left") return "Ausgewertet wird die linke Körperseite. Sie ist besser sichtbar.";
-  return "Ausgewertet wird die rechte Körperseite. Sie ist besser sichtbar.";
+  if (left === right) return "Beide Seiten gleich klar. Gewertet wird links.";
+  if (side === "left") return "Linke Seite. Die Kamera sieht sie klarer.";
+  return "Rechte Seite. Die Kamera sieht sie klarer.";
 }
 
 export function analyze(samples, { width, height, fps, duration, truncated = false }) {
@@ -268,7 +268,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       sentence: (n) => {
         if (n > 150) return `Unten ist dein Knie ${n}° gestreckt. Über 150° kann der Sattel zu hoch stehen.`;
         if (n < 140) return `Unten ist dein Knie ${n}° gestreckt. Unter 140° kann der Sattel zu tief stehen.`;
-        return `Unten ist dein Knie ${n}° gestreckt. Das liegt im Richtbereich 140–150°.`;
+        return `Unten ist dein Knie ${n}° gestreckt. Das liegt im Richtbereich 140-150°.`;
       },
     }),
     rangedRow({
@@ -280,7 +280,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       sentence: (n) => {
         if (n < 65) return `Oben ist dein Knie ${n}° gebeugt. Unter 65° kann der Sattel zu tief oder zu weit vorn stehen, oder die Kurbel ist lang.`;
         if (n > 80) return `Oben ist dein Knie ${n}° gebeugt. Über 80° bleibt das Knie oben relativ gestreckt.`;
-        return `Oben ist dein Knie ${n}° gebeugt. Das liegt im Richtbereich 65–80°.`;
+        return `Oben ist dein Knie ${n}° gebeugt. Das liegt im Richtbereich 65-80°.`;
       },
     }),
     rangedRow({
@@ -292,7 +292,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       sentence: (n) => {
         if (n < 45) return `Deine Hüfte schließt sich bis auf ${n}°. Unter 45° ist die Beugung sehr eng.`;
         if (n > 70) return `Deine Hüfte schließt sich bis auf ${n}°. Über 70° bleibt die Hüfte relativ offen.`;
-        return `Deine Hüfte schließt sich bis auf ${n}°. Das liegt im Richtbereich 45–70°.`;
+        return `Deine Hüfte schließt sich bis auf ${n}°. Das liegt im Richtbereich 45-70°.`;
       },
     }),
     rangedRow({
@@ -304,7 +304,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       sentence: (n) => {
         if (n < 35) return `Dein Rücken steht bei ${n}° zur Horizontalen. Unter 35° ist die Haltung sehr gestreckt.`;
         if (n > 60) return `Dein Rücken steht bei ${n}° zur Horizontalen. Über 60° sitzt du aufrechter. Bei Trailbikes ist das üblich.`;
-        return `Dein Rücken steht bei ${n}° zur Horizontalen. Das liegt im Richtbereich 35–60°.`;
+        return `Dein Rücken steht bei ${n}° zur Horizontalen. Das liegt im Richtbereich 35-60°.`;
       },
     }),
     rangedRow({
@@ -316,7 +316,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       sentence: (n) => {
         if (n > 170) return `Dein Ellbogen liegt bei ${n}°. Über 170° sind die Arme nahezu durchgestreckt.`;
         if (n < 145) return `Dein Ellbogen liegt bei ${n}°. Unter 145° ist der Arm stark gebeugt. Das Cockpit kann kurz oder tief sein.`;
-        return `Dein Ellbogen liegt bei ${n}°. Das liegt im Richtbereich 145–170°.`;
+        return `Dein Ellbogen liegt bei ${n}°. Das liegt im Richtbereich 145-170°.`;
       },
     }),
   ];
@@ -329,7 +329,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
     cadence = {
       id: "cadence",
       label: "Trittfrequenz",
-      display: "–",
+      display: "-",
       inRange: null,
       rangeText: "keiner",
       sentence: "Trittfrequenz erst ab 5 Sekunden Messdauer.",
@@ -343,7 +343,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       cadence = {
         id: "cadence",
         label: "Trittfrequenz",
-        display: "–",
+        display: "-",
         inRange: null,
         rangeText: "keiner",
         sentence: "Die Trittfrequenz ließ sich aus dem Kniewinkel nicht bestimmen.",
@@ -359,7 +359,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
         display: `${shown} U/min`,
         inRange: null,
         rangeText: "keiner",
-        sentence: `Deine Trittfrequenz liegt bei ${shown} U/min. Dafür gibt es keinen festen Richtbereich.`,
+        sentence: `Deine Trittfrequenz liegt bei ${shown} U/min. Einen festen Richtbereich gibt es dafür nicht.`,
       };
     }
   }
@@ -367,7 +367,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
 
   const reportSide = detected.length
     ? sideLine(choice.side, choice.left, choice.right)
-    : "Keine Körperseite erkennbar.";
+    : "Kein Fahrer im Bild. Rein da.";
 
   const noPerson = samples.length - detected.length;
   const parts = [`${kept.length} von ${samples.length} Bildern ausgewertet.`];
@@ -399,12 +399,12 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
 export function protocolText(report) {
   const lines = [
     "Bikefit Check",
-    "Richtwerte sind eine Orientierung, keine Diagnose.",
+    "Orientierung fürs Setup, keine Diagnose.",
     "",
     report.sideLine,
     report.frameLine,
-    `Messdauer: ${formatSeconds(report.span)}`,
-    `Abtastrate: ${report.fps} Bilder/s`,
+    `Messdauer ${formatSeconds(report.span)}`,
+    `Abtastrate ${report.fps} Bilder/s`,
     "",
   ];
   for (const row of report.rows) {
@@ -444,13 +444,13 @@ export function kneeChartSvg(series) {
   const curve = series.length === 1
     ? `<circle cx="${xOf(series[0].t).toFixed(2)}" cy="${yOf(series[0].knee).toFixed(2)}" r="3" fill="currentColor" />`
     : `<polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />`;
-  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Kniewinkel über die Zeit. Türkises Band: 140 bis 150 Grad.">
+  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Kniewinkel über die Zeit. Grünes Band, Richtbereich 140-150 Grad.">
   <title>Kniewinkel</title>
-  <rect class="band" x="${padL}" y="${bandY.toFixed(2)}" width="${plotW}" height="${bandH.toFixed(2)}" fill="#01cfd5" opacity="0.4"></rect>
+  <rect class="band" x="${padL}" y="${bandY.toFixed(2)}" width="${plotW}" height="${bandH.toFixed(2)}" fill="#4CAF50" opacity="0.35"></rect>
   ${curve}
-  <text x="4" y="${(y150 + 4).toFixed(1)}" font-size="11" font-family="IBM Plex Mono, ui-monospace, monospace" fill="currentColor">150°</text>
-  <text x="4" y="${(y140 + 4).toFixed(1)}" font-size="11" font-family="IBM Plex Mono, ui-monospace, monospace" fill="currentColor">140°</text>
-  <text x="${padL}" y="${height - 6}" font-size="11" font-family="IBM Plex Mono, ui-monospace, monospace" fill="currentColor">${formatClock(t0)}</text>
-  <text x="${width - padR}" y="${height - 6}" text-anchor="end" font-size="11" font-family="IBM Plex Mono, ui-monospace, monospace" fill="currentColor">${formatClock(t1)}</text>
+  <text x="4" y="${(y150 + 4).toFixed(1)}" font-size="11" font-family="Cascadia Code, ui-monospace, monospace" fill="currentColor">150°</text>
+  <text x="4" y="${(y140 + 4).toFixed(1)}" font-size="11" font-family="Cascadia Code, ui-monospace, monospace" fill="currentColor">140°</text>
+  <text x="${padL}" y="${height - 6}" font-size="11" font-family="Cascadia Code, ui-monospace, monospace" fill="currentColor">${formatClock(t0)}</text>
+  <text x="${width - padR}" y="${height - 6}" text-anchor="end" font-size="11" font-family="Cascadia Code, ui-monospace, monospace" fill="currentColor">${formatClock(t1)}</text>
 </svg>`;
 }

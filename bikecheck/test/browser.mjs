@@ -24,6 +24,9 @@ const types = {
   ".wasm": "application/wasm",
   ".task": "application/octet-stream",
   ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
   ".txt": "text/plain; charset=utf-8",
 };
 
@@ -123,6 +126,9 @@ try {
     if (!row || !row.includes("kommt bald")) fail(`missing kommt bald: ${modules.join(" | ")}`);
   }
 
+  fs.mkdirSync(shots, { recursive: true });
+  await page.screenshot({ path: path.join(shots, "bikecheck-start.png") });
+
   await page.click("#open-bikefit");
   const input = await page.$("#file");
   await input.uploadFile(sample);
@@ -145,7 +151,7 @@ try {
     if (!node?.width) return false;
     const data = node.getContext("2d").getImageData(0, 0, node.width, node.height).data;
     for (let i = 3; i < data.length; i += 16) {
-      if (data[i] > 200 && data[i - 3] > 220 && data[i - 2] > 150 && data[i - 1] < 60) return true;
+      if (data[i] > 200 && data[i - 3] > 230 && data[i - 2] > 230 && data[i - 1] > 230) return true;
     }
     return false;
   }, { timeout: 8000 });
@@ -188,13 +194,12 @@ try {
   node.currentTime = Math.min(2, node.duration / 2);
 });
 await page.waitForFunction(() => !document.querySelector("#video").seeking);
+await page.evaluate(() => document.querySelector("#stage").scrollIntoView({ block: "center" }));
+await new Promise((resolve) => setTimeout(resolve, 300));
+await page.screenshot({ path: path.join(shots, "bikecheck-overlay.png") });
+await page.evaluate(() => document.querySelector("#results").scrollIntoView({ block: "start" }));
 await new Promise((resolve) => setTimeout(resolve, 200));
-fs.mkdirSync(shots, { recursive: true });
-  const current = await page.$eval("html", (el) => el.dataset.theme || "light");
-  if (current !== "light") await page.click("#theme");
-  await page.screenshot({ path: path.join(shots, "bikecheck-result-light.png"), fullPage: true });
-  await page.click("#theme");
-  await page.screenshot({ path: path.join(shots, "bikecheck-result-dark.png"), fullPage: true });
+await page.screenshot({ path: path.join(shots, "bikecheck-result.png") });
 
   if (external.length) fail(`external requests: ${external.join(", ")}`);
   await browser.close();

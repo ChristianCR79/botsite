@@ -28,7 +28,7 @@ function overlaps(a, b) {
 function label(ctx, x, y, text, dpr, biasX, biasY, placed) {
   const fontPx = Math.round(14 * dpr);
   const pad = 3 * dpr;
-  ctx.font = `500 ${fontPx}px "IBM Plex Mono", ui-monospace, monospace`;
+  ctx.font = `500 ${fontPx}px "Cascadia Code", ui-monospace, monospace`;
   ctx.textBaseline = "alphabetic";
   const tw = ctx.measureText(text).width;
   const th = fontPx;
@@ -52,9 +52,9 @@ function label(ctx, x, y, text, dpr, biasX, biasY, placed) {
       bottom: baseline + pad,
     };
     if (placed.some((other) => overlaps(rect, other))) continue;
-    ctx.fillStyle = "#fdc300";
+    ctx.fillStyle = "#0A0A0A";
     ctx.fillRect(rect.left, rect.top, tw + pad * 2, th + pad);
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = "#FFFFFF";
     ctx.fillText(text, left, baseline - pad * 0.2);
     placed.push(rect);
     return;
@@ -70,7 +70,7 @@ export function drawOverlay(ctx, { landmarks, angles, side, dpr = 1 }) {
   ctx.lineWidth = Math.max(2, 2.25 * dpr);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.strokeStyle = "#fdc300";
+  ctx.strokeStyle = "#FFFFFF";
   ctx.beginPath();
   for (const [from, to] of BONES) {
     if (!visible(landmarks, from) || !visible(landmarks, to)) continue;
@@ -89,7 +89,7 @@ export function drawOverlay(ctx, { landmarks, angles, side, dpr = 1 }) {
   }
   ctx.stroke();
 
-  ctx.fillStyle = "#fdc300";
+  ctx.fillStyle = "#FFFFFF";
   const radius = Math.max(3, 3.5 * dpr);
   for (const index of JOINTS) {
     if (!visible(landmarks, index)) continue;

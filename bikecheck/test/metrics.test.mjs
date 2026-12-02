@@ -136,7 +136,7 @@ test("percentiles, cadence peaks and the knee band follow the spec", () => {
   }
   assert.match(report.rows.find((row) => row.id === "cadence").display, /U\/min/);
   const svg = kneeChartSvg(report.kneeSeries);
-  assert.match(svg, /#01cfd5/);
+  assert.match(svg, /#4CAF50/);
   assert.match(svg, /class="band"/);
   assert.equal(sampleTimes(1, 8).times.length, 8);
   assert.equal(sampleTimes(200, 1).truncated, true);
