@@ -11,6 +11,9 @@
   <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
+  <!-- Build 2026.12.02-t83 -->
+  <meta name="block-build" content="2026.12.02-t83">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20fill%3D%22%231c1c1e%22%20width%3D%2264%22%20height%3D%2264%22%2F%3E%3Cg%20transform%3D%22translate%2832%2C32%29%20rotate%28-2%29%22%3E%3Crect%20x%3D%22-20.94%22%20y%3D%22-14.81%22%20width%3D%2241.88%22%20height%3D%2229.62%22%20rx%3D%221%22%20fill%3D%22%23f3efe4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22.5%2035C25.63%2031.56%2031.25%2030.94%2035%2034.06C38.13%2036.56%2042.5%2033.13%2044.5%2031.25%22%20fill%3D%22none%22%20stroke%3D%22%232a2622%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -1235,8 +1238,35 @@
       touch-action: none;
       border-radius: 2px;
     }
+    #sheet.hires { will-change: auto; }
     #sheet.hires #paper { visibility: hidden; }
     #sheet.hires #paper-hires { display: block; }
+    #update-bar {
+      position: fixed;
+      top: calc(10px + var(--safe-t));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      appearance: none;
+      border: 0;
+      background: #2a2622;
+      color: #f3efe4;
+      font: 600 13px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      padding: 9px 16px;
+      border-radius: 999px;
+      box-shadow: 0 4px 16px rgba(40, 30, 20, 0.28);
+      cursor: pointer;
+    }
+    #update-bar[hidden] { display: none; }
+    #sheets footer .build {
+      flex: 1 1 100%;
+      margin: 6px 0 0;
+      text-align: center;
+      font: 500 11px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      color: rgba(243, 239, 228, 0.48);
+      letter-spacing: 0.02em;
+      pointer-events: none;
+    }
     #btn-marker .nib { fill: none; }
     #btn-marker.on .nib { fill: #f6e15c; }
     .desk-item .desk-credit {
@@ -1560,6 +1590,7 @@
   </div>
   <input type="file" id="restore-file" hidden>
   <div id="toast" role="status"></div>
+  <button type="button" id="update-bar" hidden>Neue Version – tippen zum Laden</button>
   <div id="undo-toast" class="pop-dark" role="status"><span id="undo-msg"></span><button type="button" id="undo-btn" class="primary">Rückgängig</button></div>
 
   <aside id="img-search" class="pop-dark" role="dialog" aria-label="Bilder suchen" aria-hidden="true">
@@ -1604,7 +1635,7 @@
   <aside id="sheets" class="pop-dark" aria-label="Blätter">
     <header><h2>Blätter</h2><button type="button" id="sheets-close" aria-label="Schließen">&times;</button></header>
     <div id="sheets-list"></div>
-    <footer><button type="button" id="sheet-new" class="primary">Neues Blatt</button><button type="button" id="bk-save" class="sub">Alles sichern</button><button type="button" id="bk-load" class="sub">Sicherung laden</button></footer>
+    <footer><button type="button" id="sheet-new" class="primary">Neues Blatt</button><button type="button" id="bk-save" class="sub">Alles sichern</button><button type="button" id="bk-load" class="sub">Sicherung laden</button><p id="app-build" class="build"></p></footer>
   </aside>
   <input type="file" id="desk-photo" accept="image/*" multiple hidden>
   <input type="file" id="desk-anyfile" multiple hidden>
@@ -1857,6 +1888,56 @@
       link.setAttribute("href", "data:application/json," + encodeURIComponent(JSON.stringify(manifest)));
     }
     installManifest();
+
+    var BUILD = "2026.12.02-t83";
+    function installServiceWorker() {
+      var buildEl = document.getElementById("app-build");
+      if (buildEl) buildEl.textContent = "Build " + BUILD;
+      var bar = document.getElementById("update-bar");
+      if (bar) bar.addEventListener("click", applyAppUpdate);
+      if (!("serviceWorker" in navigator)) {
+        setTimeout(checkAppVersion, 800);
+        return;
+      }
+      var swUrl = new URL("sw.js", location.href).href;
+      var scope = new URL("./", location.href).href;
+      navigator.serviceWorker.register(swUrl, { scope: scope }).then(function (reg) {
+        if (reg.waiting) showUpdateBar();
+        reg.addEventListener("updatefound", function () {
+          var w = reg.installing;
+          if (!w) return;
+          w.addEventListener("statechange", function () {
+            if (w.state === "installed" && navigator.serviceWorker.controller) showUpdateBar();
+          });
+        });
+      }).catch(function () {});
+      setTimeout(checkAppVersion, 800);
+      setInterval(checkAppVersion, 5 * 60 * 1000);
+    }
+    function checkAppVersion() {
+      fetch(new URL("version.json", location.href).href + "?t=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (v) {
+          if (v && v.build && v.build !== BUILD) showUpdateBar();
+        }).catch(function () {});
+    }
+    function showUpdateBar() {
+      var bar = document.getElementById("update-bar");
+      if (bar) bar.hidden = false;
+    }
+    function applyAppUpdate() {
+      var bar = document.getElementById("update-bar");
+      if (bar) bar.hidden = true;
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+          if (reg && reg.waiting) {
+            try { reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (err) {}
+          }
+        });
+      }
+      location.reload();
+    }
+    installServiceWorker();
 
     function fillPaper(ctx) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2798,6 +2879,7 @@
         blitLayerRect(paperCtx, blit, true);
       }
       if (withPred && e) drawPredictedTip(e, d.rec, d.rec.last);
+      if (typeof blitLiveToHires === "function") blitLiveToHires(rectUnion(d.liveBounds, state.predRect));
       state.lastLiveDrawMs = performance.now() - t0;
       state.lastFlushAt = performance.now();
     }
@@ -3015,9 +3097,8 @@
       if (typeof genBoxes !== "undefined" && genBoxes && cap(genBoxes)) return;
       cap(paper);
     }
-    function pauseHiresForDraw() {
-      if (typeof hideHires === "function") hideHires();
-      else if (typeof scheduleHires === "function") scheduleHires();
+    function ensureHiresForDraw() {
+      if (typeof syncHires === "function") syncHires();
     }
 
     function touchCount() {
@@ -3283,7 +3364,7 @@
       }
       captureDrawPointer(e);
       e.preventDefault();
-      pauseHiresForDraw();
+      ensureHiresForDraw();
       var rec = { last: null, sampleIndex: 0, velEma: NEUTRAL_VEL, pressEma: NEUTRAL_PRESS };
       var pt = eventPoint(e, rec, false);
       rec.last = pt;
@@ -3293,6 +3374,7 @@
         stampEraser(paperCtx, pt.x, pt.y);
         var er0 = eraserRadius() + 2;
         healUnderRect(pt.x - er0, pt.y - er0, er0 * 2, er0 * 2);
+        if (typeof blitLiveToHires === "function") blitLiveToHires({ x: pt.x - er0, y: pt.y - er0, w: er0 * 2, h: er0 * 2 });
         showEraserCursor(e.clientX, e.clientY);
       } else if (state.tool === "marker") {
         var stroke = { tool: "marker", points: [pt] };
@@ -3319,6 +3401,7 @@
     function appendDrawingEvents(e) {
       var d = state.drawing;
       var evs = coalescedEvents(e);
+      var eraseDirty = null;
       for (var i = 0; i < evs.length; i++) {
         var pt = eventPoint(evs[i], d.rec, false);
         d.rec.last = pt;
@@ -3334,9 +3417,12 @@
             stampEraser(paperCtx, ex, ey);
             var er = eraserRadius() + 2;
             healUnderRect(ex - er, ey - er, er * 2, er * 2);
+            var erRect = { x: ex - er, y: ey - er, w: er * 2, h: er * 2 };
+            eraseDirty = eraseDirty ? rectUnion(eraseDirty, erRect) : erRect;
           }
         }
       }
+      if (eraseDirty && typeof blitLiveToHires === "function") blitLiveToHires(eraseDirty);
     }
 
     function onRawUpdate(e) {
@@ -3379,6 +3465,7 @@
         if (d.stroke.tool === "pencil") {
           discardPrediction();
           drawPredictedTip(e, d.rec, d.rec.last);
+          if (typeof blitLiveToHires === "function") blitLiveToHires(rectUnion(d.liveBounds, state.predRect));
         }
         return;
       }
@@ -3421,6 +3508,7 @@
         else restoreCommitted();
         drawPencilStroke(d.stroke, paperCtx);
         saveCommitted();
+        if (typeof blitLiveToHires === "function") blitLiveToHires(d.liveBounds);
         if (state.liveBounds) clearLiveBuffers(state.liveBounds);
         state.liveBounds = null;
       } else if (d.stroke.tool === "marker") {
@@ -3428,6 +3516,7 @@
         else restoreCommitted();
         drawMarkerStroke(d.stroke, paperCtx);
         saveCommitted();
+        if (typeof blitLiveToHires === "function") blitLiveToHires(d.liveBounds);
         d.liveBounds = null;
         state.liveBounds = null;
       } else {
@@ -3756,7 +3845,7 @@
       if (!acceptDraw(e)) return;
       captureDrawPointer(e);
       e.preventDefault();
-      pauseHiresForDraw();
+      ensureHiresForDraw();
       var rec = { last: null, sampleIndex: 0, velEma: NEUTRAL_VEL, pressEma: NEUTRAL_PRESS };
       var pt = eventPoint(e, rec, false);
       rec.last = pt;
@@ -3766,6 +3855,7 @@
         stampEraser(paperCtx, pt.x, pt.y);
         var er0 = eraserRadius() + 2;
         healUnderRect(pt.x - er0, pt.y - er0, er0 * 2, er0 * 2);
+        if (typeof blitLiveToHires === "function") blitLiveToHires({ x: pt.x - er0, y: pt.y - er0, w: er0 * 2, h: er0 * 2 });
         showEraserCursor(e.clientX, e.clientY);
       } else if (state.tool === "marker") {
         var stroke = { tool: "marker", points: [pt] };
@@ -6964,6 +7054,10 @@
       }
       ctx.restore();
     }
+    function applyCtxTransform(ctx, tr) {
+      if (!tr) { ctx.setTransform(1, 0, 0, 1, 0, 0); return; }
+      ctx.setTransform(tr.a, tr.b, tr.c, tr.d, tr.e, tr.f);
+    }
     function drawMarkerStroke(stroke, destCtx, viewSpace) {
       var bounds = markerPixelBounds(stroke);
       if (!bounds && !(stroke && stroke.points && stroke.points.length)) return;
@@ -6976,7 +7070,7 @@
         var g = hiresWorkCtx;
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.clearRect(0, 0, dw, dh);
-        g.setTransform(destCtx.getTransform());
+        applyCtxTransform(g, destCtx.getTransform());
         paintMarkerCoverage(g, stroke);
         g.globalCompositeOperation = "source-in";
         g.fillStyle = MARKER_YELLOW;
@@ -7019,7 +7113,7 @@
       drawMarkerStroke(d.stroke, paperCtx);
       d.liveBounds = markerPixelBounds(d.stroke);
       state.liveBounds = d.liveBounds;
-      scheduleHires();
+      if (typeof blitLiveToHires === "function") blitLiveToHires(d.liveBounds);
     }
 
     // ---------- Zoom-Schärfe: sichtbarer Ausschnitt in Bildschirm-Auflösung ----------
@@ -7058,8 +7152,10 @@
         syncHires();
       });
     }
+    var hiresMap = null;
     function hideHires() {
       sheet.classList.remove("hires");
+      hiresMap = null;
       if (paperHires.width > 2 || paperHires.height > 2) {
         paperHires.width = 1;
         paperHires.height = 1;
@@ -7069,8 +7165,12 @@
     function sheetLocalVisible() {
       var sl = view.baseLeft + view.panX, st = view.baseTop + view.panY;
       var cx = view.sheetW / 2, cy = view.sheetH / 2, sc = view.scale || 1;
+      var rot = view.rot || 0;
+      var cR = Math.cos(-rot), sR = Math.sin(-rot);
       function toLocal(sx, sy) {
-        return { x: cx + (sx - sl - cx) / sc, y: cy + (sy - st - cy) / sc };
+        var dx = sx - sl - cx, dy = sy - st - cy;
+        var ux = dx * cR - dy * sR, uy = dx * sR + dy * cR;
+        return { x: cx + ux / sc, y: cy + uy / sc };
       }
       var sb = sheetBounds();
       var vl = Math.max(0, sb.left), vt = Math.max(0, sb.top);
@@ -7088,7 +7188,7 @@
     }
     function syncHires() {
       var info = resolutionInfo();
-      var need = info.paperPxPerScreenPx > 0 && info.paperPxPerScreenPx < 0.98 && !state.gesture && !state.drawing;
+      var need = info.paperPxPerScreenPx > 0 && info.paperPxPerScreenPx < 0.98 && !state.gesture;
       if (!need) { hideHires(); return; }
       var vis = sheetLocalVisible();
       if (!vis) { hideHires(); return; }
@@ -7130,6 +7230,7 @@
       var d = T.k * T.c * ay;
       var e = (cx - vis.lx) * sx + (T.cx - sl - cx) * ax - (PAPER_W / 2) * a - (PAPER_H / 2) * c;
       var f = (cy - vis.ly) * sy + (T.cy - st - cy) * ay - (PAPER_W / 2) * b - (PAPER_H / 2) * d;
+      hiresMap = { a: a, b: b, c: c, d: d, e: e, f: f, bw: bw, bh: bh };
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, bw, bh);
       ctx.setTransform(a, b, c, d, e, f);
@@ -7146,6 +7247,76 @@
       }
       sheet.classList.add("hires");
       paperHires.style.display = "block";
+    }
+    function paperRectToHires(r) {
+      if (!hiresMap || !r) return null;
+      var M = hiresMap;
+      var xs = [r.x, r.x + r.w, r.x, r.x + r.w];
+      var ys = [r.y, r.y, r.y + r.h, r.y + r.h];
+      var L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+      for (var i = 0; i < 4; i++) {
+        var hx = M.a * xs[i] + M.c * ys[i] + M.e;
+        var hy = M.b * xs[i] + M.d * ys[i] + M.f;
+        if (hx < L) L = hx; if (hy < T) T = hy;
+        if (hx > R) R = hx; if (hy > B) B = hy;
+      }
+      L = Math.floor(L) - 3; T = Math.floor(T) - 3;
+      R = Math.ceil(R) + 3; B = Math.ceil(B) + 3;
+      L = Math.max(0, L); T = Math.max(0, T);
+      R = Math.min(paperHires.width, R); B = Math.min(paperHires.height, B);
+      if (R <= L || B <= T) return null;
+      return { x: L, y: T, w: R - L, h: B - T };
+    }
+    function blitLiveToHires(paperRect) {
+      if (!sheet.classList.contains("hires") || !hiresMap || paperHires.width < 2) {
+        if (typeof syncHires === "function") syncHires();
+        return;
+      }
+      var ctx = paperHiresCtx;
+      var M = hiresMap;
+      var pr = paperRect ? inflateRect(clipRectToPaper(paperRect), 10) : null;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (pr) {
+        var hr = paperRectToHires(pr);
+        if (!hr) { ctx.restore(); return; }
+        ctx.beginPath();
+        ctx.rect(hr.x, hr.y, hr.w, hr.h);
+        ctx.clip();
+      }
+      ctx.setTransform(M.a, M.b, M.c, M.d, M.e, M.f);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      if (pr) ctx.drawImage(paper, pr.x, pr.y, pr.w, pr.h, pr.x, pr.y, pr.w, pr.h);
+      else ctx.drawImage(paper, 0, 0);
+      ctx.restore();
+    }
+    function visiblePx(x, y) {
+      x = Math.round(x); y = Math.round(y);
+      if (sheet.classList.contains("hires") && paperHires && paperHires.width > 2 && hiresMap) {
+        var M = hiresMap;
+        var ix = Math.round(M.a * x + M.c * y + M.e);
+        var iy = Math.round(M.b * x + M.d * y + M.f);
+        if (ix >= 0 && iy >= 0 && ix < paperHires.width && iy < paperHires.height) {
+          var hd = paperHiresCtx.getImageData(ix, iy, 1, 1).data;
+          return [hd[0], hd[1], hd[2], hd[3]];
+        }
+      }
+      if (x < 0 || y < 0 || x >= PAPER_W || y >= PAPER_H) return [243, 239, 228, 255];
+      var pd = paperCtx.getImageData(x, y, 1, 1).data;
+      return [pd[0], pd[1], pd[2], pd[3]];
+    }
+    function visibleDarkest(x, y, r) {
+      r = r || 8;
+      var best = [255, 255, 255, 255], score = 1e9;
+      for (var dy = -r; dy <= r; dy++) {
+        for (var dx = -r; dx <= r; dx++) {
+          var px = visiblePx(x + dx, y + dy);
+          var s = px[0] + px[1] + px[2];
+          if (s < score) { score = s; best = px; }
+        }
+      }
+      return best;
     }
     function replayStrokeHi(s, ctx) {
       if (!s || s.tool === "ov" || s.tool === "image") return;
@@ -7186,7 +7357,7 @@
       var tr = destCtx.getTransform();
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, dw, dh);
-      g.setTransform(tr);
+      applyCtxTransform(g, tr);
       g.globalCompositeOperation = "lighten";
       g.globalAlpha = 1;
       walkStrokePairs(stroke, function (a, b) { paintMaskPairTo(g, a, b); });
@@ -7533,12 +7704,24 @@
       saveNow: persist,
       load: restore,
       resetView: resetView,
+      applyView: applyView,
+      panBy: function (dx, dy) { view.panX += dx; view.panY += dy; clampPan(); applyView(); },
       zoomAt: zoomAt,
       get strokeCount() { return state.strokes.length; },
       get view() { return { scale: view.scale, rot: view.rot, panX: view.panX, panY: view.panY, sheetW: view.sheetW, sheetH: view.sheetH }; },
       screenToPaper: screenToPaper,
       ready: function () { return state.ready; },
       livePointCount: function () { return (state.drawing && state.drawing.stroke) ? state.drawing.stroke.points.length : 0; },
+      strokeDebug: function (which) {
+        var s = which === "live" ? (state.drawing && state.drawing.stroke) : state.strokes[state.strokes.length - 1];
+        if (!s) return null;
+        return {
+          tool: s.tool, n: (s.points || []).length, length: s.length,
+          points: (s.points || []).map(function (p) {
+            return { x: +p.x.toFixed(1), y: +p.y.toFixed(1), r: +((p.radius || 0).toFixed(3)), raw: +((p.rawRadius || 0).toFixed(3)), pr: +((p.pressure || 0).toFixed(3)), d: +((p.dist || 0).toFixed(1)) };
+          })
+        };
+      },
       get lastLiveDrawMs() { return state.lastLiveDrawMs || 0; },
       get supportsRawUpdate() { return !!state.supportsRawUpdate || ("onpointerrawupdate" in window); },
       defaults: CODE_DEFAULTS,
@@ -7589,11 +7772,17 @@
       restoreSheet: restoreSheet,
       purgeSheet: purgeSheet,
       safeClear: safeClear,
+      clearSheet: clearSheet,
       flushSave: flushSave,
       get desk() { return state.desk.map(function (d) { return { id: d.id, kind: d.kind, name: d.name, x: d.x, y: d.y, w: d.w, h: d.h, z: d.z, hasThumb: !!d.thumb, src: d.src || "", credit: d.credit || null }; }); },
       resolutionInfo: resolutionInfo,
       get hiresActive() { return sheet.classList.contains("hires"); },
       syncHires: syncHires,
+      blitLiveToHires: blitLiveToHires,
+      visiblePx: visiblePx,
+      visibleDarkest: visibleDarkest,
+      build: BUILD,
+      checkAppVersion: checkAppVersion,
       openSearch: openImageSearch,
       closeSearch: closeImageSearch,
       searchImages: searchImages,
