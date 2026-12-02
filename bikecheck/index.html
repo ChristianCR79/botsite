@@ -24,11 +24,11 @@
     <main>
       <section id="home">
         <h1>Riderlab</h1>
-        <p>Vier Module fürs Bike. Die Rechnung bleibt auf diesem Gerät.</p>
+        <p>Bikefit läuft schon. Bunny Hop, Manual und Wheelie kommen. Die Auswertung läuft nur auf deinem iPhone.</p>
         <div class="modules">
           <button type="button" class="module" id="open-bikefit">
             <strong>Bikefit Check</strong>
-            <span>Rolle, Seite, einmal locker treten</span>
+            <span>Seitliche Aufnahme auf der Rolle</span>
           </button>
           <button type="button" class="module" disabled>
             <strong>Bunny Hop</strong>
@@ -43,25 +43,25 @@
             <span class="soon">kommt bald</span>
           </button>
         </div>
-        <p class="foot">Kein Upload. Kein Konto. Nichts verlässt das Gerät.</p>
+        <p class="foot">Kein Upload und kein Konto, dein Video bleibt auf dem iPhone.</p>
       </section>
 
       <section id="fit" hidden>
         <button type="button" class="secondary back" id="back">Zu den Modulen</button>
         <h1>Bikefit Check</h1>
-        <p>Stell das iPhone seitlich auf Hüfthöhe. Rad auf der Rolle, einmal locker durchtreten.</p>
-        <p>Helm, weite Kleidung und Gegenlicht machen Hüfte, Knie und Knöchel schlechter lesbar. 10 bis 20 Sekunden reichen.</p>
+        <p>Stell das iPhone seitlich auf Hüfthöhe, das Rad steht auf der Rolle und du trittst einmal locker durch.</p>
+        <p>Helm, weite Kleidung und Gegenlicht machen Hüfte, Knie und Knöchel schlechter lesbar, 10 bis 20 Sekunden reichen.</p>
 
         <label class="file-label" for="file">Video auswählen</label>
         <input class="file-input" id="file" type="file" accept="video/*,.mov,.mp4,.m4v,.webm">
         <p class="file-name" id="file-name"></p>
-        <p>Das Video bleibt hier. Safari auf dem iPhone nimmt auch .mov.</p>
+        <p>Das Video bleibt auf dem Gerät, und Safari auf dem iPhone nimmt auch .mov.</p>
 
         <fieldset>
           <legend>Abtastrate</legend>
           <div class="choices">
-            <label class="choice"><input type="radio" name="fps" value="8" checked> 8 Bilder/s</label>
-            <label class="choice"><input type="radio" name="fps" value="15"> 15 Bilder/s</label>
+            <label class="choice"><input type="radio" name="fps" value="8" checked> 8 Bilder/s, schneller</label>
+            <label class="choice"><input type="radio" name="fps" value="15"> 15 Bilder/s, genauer</label>
           </div>
         </fieldset>
 
@@ -96,7 +96,7 @@
         <section id="results" hidden>
           <img class="ribbon" src="./brand/ribbon_horizon.svg" alt="">
           <h2>Messprotokoll</h2>
-          <p class="note" id="disclaimer">Orientierung fürs Setup, keine Diagnose.</p>
+          <p class="note" id="disclaimer">Die Richtbereiche sind übliche Orientierungswerte aus dem Bikefitting und haben keine genormte Quelle, keine Diagnose.</p>
           <p id="side-line"></p>
           <p id="frame-line" class="meta"></p>
           <div id="metrics"></div>

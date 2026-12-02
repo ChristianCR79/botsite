@@ -127,9 +127,8 @@ try {
   }
 
   fs.mkdirSync(shots, { recursive: true });
-  await page.screenshot({ path: path.join(shots, "bikecheck-start.png") });
-
   await page.click("#open-bikefit");
+  await page.screenshot({ path: path.join(shots, "bikecheck-start.png"), fullPage: true });
   const input = await page.$("#file");
   await input.uploadFile(sample);
   await page.waitForFunction(() => !document.querySelector("#analyze").disabled);

@@ -100,7 +100,7 @@ async function waitUntilReady() {
     };
     const bad = () => {
       cleanup();
-      reject(new Error("Dieses Video spielt hier nicht. Auf dem iPhone in Safari klappt auch .mov."));
+      reject(new Error("Dieses Video kann der Browser nicht abspielen, auf dem iPhone in Safari geht auch .mov."));
     };
     const cleanup = () => {
       video.removeEventListener("loadedmetadata", ok);
@@ -255,23 +255,24 @@ function renderReport(next) {
       dot.setAttribute("aria-label", "Kein Ampelwert");
     }
     flag.append(dot, word);
-    const copy = document.createElement("div");
+    const head = document.createElement("div");
+    head.className = "metric-head";
     const title = document.createElement("h3");
     title.textContent = row.label;
+    const value = document.createElement("p");
+    value.className = "value";
+    value.textContent = row.display;
+    head.append(title, flag, value);
     const sentence = document.createElement("p");
     sentence.className = "sentence";
     sentence.textContent = row.sentence;
     const range = document.createElement("p");
     range.className = "range";
     range.textContent = `Richtbereich: ${row.rangeText}`;
-    copy.append(title, sentence, range);
-    const value = document.createElement("p");
-    value.className = "value";
-    value.textContent = row.display;
-    article.append(flag, copy, value);
+    article.append(head, sentence, range);
     metrics.append(article);
   }
-  $("chart").innerHTML = kneeChartSvg(next.kneeSeries) || "<p>Kein Kniewinkel in den Bildern.</p>";
+  $("chart").innerHTML = kneeChartSvg(next.kneeSeries) || "<p>Aus den Bildern lässt sich kein Kniewinkel lesen.</p>";
   $("results").hidden = false;
   $("copy-status").textContent = "";
 }
@@ -295,8 +296,8 @@ async function copyProtocol() {
     area.remove();
   }
   $("copy-status").textContent = copied
-    ? "Kopiert."
-    : "Kopieren ist hier blockiert. Markiere das Protokoll und nimm es von Hand.";
+    ? "Kopiert, das Protokoll liegt in der Zwischenablage."
+    : "Kopieren ist hier blockiert, markiere das Protokoll und nimm es von Hand.";
 }
 
 async function runAnalysis() {
@@ -315,16 +316,16 @@ async function runAnalysis() {
   try {
     await waitUntilReady();
     if (!Number.isFinite(video.duration) || video.duration <= 0) {
-      throw new Error("Die Länge vom Video ist nicht lesbar.");
+      throw new Error("Die Länge von diesem Video lässt sich nicht lesen.");
     }
-    $("status").textContent = "Modell kommt.";
+    $("status").textContent = "Das Pose-Modell wird geladen.";
     $("bar").style.width = "0%";
     await ensureLandmarker();
     if (token !== runToken) return;
 
     const fps = selectedFps();
     const { times, truncated } = sampleTimes(video.duration, fps);
-    if (!times.length) throw new Error("Das Video ist zu kurz.");
+    if (!times.length) throw new Error("Das Video ist zu kurz für eine Auswertung.");
     const samples = [];
     let switched = false;
 
@@ -342,7 +343,7 @@ async function runAnalysis() {
       } catch (error) {
         if (!switched && delegate !== "CPU") {
           switched = true;
-          $("status").textContent = "GPU macht nicht mit. Weiter auf der CPU.";
+          $("status").textContent = "Die GPU ist nicht verfügbar, die Rechnung läuft auf der CPU weiter.";
           await fallbackToCpu();
           landmarks = cloneLandmarks(landmarker.detect(video));
         } else {
@@ -364,8 +365,8 @@ async function runAnalysis() {
     overlaySamples = samples.filter((sample) => sample.landmarks);
     $("bar").style.width = "100%";
     $("status").textContent = next.detectedCount
-      ? "Durch."
-      : "Kein Fahrer im Bild. Rein da.";
+      ? "Die Auswertung ist durch."
+      : "Im Video war kein Fahrer zu sehen, halt die Seite frei.";
     renderReport(next);
     await seek(0);
     $("scrub").max = String(video.duration);
@@ -376,7 +377,7 @@ async function runAnalysis() {
     $("results").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
     if (token !== runToken) return;
-    showError(error?.message || "Die Auswertung ist hängen geblieben.");
+    showError(error?.message || "Die Auswertung ist hängen geblieben, lade die Seite neu.");
     $("status").textContent = "";
   } finally {
     if (token === runToken) {
@@ -447,7 +448,7 @@ $("cancel").addEventListener("click", () => {
   runToken += 1;
   $("cancel").hidden = true;
   $("analyze").disabled = !video.src;
-  $("status").textContent = "Abgebrochen.";
+  $("status").textContent = "Die Auswertung ist abgebrochen.";
   $("play").disabled = !overlaySamples.length;
 });
 

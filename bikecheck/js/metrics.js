@@ -234,9 +234,9 @@ function rangedRow({ id, label, raw, min, max, sentence }) {
 }
 
 function sideLine(side, left, right) {
-  if (left === right) return "Beide Seiten gleich klar. Gewertet wird links.";
-  if (side === "left") return "Linke Seite. Die Kamera sieht sie klarer.";
-  return "Rechte Seite. Die Kamera sieht sie klarer.";
+  if (left === right) return "Beide Seiten waren gleich gut im Bild, gewertet wird die linke.";
+  if (side === "left") return "Ausgewertet ist die linke Seite, die hatte die Kamera besser im Bild.";
+  return "Ausgewertet ist die rechte Seite, die hatte die Kamera besser im Bild.";
 }
 
 export function analyze(samples, { width, height, fps, duration, truncated = false }) {
@@ -266,9 +266,9 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       min: 140,
       max: 150,
       sentence: (n) => {
-        if (n > 150) return `Unten ist dein Knie ${n}° gestreckt. Über 150° kann der Sattel zu hoch stehen.`;
-        if (n < 140) return `Unten ist dein Knie ${n}° gestreckt. Unter 140° kann der Sattel zu tief stehen.`;
-        return `Unten ist dein Knie ${n}° gestreckt. Das liegt im Richtbereich 140-150°.`;
+        if (n > 150) return `Unten ist dein Knie ${n}° gestreckt, der Sattel kann zu hoch stehen.`;
+        if (n < 140) return `Unten ist dein Knie ${n}° gestreckt, der Sattel kann zu tief stehen.`;
+        return `Unten ist dein Knie ${n}° gestreckt, das sitzt.`;
       },
     }),
     rangedRow({
@@ -278,9 +278,9 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       min: 65,
       max: 80,
       sentence: (n) => {
-        if (n < 65) return `Oben ist dein Knie ${n}° gebeugt. Unter 65° kann der Sattel zu tief oder zu weit vorn stehen, oder die Kurbel ist lang.`;
-        if (n > 80) return `Oben ist dein Knie ${n}° gebeugt. Über 80° bleibt das Knie oben relativ gestreckt.`;
-        return `Oben ist dein Knie ${n}° gebeugt. Das liegt im Richtbereich 65-80°.`;
+        if (n < 65) return `Oben ist dein Knie ${n}° gebeugt, der Sattel kann zu tief oder zu weit vorn stehen, oder die Kurbel ist lang.`;
+        if (n > 80) return `Oben ist dein Knie ${n}° gebeugt, oben bleibt das Bein ziemlich gestreckt.`;
+        return `Oben ist dein Knie ${n}° gebeugt, der Zug passt.`;
       },
     }),
     rangedRow({
@@ -290,9 +290,9 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       min: 45,
       max: 70,
       sentence: (n) => {
-        if (n < 45) return `Deine Hüfte schließt sich bis auf ${n}°. Unter 45° ist die Beugung sehr eng.`;
-        if (n > 70) return `Deine Hüfte schließt sich bis auf ${n}°. Über 70° bleibt die Hüfte relativ offen.`;
-        return `Deine Hüfte schließt sich bis auf ${n}°. Das liegt im Richtbereich 45-70°.`;
+        if (n < 45) return `Deine Hüfte schließt bis auf ${n}°, die Beugung ist sehr eng.`;
+        if (n > 70) return `Deine Hüfte schließt bis auf ${n}°, sie bleibt relativ offen.`;
+        return `Deine Hüfte schließt bis auf ${n}°, da gibt's nichts zu meckern.`;
       },
     }),
     rangedRow({
@@ -302,9 +302,9 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       min: 35,
       max: 60,
       sentence: (n) => {
-        if (n < 35) return `Dein Rücken steht bei ${n}° zur Horizontalen. Unter 35° ist die Haltung sehr gestreckt.`;
-        if (n > 60) return `Dein Rücken steht bei ${n}° zur Horizontalen. Über 60° sitzt du aufrechter. Bei Trailbikes ist das üblich.`;
-        return `Dein Rücken steht bei ${n}° zur Horizontalen. Das liegt im Richtbereich 35-60°.`;
+        if (n < 35) return `Dein Rücken steht bei ${n}° zur Horizontalen, die Haltung ist sehr gestreckt.`;
+        if (n > 60) return `Dein Rücken steht bei ${n}° zur Horizontalen, du sitzt aufrechter und bei Trailbikes ist das üblich.`;
+        return `Dein Rücken steht bei ${n}° zur Horizontalen, das ist ein ruhiger Mittelweg.`;
       },
     }),
     rangedRow({
@@ -314,9 +314,9 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       min: 145,
       max: 170,
       sentence: (n) => {
-        if (n > 170) return `Dein Ellbogen liegt bei ${n}°. Über 170° sind die Arme nahezu durchgestreckt.`;
-        if (n < 145) return `Dein Ellbogen liegt bei ${n}°. Unter 145° ist der Arm stark gebeugt. Das Cockpit kann kurz oder tief sein.`;
-        return `Dein Ellbogen liegt bei ${n}°. Das liegt im Richtbereich 145-170°.`;
+        if (n > 170) return `Dein Ellbogen liegt bei ${n}°, die Arme sind fast durchgestreckt.`;
+        if (n < 145) return `Dein Ellbogen liegt bei ${n}°, der Arm ist stark gebeugt und das Cockpit kann kurz oder tief sein.`;
+        return `Dein Ellbogen liegt bei ${n}°, der Arm arbeitet mit.`;
       },
     }),
   ];
@@ -332,7 +332,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
       display: "-",
       inRange: null,
       rangeText: "keiner",
-      sentence: "Trittfrequenz erst ab 5 Sekunden Messdauer.",
+      sentence: "Die Trittfrequenz wird erst ab 5 Sekunden Messdauer gezählt.",
     };
   } else {
     const peaks = kneePeakIndices(
@@ -346,7 +346,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
         display: "-",
         inRange: null,
         rangeText: "keiner",
-        sentence: "Die Trittfrequenz ließ sich aus dem Kniewinkel nicht bestimmen.",
+        sentence: "Aus dem Kniewinkel ließ sich keine klare Trittfrequenz lesen.",
       };
     } else {
       const start = kneeSeries[peaks[0]].t;
@@ -359,7 +359,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
         display: `${shown} U/min`,
         inRange: null,
         rangeText: "keiner",
-        sentence: `Deine Trittfrequenz liegt bei ${shown} U/min. Einen festen Richtbereich gibt es dafür nicht.`,
+        sentence: `Deine Trittfrequenz liegt bei ${shown} U/min, gezählt aus den Kniewellen.`,
       };
     }
   }
@@ -367,20 +367,20 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
 
   const reportSide = detected.length
     ? sideLine(choice.side, choice.left, choice.right)
-    : "Kein Fahrer im Bild. Rein da.";
+    : "Im Video war kein Fahrer zu sehen, halt die Seite frei.";
 
   const noPerson = samples.length - detected.length;
-  const parts = [`${kept.length} von ${samples.length} Bildern ausgewertet.`];
+  let frameLine = `${kept.length} Bilder durch.`;
   if (dropped > 0) {
-    parts.push(`${dropped} verworfen, weil Hüfte, Knie oder Knöchel unter Sichtbarkeit ${String(VIS_THRESHOLD).replace(".", ",")} lagen.`);
+    frameLine = `${kept.length} Bilder durch, ${dropped} verworfen, weil Hüfte, Knie oder Knöchel unter Sichtbarkeit ${String(VIS_THRESHOLD).replace(".", ",")} lagen.`;
   }
-  if (noPerson > 0) parts.push(`${noPerson} ohne erkennbare Person.`);
-  if (truncated) parts.push("Ausgewertet wurden die ersten 2 Minuten.");
+  if (noPerson > 0) frameLine += ` ${noPerson} Bilder ohne erkennbare Person.`;
+  if (truncated) frameLine += " Es wurden nur die ersten 2 Minuten abgetastet.";
 
   const report = {
     side: choice.side,
     sideLine: reportSide,
-    frameLine: parts.join(" "),
+    frameLine,
     span,
     fps,
     duration,
@@ -399,7 +399,7 @@ export function analyze(samples, { width, height, fps, duration, truncated = fal
 export function protocolText(report) {
   const lines = [
     "Bikefit Check",
-    "Orientierung fürs Setup, keine Diagnose.",
+    "Die Richtbereiche sind übliche Orientierungswerte aus dem Bikefitting und haben keine genormte Quelle, keine Diagnose.",
     "",
     report.sideLine,
     report.frameLine,
