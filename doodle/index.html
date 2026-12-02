@@ -11,8 +11,8 @@
   <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
-  <!-- Build 2026.12.02-t89 -->
-  <meta name="block-build" content="2026.12.02-t89">
+  <!-- Build 2026.12.02-t90 -->
+  <meta name="block-build" content="2026.12.02-t90">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20fill%3D%22%231c1c1e%22%20width%3D%2264%22%20height%3D%2264%22%2F%3E%3Cg%20transform%3D%22translate%2832%2C32%29%20rotate%28-2%29%22%3E%3Crect%20x%3D%22-20.94%22%20y%3D%22-14.81%22%20width%3D%2241.88%22%20height%3D%2229.62%22%20rx%3D%221%22%20fill%3D%22%23f3efe4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22.5%2035C25.63%2031.56%2031.25%2030.94%2035%2034.06C38.13%2036.56%2042.5%2033.13%2044.5%2031.25%22%20fill%3D%22none%22%20stroke%3D%22%232a2622%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
@@ -1052,6 +1052,7 @@
       touch-action: pan-y;
     }
     #overview.open { display: flex; }
+    #overview.busy #overview-grid { opacity: .55; transition: opacity .12s; }
     #overview header.ov-head {
       display: flex;
       align-items: flex-end;
@@ -2208,7 +2209,7 @@
     }
     installManifest();
 
-    var BUILD = "2026.12.02-t89";
+    var BUILD = "2026.12.02-t90";
     function installServiceWorker() {
       var buildEl = document.getElementById("app-build");
       if (buildEl) buildEl.textContent = "Build " + BUILD;
@@ -3898,7 +3899,10 @@
       clampPan();
     }
 
+    // A pen stroke in progress always wins over touches (palm / second hand): they must neither cancel nor hijack it.
+    function penIsDrawing() { return !!(state.drawing && state.drawing.ptype === "pen"); }
     function beginTwoFingerGesture(x0, y0, x1, y1, id0, id1) {
+      if (penIsDrawing()) return;
       if (state.gesture && state.gestureLocked === "touch") return;
       if (state.deskDrag) cancelDeskDrag();
       if (!lockGesture("touch")) return;
@@ -3975,6 +3979,7 @@
       if (inChrome(e)) return;
       e.preventDefault();
       if (typeof e.scale !== "number") return;
+      if (penIsDrawing()) return;
       if (!lockGesture("safari")) return;
       if (state.deskDrag) cancelDeskDrag();
       cancelDrawing();
@@ -4041,11 +4046,70 @@
       }
     }
 
+    // Self-heal (t90): the pen must never fail silently. On every pen/mouse-down on the drawing surface, stale input state
+    // from earlier interactions (lost pointerup/cancel, half-finished gestures, a leftover overview/menu state) is reset.
+    state.heals = 0;
+    state.healLog = [];
+    function healNote(what) { state.heals++; if (state.healLog.length < 20) state.healLog.push(what); }
+    function healPenState(e) {
+      var id, p;
+      // 1. a previous stroke that never got its pointerup/cancel: keep what was drawn, then start fresh
+      var d = state.drawing;
+      if (d && d.pointerId !== e.pointerId) {
+        var s = d.stroke;
+        cancelDrawing();
+        if (s && s.points && s.points.length >= 2) { state.strokes.push(s); state.redo = []; replayAll(); scheduleSave(); }
+        healNote("stale-drawing");
+      }
+      // 2. pointer table: only this pen may be "down"; a resting palm/finger or a lost touch must not turn the next touch into a 2-finger gesture
+      for (id in state.pointers) {
+        p = state.pointers[id];
+        if (String(id) !== String(e.pointerId) && p) { delete state.pointers[id]; healNote("stale-pointer:" + p.type); }
+      }
+      // 3. gesture state that outlived its fingers (or a pinch that the pen interrupts): pen wins
+      if (state.gesture || state.gestureLocked || state.safariGesture) {
+        state.gesture = null; state.safariGesture = null; state.gestureLocked = null;
+        healNote("stale-gesture");
+      }
+      if (stackTap) { cancelStackTap(); healNote("stale-stacktap"); }
+      // 4. overview leftovers (overview closed but its state is not)
+      if (!isOverviewOpen()) {
+        var root = document.documentElement;
+        if (root.classList.contains("overview-open") || overviewEl.classList.contains("busy") || ovPress) {
+          if (ovPress) { clearTimeout(ovPress.t); ovPress = null; }
+          root.classList.remove("overview-open"); overviewEl.classList.remove("busy");
+          healNote("stale-overview");
+        }
+        if (ovMenu.classList.contains("open") || nameDialog.classList.contains("open")) { closeOvMenu(); closeNameDialog(); healNote("stale-ovmenu"); }
+      }
+      // 5. a block load that never finished must not keep blocking (superseded loads are dropped anyway)
+      if (state.sheetOp && Date.now() - state.sheetOp.t > 8000) { state.sheetOp = null; healNote("stale-sheetop"); }
+    }
+    // A pen that lands on a (hidden) overview / menu / dialog layer: close those layers so the next stroke works.
+    window.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "pen" || !e.target || !e.target.closest) return;
+      if (isOverviewOpen()) return;
+      if (e.target.closest("#overview, #ov-menu, #name-dialog")) {
+        closeOvMenu(); closeNameDialog();
+        document.documentElement.classList.remove("overview-open");
+        healNote("pen-on-hidden-overview");
+      }
+    }, true);
+
+    function pointOnPaper(cx, cy) {
+      var q = screenToPaper(cx, cy);
+      return q.x >= 0 && q.y >= 0 && q.x <= PAPER_W && q.y <= PAPER_H;
+    }
     function onDown(e) {
       if (e.pointerType === "pen") state.lastPenAt = performance.now();
       if (inChrome(e)) return;
+      if (e.pointerType === "pen" || e.pointerType === "mouse") { try { healPenState(e); } catch (err) { healNote("heal-error:" + (err && err.message)); } }
       if (e.target && e.target.closest && e.target.closest(".desk-item")) return;
       var onStack = e.target && e.target.closest && e.target.closest("#stack .stack-layer");
+      // Zoomed in (hires overlay) the real #paper is visibility:hidden and not hit-testable, so a pile strip that lies
+      // BEHIND the sheet answers the hit-test instead (before t90: pen dead + finger tap switched the block). A point that is
+      // inside the paper is paper, whatever element the hit-test returned.
+      if (onStack && pointOnPaper(e.clientX, e.clientY)) onStack = null;
       if (onStack) {
         // Stift auf einem Streifen: nichts tun (kein Wechsel, kein Zeichnen)
         if (e.pointerType === "pen") { e.preventDefault(); return; }
@@ -4127,6 +4191,7 @@
         beginPencilLive(stroke);
         flushLivePencil(e, false);
       }
+      if (state.drawing) state.drawing.ptype = e.pointerType;
     }
 
     function coalescedEvents(e) {
@@ -4215,7 +4280,7 @@
       }
       var wasTouch = state.pointers[e.pointerId] && state.pointers[e.pointerId].type === "touch";
       delete state.pointers[e.pointerId];
-      if (state.gesture) {
+      if (state.gesture && !(state.drawing && state.drawing.pointerId === e.pointerId)) {
         if (touchCount() < 2) endGesture();
         return;
       }
@@ -6176,7 +6241,7 @@
       state.overlays.forEach(function (o) { o._detached = true; });
     }
 
-    function applyOverlaysPayload(data) {
+    function applyOverlaysPayload(data, seq) {
       if (!data || !data.items || !data.items.length) return Promise.resolve(false);
       var jobs = data.items.map(function (it) {
         var ov = {
@@ -6201,13 +6266,16 @@
         return p.then(function () { return ov; });
       });
       return Promise.all(jobs).then(function (list) {
+        // a newer block load superseded this one while the images decoded: drop them (they belong to another block)
+        if (seq !== undefined && seq !== state.loadSeq) return false;
         list.forEach(function (ov) {
           if (overlayById(ov.id)) ov.id = "g" + (genId++);
           state.overlays.push(ov);
         });
         if (state.overlays.length) state.genSelected = state.overlays[state.overlays.length - 1].id;
         syncGenUI();
-        if (typeof rebuildUnder === "function") { rebuildUnder(); replayAll(); }
+        // never repaint the sheet under a pen that is drawing right now (late replay used to wipe the live stroke)
+        if (typeof rebuildUnder === "function") whenPenIdle(function () { rebuildUnder(); replayAll(); });
         return true;
       });
     }
@@ -6238,27 +6306,41 @@
       return keep;
     }
 
+    // Run fn as soon as no pen/mouse stroke is in progress (max ~2.5 s, then anyway): a late sheet change must never cut a stroke.
+    function whenPenIdle(fn) {
+      var tries = 0;
+      (function go() {
+        if (state.drawing && tries++ < 60) { setTimeout(go, 40); return; }
+        fn();
+      })();
+    }
+
     // Paint a sheet record into the canvases. keepStrokes keeps strokes drawn before the initial load.
-    function showSheetRecord(rec, keepStrokes) {
-      cancelDrawing();
-      if (!keepStrokes) {
-        state.strokes = [];
-        state.redo = [];
-      }
-      detachOverlays();
-      state.overlays = [];
-      state.genSelected = null;
-      fillPaper(baseCtx);
-      var p = Promise.resolve();
-      if (rec.blob) {
-        p = createImageBitmap(rec.blob).then(function (bmp) {
+    // The slow part (image decode) runs BEFORE any state is touched, then everything is applied in one synchronous step,
+    // so a pen stroke on the still-visible sheet is never cut by a half-loaded block. opts.seq: superseded loads are dropped.
+    function showSheetRecord(rec, keepStrokes, opts) {
+      opts = opts || {};
+      var seq = opts.seq;
+      var decode = rec.blob ? createImageBitmap(rec.blob).catch(function () { return null; }) : Promise.resolve(null);
+      return decode.then(function (bmp) {
+        if (seq !== undefined && seq !== state.loadSeq) { if (bmp && bmp.close) bmp.close(); return null; }
+        return new Promise(function (resolve) { whenPenIdle(resolve); }).then(function () { return bmp; });
+      }).then(function (bmp) {
+        if (seq !== undefined && seq !== state.loadSeq) { if (bmp && bmp.close) bmp.close(); return null; }
+        cancelDrawing();
+        if (!keepStrokes) {
+          state.strokes = [];
+          state.redo = [];
+        }
+        detachOverlays();
+        state.overlays = [];
+        state.genSelected = null;
+        fillPaper(baseCtx);
+        if (bmp) {
           baseCtx.setTransform(1, 0, 0, 1, 0, 0);
           baseCtx.drawImage(bmp, 0, 0, PAPER_W, PAPER_H);
           if (bmp.close) bmp.close();
-          if (typeof invalidateLiftedInk === "function") invalidateLiftedInk();
-        }).catch(noop);
-      }
-      return p.then(function () {
+        }
         if (typeof invalidateLiftedInk === "function") invalidateLiftedInk();
         replayAll();
         state.sheetId = rec.id;
@@ -6266,10 +6348,12 @@
         state.sheetCreated = rec.createdAt || Date.now();
         state.rev++;
         state.exportCache = null;
+        if (opts.resetView) resetView();
         updateUndoButtons();
         syncGenUI();
-        return applyOverlaysPayload(rec.overlays);
-      }).then(function () {
+        return applyOverlaysPayload(rec.overlays, seq).then(function () { return true; });
+      }).then(function (applied) {
+        if (!applied) return null;
         syncGenUI();
         dbPut("settings", rec.id, "currentSheet").catch(noop);
         renderSheets();
@@ -6311,22 +6395,45 @@
       return persist().catch(noop);
     }
 
+    // Block changes are "latest wins": every switch/new/trash takes a ticket (state.loadSeq); a load that is no longer
+    // the newest never touches the sheet (before t90 two quick taps ran two loads in parallel and the second one
+    // swapped the sheet / reset the view under a pen that had already started drawing).
+    state.loadSeq = 0;
+    state.sheetOp = null; // { key, p, t }: same request already running (double tap) -> reuse it
+    function sheetOpOnce(key, fn) {
+      var cur = state.sheetOp;
+      if (cur && cur.key === key && Date.now() - cur.t < 8000) return cur.p;
+      var op = { key: key, t: Date.now(), p: null };
+      op.p = fn().then(function (r) { if (state.sheetOp === op) state.sheetOp = null; return r; },
+        function (err) { if (state.sheetOp === op) state.sheetOp = null; throw err; });
+      state.sheetOp = op;
+      return op.p;
+    }
+
     function switchSheet(id) {
-      if (id === state.sheetId) return Promise.resolve();
-      return flushSave().then(function () { return dbGet("sheets", id); }).then(function (rec) {
-        if (!rec) throw new Error("Block nicht gefunden");
-        return showSheetRecord(rec).then(function () { resetView(); toast("„" + rec.name + "“"); });
-      }).catch(function (err) { toast((err && err.message) || "Block konnte nicht geladen werden"); });
+      if (id === state.sheetId && !state.sheetOp) { state.loadSeq++; return Promise.resolve(); }
+      return sheetOpOnce("sw:" + id, function () {
+        var seq = ++state.loadSeq;
+        if (id === state.sheetId) return Promise.resolve();
+        return flushSave().then(function () { return dbGet("sheets", id); }).then(function (rec) {
+          if (seq !== state.loadSeq) return null;
+          if (!rec) throw new Error("Block nicht gefunden");
+          return showSheetRecord(rec, false, { seq: seq, resetView: true }).then(function (r) { if (r) toast("„" + rec.name + "“"); return r; });
+        }).catch(function (err) { toast((err && err.message) || "Block konnte nicht geladen werden"); });
+      });
     }
 
     function newSheet() {
-      return flushSave().then(function () {
-        var now = Date.now();
-        var rec = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null };
-        return dbPut("sheets", rec).then(function () {
-          upsertMeta(rec);
-          return showSheetRecord(rec);
-        }).then(function () { resetView(); toast("Neuer Block: " + rec.name); return rec.id; });
+      return sheetOpOnce("new", function () {
+        var seq = ++state.loadSeq;
+        return flushSave().then(function () {
+          var now = Date.now();
+          var rec = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null };
+          return dbPut("sheets", rec).then(function () {
+            upsertMeta(rec);
+            return showSheetRecord(rec, false, { seq: seq, resetView: true });
+          }).then(function (r) { if (r) toast("Neuer Block: " + rec.name); return rec.id; });
+        });
       });
     }
 
@@ -6350,7 +6457,7 @@
           if (id !== state.sheetId) return;
           var live = liveSheets();
           if (live.length) {
-            return dbGet("sheets", live[live.length - 1].id).then(function (r) { return showSheetRecord(r); });
+            return dbGet("sheets", live[live.length - 1].id).then(function (r) { return showSheetRecord(r, false, { seq: ++state.loadSeq }); });
           }
           return newSheet();
         }).then(function () {
@@ -6659,7 +6766,9 @@
       renderOverview();
     }
     function hideOverview() {
-      if (!isOverviewOpen()) return;
+      if (ovPress) { clearTimeout(ovPress.t); ovPress = null; }
+      ovBusy(false);
+      if (!isOverviewOpen()) { document.documentElement.classList.remove("overview-open"); return; }
       closeOvMenu();
       closeNameDialog();
       overviewEl.classList.remove("open");
@@ -6669,13 +6778,20 @@
       if (btn) btn.setAttribute("aria-expanded", "false");
       if (typeof layout === "function") layout();
     }
+    // Several quick taps: only the newest request may close the overview (older loads are superseded and apply nothing).
+    var ovEnterTok = 0;
+    function ovBusy(on) { if (overviewEl) overviewEl.classList.toggle("busy", !!on); }
     function enterSheet(id) {
+      var tok = ++ovEnterTok;
       var p = Promise.resolve();
-      if (id && id !== state.sheetId) p = switchSheet(id);
-      return p.then(function () { hideOverview(); });
+      if (id && id !== state.sheetId) { ovBusy(true); p = switchSheet(id); }
+      else state.loadSeq++; // tapping the block that is already open cancels a pending load of another one
+      return p.then(function () { if (tok !== ovEnterTok) return; ovBusy(false); hideOverview(); }, function () { if (tok === ovEnterTok) ovBusy(false); });
     }
     function newSheetFromOverview() {
-      return newSheet().then(function () { hideOverview(); });
+      var tok = ++ovEnterTok;
+      ovBusy(true);
+      return newSheet().then(function () { if (tok !== ovEnterTok) return; ovBusy(false); hideOverview(); }, function () { if (tok === ovEnterTok) ovBusy(false); });
     }
     function overviewAct(act, id, anchor) {
       var m = id ? metaById(id) : null;
@@ -8753,6 +8869,14 @@
       cropSketch: function () { var o = selectedOverlay(); return o ? cropSketch(o).then(function (r) { return r.blob; }) : Promise.reject(new Error("no selection")); },
       get generator() { return { endpoint: (state.generator && state.generator.endpoint) || "", hasKey: !!(state.generator && state.generator.apiKey) }; },
       get sheetId() { return state.sheetId; },
+      penState: function () { return { pointers: Object.keys(state.pointers).map(function (k) { return k + ":" + (state.pointers[k] && state.pointers[k].type); }), gesture: !!state.gesture, gestureLocked: state.gestureLocked, drawing: !!state.drawing, heals: state.heals, healLog: state.healLog.slice(), sheetOp: !!state.sheetOp, loadSeq: state.loadSeq, lastTap: state.lastTap }; },
+      injectStale: function (what) {
+        if (what === "gesture") { state.gesture = { dist: 100, t0: performance.now(), moved: true, id0: 91, id1: 92 }; state.gestureLocked = "touch"; }
+        else if (what === "pointers") { state.pointers[901] = { x: 10, y: 10, type: "touch", t: performance.now() }; state.pointers[902] = { x: 20, y: 20, type: "touch", t: performance.now() }; }
+        else if (what === "overview") { document.documentElement.classList.add("overview-open"); overviewEl.classList.add("busy"); ovPress = { id: "x", x: 0, y: 0, t: setTimeout(function () {}, 99999) }; }
+        else if (what === "drawing") { state.drawing = { stroke: { tool: "pencil", points: [{ x: 100, y: 100, radius: 2, rawRadius: 2, pressure: .5, dist: 0 }, { x: 140, y: 140, radius: 2, rawRadius: 2, pressure: .5, dist: 56 }], length: 56 }, rec: {}, pointerId: 777, usedRaw: false, liveBounds: null, ptype: "pen" }; }
+        else if (what === "sheetop") { state.sheetOp = { key: "x", t: Date.now() - 20000, p: new Promise(function () {}) }; }
+      },
       get sheetName() { return state.sheetName; },
       sheets: function () { return state.sheetMeta.map(function (m) { return { id: m.id, name: m.name, trashedAt: m.trashedAt, clearedFrom: m.clearedFrom, hasThumb: !!m.thumb }; }); },
       newSheet: newSheet,
