@@ -1113,12 +1113,12 @@
     #sheet { box-shadow: none; }
     #sheet.drop-target { box-shadow: none; }
     #stack { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-    #stack .stack-layer, #stack .stack-more, #stack .stack-base {
+    #stack .stack-layer, #stack .stack-base {
       position: absolute; inset: 0; display: block; border-radius: 4px;
     }
     #stack .stack-base { pointer-events: none; box-shadow: var(--shadow-sheet); }
     #sheet.drop-target #stack .stack-base { box-shadow: 0 0 0 3px var(--accent), var(--shadow-sheet); }
-    #stack .stack-layer, #stack .stack-more {
+    #stack .stack-layer {
       pointer-events: auto;
       touch-action: manipulation;
       appearance: none; -webkit-appearance: none;
@@ -1126,35 +1126,13 @@
       background: #f7f3ea;
       background-size: cover;
       background-position: center;
-      box-shadow: 0 0 0 0.5px rgba(20, 24, 32, 0.16), 0 1px 4px rgba(20, 24, 32, 0.12);
+      box-shadow: 0 0 0 0.5px rgba(20, 24, 32, 0.14), 0 2px 6px rgba(20, 24, 32, 0.10), 0 8px 22px rgba(20, 24, 32, 0.08);
       color: #3a3630;
       cursor: pointer;
       font: inherit;
+      transform-origin: center center;
     }
-    #stack .stack-more { background: #efeae0; }
-    #stack .stack-layer:active, #stack .stack-more:active { filter: brightness(0.97); }
-    #stack .stack-label {
-      position: absolute; pointer-events: none;
-      display: flex; align-items: center; justify-content: center;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      font: 600 11px/1.15 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-      letter-spacing: 0.01em;
-      color: #2f2c28;
-      box-sizing: border-box;
-    }
-    #stack.dir-right .stack-label {
-      top: 0; right: 0; bottom: 0; width: 52px;
-      writing-mode: vertical-rl;
-      transform: rotate(180deg);
-      padding: 10px 0;
-      background: linear-gradient(to left, rgba(247, 243, 234, 0.04), rgba(247, 243, 234, 0.92) 28%);
-    }
-    #stack.dir-down .stack-label {
-      left: 0; right: 0; bottom: 0; height: 52px;
-      padding: 0 12px;
-      background: linear-gradient(to top, rgba(247, 243, 234, 0.04), rgba(247, 243, 234, 0.92) 28%);
-    }
-    #stack .stack-more .stack-label { font-size: 13px; font-weight: 650; letter-spacing: 0.02em; }
+    #stack .stack-layer:active { filter: brightness(0.97); }
 
     #btn-compass {
       position: fixed;
@@ -1656,20 +1634,141 @@
       scheduleSave();
     }
 
-    var STACK_MAX = 8;
-    var STACK_STRIP = 52;
-    var STACK_DEPTH = 6;
-    function stackDir() { return window.innerWidth >= window.innerHeight ? "right" : "down"; }
-    function stackStripCount() {
-      if (typeof liveSheets !== "function") return 0;
-      var n = Math.max(0, liveSheets().length - 1);
-      if (n <= 0) return 0;
-      return n > STACK_MAX ? STACK_MAX : n;
+    var STACK_MAX = 5;
+    // Unregelmäßige Himmelsrichtungen für den Stapel (Grad); fest, damit der Haufen ruhig bleibt.
+    var STACK_SLOTS = [18, 67, 108, 155, 204, 248, 291, 338];
+    var STACK_CREAMS = ["#f8f4eb", "#f3eee3", "#f6f1e6", "#efe9dd", "#f5f0e5"];
+    function stackHash(str) {
+      var h = 2166136261, s = String(str || ""), i;
+      for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return h >>> 0;
     }
-    function stackPad() {
-      var n = stackStripCount(), dir = stackDir();
-      var prim = n * STACK_STRIP, dep = n ? Math.min(28, STACK_DEPTH * n) : 0;
-      return dir === "right" ? { dir: dir, x: prim, y: dep, n: n } : { dir: dir, x: dep, y: prim, n: n };
+    function stackUnit(id, salt) { return (stackHash(String(id) + ":" + salt) % 100000) / 100000; }
+    function stackOthers() {
+      if (typeof liveSheets !== "function") return [];
+      return liveSheets().filter(function (m) { return m.id !== state.sheetId; })
+        .sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    }
+    function stackShowList() { return stackOthers().slice(0, STACK_MAX); }
+    // Lage eines Blattes: nur aus seiner ID (und dem Platz, den es in dieser Menge bekommt). Deterministisch.
+    function stackAngDiff(a, b) {
+      var d = Math.abs(a - b) % 360;
+      return d > 180 ? 360 - d : d;
+    }
+    function stackPoses() {
+      var show = stackShowList(), n = show.length;
+      if (!n) return [];
+      var used = [];
+      return show.map(function (m, idx) {
+        var id = m.id, pref = stackHash(id) % STACK_SLOTS.length, best = pref, bestScore = -1e9, s, score, u;
+        for (s = 0; s < STACK_SLOTS.length; s++) {
+          if (used.indexOf(s) >= 0) continue;
+          score = 180;
+          for (u = 0; u < used.length; u++) score = Math.min(score, stackAngDiff(STACK_SLOTS[s], STACK_SLOTS[used[u]]));
+          if (s === pref) score += 10;
+          if (score > bestScore) { bestScore = score; best = s; }
+        }
+        used.push(best);
+        var ang = STACK_SLOTS[best] * Math.PI / 180;
+        ang += (stackUnit(id, "jit") - 0.5) * 12 * Math.PI / 180;
+        var dist = 74 + idx * 10 + stackUnit(id, "dist") * 16;
+        var rot = (2 + stackUnit(id, "rot") * 4) * (stackUnit(id, "sign") < 0.5 ? -1 : 1) * Math.PI / 180;
+        return { id: id, i: idx, meta: m, ang: ang, dist: dist, tx: Math.cos(ang) * dist, ty: Math.sin(ang) * dist, rot: rot };
+      });
+    }
+    function stackResolvePeeks(poses, w, h) {
+      if (!w || !h) return poses;
+      poses.forEach(function (p) {
+        var n = 0;
+        while (n < 12 && stackPeekSpan(p, poses, w, h) < 44) {
+          p.dist += 16;
+          p.tx = Math.cos(p.ang) * p.dist;
+          p.ty = Math.sin(p.ang) * p.dist;
+          n++;
+        }
+      });
+      return poses;
+    }
+    var _stackPosesRaw = stackPoses;
+    stackPoses = function () {
+      var w = view.sheetW || 0, h = view.sheetH || 0;
+      return stackResolvePeeks(_stackPosesRaw(), w, h);
+    };
+    function stackCss(p) {
+      return "translate(" + p.tx.toFixed(2) + "px, " + p.ty.toFixed(2) + "px) rotate(" + (p.rot * 180 / Math.PI).toFixed(3) + "deg)";
+    }
+    function stackRectBounds(p, w, h) {
+      var cx = w / 2 + p.tx, cy = h / 2 + p.ty, c = Math.cos(p.rot), sn = Math.sin(p.rot), hw = w / 2, hh = h / 2;
+      var xs = [], ys = [], corners = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]];
+      corners.forEach(function (q) { xs.push(cx + q[0] * c - q[1] * sn); ys.push(cy + q[0] * sn + q[1] * c); });
+      return { left: Math.min.apply(null, xs), right: Math.max.apply(null, xs), top: Math.min.apply(null, ys), bottom: Math.max.apply(null, ys) };
+    }
+    function stackAabb(w, h) {
+      var L = 0, T = 0, R = w, B = h;
+      stackPoses().forEach(function (p) {
+        var b = stackRectBounds(p, w, h);
+        L = Math.min(L, b.left); T = Math.min(T, b.top); R = Math.max(R, b.right); B = Math.max(B, b.bottom);
+      });
+      return { left: L, top: T, right: R, bottom: B, padL: Math.max(0, -L), padT: Math.max(0, -T), padR: Math.max(0, R - w), padB: Math.max(0, B - h) };
+    }
+    function stackInCurrent(x, y, w, h) { return x >= 0 && x <= w && y >= 0 && y <= h; }
+    function stackInPose(x, y, p, w, h) {
+      var dx = x - (w / 2 + p.tx), dy = y - (h / 2 + p.ty), c = Math.cos(p.rot), sn = Math.sin(p.rot);
+      var lx = dx * c + dy * sn, ly = -dx * sn + dy * c;
+      return Math.abs(lx) <= w / 2 + 0.05 && Math.abs(ly) <= h / 2 + 0.05;
+    }
+    function stackPointExposed(x, y, p, poses, w, h) {
+      if (stackInCurrent(x, y, w, h) || !stackInPose(x, y, p, w, h)) return false;
+      for (var i = 0; i < poses.length; i++) if (poses[i].i < p.i && stackInPose(x, y, poses[i], w, h)) return false;
+      return true;
+    }
+    function stackExposedPoint(p, poses, w, h) {
+      var dx = Math.cos(p.ang), dy = Math.sin(p.ang);
+      var tEdge = Math.min(dx === 0 ? 1e9 : (w / 2) / Math.abs(dx), dy === 0 ? 1e9 : (h / 2) / Math.abs(dy));
+      var laterals = [0, 10, -10, 22, -22, 36, -36, 52, -52, 70, -70, 90, -90];
+      var d, li, hx, hy, b, x, y, step;
+      for (li = 0; li < laterals.length; li++) {
+        for (d = 16; d <= Math.max(120, p.dist + 24); d += 3) {
+          hx = w / 2 + dx * (tEdge + d) - dy * laterals[li];
+          hy = h / 2 + dy * (tEdge + d) + dx * laterals[li];
+          if (stackPointExposed(hx, hy, p, poses, w, h)) return { x: hx, y: hy };
+        }
+      }
+      b = stackRectBounds(p, w, h); step = 4;
+      for (y = b.top; y <= b.bottom; y += step) {
+        for (x = b.left; x <= b.right; x += step) {
+          if (stackPointExposed(x, y, p, poses, w, h)) return { x: x, y: y };
+        }
+      }
+      return null;
+    }
+    function stackPeekSpan(p, poses, w, h) {
+      var hit = stackExposedPoint(p, poses, w, h);
+      if (!hit) return 0;
+      // Durchmesser des größten Kreises um einen freien Punkt (Fingerziel)
+      var cands = [hit], b = stackRectBounds(p, w, h), x, y, step = 6;
+      for (y = b.top; y <= b.bottom; y += step) {
+        for (x = b.left; x <= b.right; x += step) {
+          if (stackPointExposed(x, y, p, poses, w, h)) cands.push({ x: x, y: y });
+        }
+      }
+      function radius(pt) {
+        var lo = 0, hi = 80, mid, a, ok;
+        while (hi - lo > 0.8) {
+          mid = (lo + hi) / 2; ok = true;
+          for (a = 0; a < 12 && ok; a++) {
+            if (!stackPointExposed(pt.x + Math.cos(a * Math.PI / 6) * mid, pt.y + Math.sin(a * Math.PI / 6) * mid, p, poses, w, h)) ok = false;
+          }
+          if (ok) lo = mid; else hi = mid;
+        }
+        return lo;
+      }
+      var best = 0, i, stride = Math.max(1, Math.floor(cands.length / 50));
+      for (i = 0; i < cands.length; i += stride) best = Math.max(best, radius(cands[i]) * 2);
+      return best;
+    }
+    function stackLocalToScreen(lx, ly) {
+      return paperToScreen(lx / (view.sheetW || 1) * PAPER_W, ly / (view.sheetH || 1) * PAPER_H);
     }
 
     function layout() {
@@ -1683,24 +1782,23 @@
       var sr = inset("--safe-r") || 0;
       var st = inset("--safe-t") || 0;
       var sb = inset("--safe-b") || 0;
-      var pad = stackPad();
-      var left = 22 + sl;
-      var right0 = 22 + sr;
-      var top = 22 + st;
-      var bottom0 = 22 + sb + barH + 8;
-      var availW = Math.max(80, window.innerWidth - left - right0);
-      var availH = Math.max(80, window.innerHeight - top - bottom0);
+      var left0 = 22 + sl, right0 = 22 + sr, top0 = 22 + st, bottom0 = 22 + sb + barH + 8;
+      var availW = Math.max(80, window.innerWidth - left0 - right0);
+      var availH = Math.max(80, window.innerHeight - top0 - bottom0);
       var aspect = ASPECT_W / ASPECT_H;
-      var fitW = Math.max(80, availW - pad.x);
-      var fitH = Math.max(80, availH - pad.y);
-      var w = fitW;
-      var h = w / aspect;
-      if (h > fitH) { h = fitH; w = h * aspect; }
+      var padL = 0, padR = 0, padT = 0, padB = 0, w = 80, h = 80, iter, fitW, fitH, box;
+      for (iter = 0; iter < 3; iter++) {
+        fitW = Math.max(80, availW - padL - padR);
+        fitH = Math.max(80, availH - padT - padB);
+        w = fitW; h = w / aspect;
+        if (h > fitH) { h = fitH; w = h * aspect; }
+        box = stackAabb(w, h);
+        padL = box.padL; padR = box.padR; padT = box.padT; padB = box.padB;
+      }
       view.sheetW = w;
       view.sheetH = h;
-      // Blatt + Stapel als Gruppe zentrieren
-      view.baseLeft = left + (availW - (w + pad.x)) / 2;
-      view.baseTop = top + (availH - (h + pad.y)) / 2;
+      view.baseLeft = left0 + padL + (availW - (w + padL + padR)) / 2;
+      view.baseTop = top0 + padT + (availH - (h + padT + padB)) / 2;
       applyView();
       if (typeof syncStack === "function") {
         state._inLayout = true;
@@ -2616,7 +2714,7 @@
       if (e.pointerType === "pen") state.lastPenAt = performance.now();
       if (inChrome(e)) return;
       if (e.target && e.target.closest && e.target.closest(".desk-item")) return;
-      var onStack = e.target && e.target.closest && e.target.closest("#stack .stack-layer, #stack .stack-more");
+      var onStack = e.target && e.target.closest && e.target.closest("#stack .stack-layer");
       if (onStack) {
         // Stift auf einem Streifen: nichts tun (kein Wechsel, kein Zeichnen)
         if (e.pointerType === "pen") { e.preventDefault(); return; }
@@ -3038,7 +3136,7 @@
       }
       if (mode === "preview") {
         document.getElementById("gen-again").hidden = ov.source === "desk";
-        document.getElementById("gen-to-desk").hidden = ov.source === "desk" || !ov.imageBlob;
+        document.getElementById("gen-to-desk").hidden = !ov.imageBlob;
       }
       if (mode === "wait") {
         var steps = document.getElementById("gen-test-badge");
@@ -3139,14 +3237,19 @@
         var p = screenToPaper(e.clientX, e.clientY);
         r = clampRect({ x: o.x, y: o.y, w: p.x - o.x, h: p.y - o.y });
       } else if (d.mode === "move") {
-        r = clampRect({ x: o.x + px, y: o.y + py, w: o.w, h: o.h });
-        if (r.w < o.w) r.x = (o.x + px < 0) ? 0 : PAPER_W - r.w;
-        if (r.h < o.h) r.y = (o.y + py < 0) ? 0 : PAPER_H - r.h;
-        r.w = o.w; r.h = o.h;
-        if (r.x + r.w > PAPER_W) r.x = PAPER_W - r.w;
-        if (r.y + r.h > PAPER_H) r.y = PAPER_H - r.h;
-        if (r.x < 0) r.x = 0;
-        if (r.y < 0) r.y = 0;
+        if (canReturnToDesk(ov)) {
+          r = { x: o.x + px, y: o.y + py, w: o.w, h: o.h };
+          sheet.classList.toggle("drop-target", !overSheet(e.clientX, e.clientY));
+        } else {
+          r = clampRect({ x: o.x + px, y: o.y + py, w: o.w, h: o.h });
+          if (r.w < o.w) r.x = (o.x + px < 0) ? 0 : PAPER_W - r.w;
+          if (r.h < o.h) r.y = (o.y + py < 0) ? 0 : PAPER_H - r.h;
+          r.w = o.w; r.h = o.h;
+          if (r.x + r.w > PAPER_W) r.x = PAPER_W - r.w;
+          if (r.y + r.h > PAPER_H) r.y = PAPER_H - r.h;
+          if (r.x < 0) r.x = 0;
+          if (r.y < 0) r.y = 0;
+        }
       } else {
         var x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
         var h = d.handle || "";
@@ -3177,8 +3280,25 @@
           toast("Markierung zu klein");
         }
       }
+      var returning = ov && d.mode === "move" && d.moved && canReturnToDesk(ov) && e && !overSheet(e.clientX, e.clientY);
       state.genDrag = null;
+      sheet.classList.remove("drop-target");
       try { desk.releasePointerCapture(d.pointerId); } catch (err) {}
+      if (returning) {
+        returnOverlayToDesk(ov, { x: e.clientX, y: e.clientY });
+        return;
+      }
+      if (ov && d.mode === "move" && canReturnToDesk(ov)) {
+        var cl = clampRect({ x: ov.x, y: ov.y, w: ov.w, h: ov.h });
+        if (cl.w < ov.w) cl.x = (ov.x < 0) ? 0 : PAPER_W - cl.w;
+        if (cl.h < ov.h) cl.y = (ov.y < 0) ? 0 : PAPER_H - cl.h;
+        cl.w = ov.w; cl.h = ov.h;
+        if (cl.x + cl.w > PAPER_W) cl.x = PAPER_W - cl.w;
+        if (cl.y + cl.h > PAPER_H) cl.y = PAPER_H - cl.h;
+        if (cl.x < 0) cl.x = 0;
+        if (cl.y < 0) cl.y = 0;
+        ov.x = cl.x; ov.y = cl.y;
+      }
       syncGenUI();
       if (ov && (d.mode === "move" || d.mode === "resize") && (ov.status === "waiting" || ov.status === "preview")) {
         scheduleSave();
@@ -3442,7 +3562,7 @@
         _overlay: {
           id: ov.id, status: "preview", x: ov.x, y: ov.y, w: ov.w, h: ov.h,
           style: ov.style, prompt: ov.prompt, sketchBlob: ov.sketchBlob,
-          imageBlob: ov.imageBlob, img: ov.img, aspect: ov.aspect, source: ov.source
+          imageBlob: ov.imageBlob, img: ov.img, aspect: ov.aspect, source: ov.source, deskItem: ov.deskItem || null
         }
       };
       state.strokes.push(stroke);
@@ -3467,6 +3587,7 @@
         img: o.img || s.img || null,
         aspect: o.aspect,
         source: o.source || "import",
+        deskItem: o.deskItem || null,
         error: "",
         busy: false
       };
@@ -3516,7 +3637,7 @@
           return {
             id: o.id, status: o.status, x: o.x, y: o.y, w: o.w, h: o.h,
             style: o.style, prompt: o.prompt, aspect: o.aspect || "",
-            image: o.imageBlob || null, sketch: o.sketchBlob || null, source: o.source || ""
+            image: o.imageBlob || null, sketch: o.sketchBlob || null, source: o.source || "", deskItem: o.deskItem || null
           };
         })
       };
@@ -3712,7 +3833,9 @@
     });
     document.getElementById("gen-discard").addEventListener("click", function () {
       var ov = selectedOverlay();
-      if (ov) { removeOverlay(ov); scheduleSave(); }
+      if (!ov) return;
+      if (canReturnToDesk(ov)) returnOverlayToDesk(ov, null);
+      else { removeOverlay(ov); scheduleSave(); }
     });
     function setCompare(on) {
       var ov = selectedOverlay();
@@ -3779,14 +3902,15 @@
       if (waitOv && img) { importImageInto(waitOv, img, "import").catch(function () { toast("Bild unlesbar"); }); return; }
       var x = e.clientX, y = e.clientY;
       if (overSheet(x, y)) {
-        // dropped onto the sheet: keep the original on the desk and lay a movable copy on the sheet
+        // dropped onto the sheet: images move onto the sheet, other files stay on the desk
         addDeskFiles(list, null).then(function (items) {
-          var first = null;
-          items.forEach(function (it) { if (!first && deskImageBlob(it)) first = it; });
-          if (!first) return;
-          var p = screenToPaper(x, y);
-          var w = first.w, h = first.h;
-          placeDeskOnSheet(first, { x: p.x - w / 2, y: p.y - h / 2, w: w, h: h });
+          var p = screenToPaper(x, y), n = 0;
+          items.forEach(function (it) {
+            if (!deskImageBlob(it)) return;
+            var w = it.w, h = it.h;
+            placeDeskOnSheet(it, { x: p.x - w / 2 + n * 36, y: p.y - h / 2 + n * 36, w: w, h: h });
+            n++;
+          });
         });
         return;
       }
@@ -4443,6 +4567,7 @@
           imageBlob: it.image || null,
           img: null,
           source: it.source || "",
+          deskItem: it.deskItem || null,
           error: "",
           busy: false
         };
@@ -4973,9 +5098,73 @@
       return it.thumb || null;
     }
 
+    function snapshotDeskItem(it) {
+      return serializeDesk(it);
+    }
+    function detachDeskItem(it) {
+      if (!it) return Promise.resolve();
+      state.desk = state.desk.filter(function (d) { return d !== it && d.id !== it.id; });
+      if (state.deskSel === it.id) state.deskSel = null;
+      var el = document.getElementById("desk-" + it.id);
+      if (el) el.remove();
+      if (it.url) { try { URL.revokeObjectURL(it.url); } catch (e) {} it.url = null; }
+      renderDesk();
+      return dbDel("desk", it.id).catch(noop);
+    }
+    function restoreDeskRecord(rec, atScreen) {
+      if (!rec || !rec.blob) return Promise.reject(new Error("Kein Tisch-Objekt"));
+      var it = {
+        id: rec.id, kind: rec.kind || "image", name: rec.name || "Bild", mime: rec.mime || rec.blob.type || "",
+        size: rec.size || rec.blob.size || 0, blob: rec.blob, thumb: rec.thumb || null,
+        x: rec.x, y: rec.y, w: rec.w, h: rec.h, z: rec.z || ++deskZ, aspect: rec.aspect || 0,
+        createdAt: rec.createdAt || Date.now(), src: rec.src || "import", url: null
+      };
+      if (deskById(it.id)) it.id = uid("d");
+      if (atScreen) {
+        var p = screenToPaper(atScreen.x, atScreen.y);
+        it.x = p.x - it.w / 2; it.y = p.y - it.h / 2;
+      } else if (!isFinite(it.x) || !isFinite(it.y)) {
+        var spot = findDeskSpot(it.w, it.h);
+        it.x = spot.rect.x; it.y = spot.rect.y; it.w = spot.rect.w; it.h = spot.rect.h;
+      }
+      deskZ = Math.max(deskZ, it.z || 0);
+      attachUrl(it);
+      state.desk.push(it);
+      state.deskSel = it.id;
+      renderDesk();
+      return saveDeskItem(it).then(function () { return it; });
+    }
+    function canReturnToDesk(ov) {
+      return !!(ov && ov.status === "preview" && (ov.deskItem && ov.deskItem.blob || ov.imageBlob));
+    }
+    function returnOverlayToDesk(ov, atScreen) {
+      if (!canReturnToDesk(ov)) return Promise.resolve(null);
+      var rec = ov.deskItem ? snapshotDeskItem(ov.deskItem) : null;
+      var blob = ov.imageBlob, name = (rec && rec.name) || "Bild", rect = { x: ov.x, y: ov.y, w: ov.w, h: ov.h };
+      var saved = ov;
+      removeOverlay(ov, true);
+      scheduleSave();
+      var p;
+      if (rec && rec.blob) p = restoreDeskRecord(rec, atScreen);
+      else p = addDeskBlob(blob, { name: name, src: (ov.source === "desk" ? "import" : "gen"), rect: rect, at: atScreen, noFit: !!atScreen });
+      return p.then(function (it) {
+        toast("Auf den Tisch gelegt");
+        showUndo("Auf den Tisch gelegt", "Rückgängig", function () {
+          detachDeskItem(it);
+          if (!overlayById(saved.id)) {
+            state.overlays.push(saved);
+            state.genSelected = saved.id;
+          }
+          syncGenUI();
+          scheduleSave();
+        });
+        return it;
+      });
+    }
     function placeDeskOnSheet(it, rect) {
       var b = deskImageBlob(it);
       if (!b) { toast("Nur Bilder lassen sich aufs Blatt legen"); return Promise.resolve(null); }
+      var snap = snapshotDeskItem(it);
       return blobToImage(b).then(function (img) {
         var r = rect || { x: it.x, y: it.y, w: it.w, h: it.h };
         var w = r.w, h = r.h;
@@ -4990,10 +5179,18 @@
         ov.img = img;
         ov.source = "desk";
         ov.style = "";
+        ov.deskItem = snap;
         syncGenUI();
-        scheduleSave();
-        toast("Aufs Blatt gelegt – verschieben, dann „Übernehmen“");
-        return ov;
+        return detachDeskItem(it).then(function () {
+          scheduleSave();
+          toast("Aufs Blatt gelegt");
+          showUndo("Aufs Blatt gelegt", "Rückgängig", function () {
+            if (overlayById(ov.id)) removeOverlay(ov, true);
+            restoreDeskRecord(snap, null);
+            scheduleSave();
+          });
+          return ov;
+        });
       }).catch(function () { toast("Bild unlesbar"); return null; });
     }
 
@@ -5161,9 +5358,9 @@
           placeDeskOnSheet(it, dropRect);
         } else {
           toast("Nur Bilder lassen sich aufs Blatt legen");
+          renderDesk();
+          if (d.front) saveDeskItem(it);
         }
-        renderDesk();
-        if (d.front) saveDeskItem(it);
         return;
       }
       renderDesk();
@@ -5182,13 +5379,11 @@
     document.getElementById("desk-place").addEventListener("click", function () {
       var it = deskById(state.deskSel);
       if (!it) return;
-      // Put a copy in the middle of the visible part of the sheet.
+      // Move the item onto the visible part of the sheet.
       var vr = visiblePaperRect();
       var w = it.w, h = it.h;
       var f = Math.min(1, (vr.w * 0.6) / w, (vr.h * 0.6) / h);
       w *= f; h *= f;
-      state.deskSel = null;
-      renderDesk();
       placeDeskOnSheet(it, { x: vr.x + vr.w / 2 - w / 2, y: vr.y + vr.h / 2 - h / 2, w: w, h: h });
     });
     document.getElementById("desk-open").addEventListener("click", function () {
@@ -5343,10 +5538,7 @@
     document.getElementById("gen-to-desk").addEventListener("click", function () {
       var ov = selectedOverlay();
       if (!ov || !ov.imageBlob) return;
-      var blob = ov.imageBlob, rect = { x: ov.x, y: ov.y, w: ov.w, h: ov.h };
-      removeOverlay(ov);
-      scheduleSave();
-      addGeneratedToDesk(blob, rect);
+      returnOverlayToDesk(ov, null);
     });
 
     window.addEventListener("offline", function () {
@@ -5373,68 +5565,35 @@
     stackEl.appendChild(stackBase);
     var stackSig = "";
     var stackTap = null;
-    function stackOthers() {
-      return liveSheets().filter(function (m) { return m.id !== state.sheetId; })
-        .sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-    }
-    function stackOffset(i, dir) {
-      var prim = (i + 1) * STACK_STRIP, dep = Math.min(28, (i + 1) * STACK_DEPTH);
-      return dir === "right" ? "translate(" + prim + "px, " + dep + "px)" : "translate(" + dep + "px, " + prim + "px)";
-    }
-    function fillStackLayer(el, m, i, dir, more) {
-      el.className = more ? "stack-more" : "stack-layer";
-      el.setAttribute("type", "button");
-      el.setAttribute("data-id", more ? "" : m.id);
-      if (more) el.setAttribute("data-more", String(more));
-      else el.removeAttribute("data-more");
-      el.style.transform = stackOffset(i, dir);
-      el.style.zIndex = String(-1 - i);
-      var label = el.querySelector(".stack-label");
-      if (!label) { label = document.createElement("span"); label.className = "stack-label"; el.appendChild(label); }
-      if (more) {
-        el.style.backgroundImage = "none";
-        el.setAttribute("aria-label", more + " weitere Blätter öffnen");
-        label.textContent = "+" + more;
-      } else {
-        var u = thumbUrl(m);
-        el.style.backgroundImage = u ? "url(" + u + ")" : "none";
-        el.style.backgroundColor = "#f7f3ea";
-        el.setAttribute("aria-label", "Zu „" + (m.name || "Blatt") + "“ wechseln");
-        label.textContent = m.name || "Blatt";
-      }
-    }
     function syncStack() {
       if (!stackEl || typeof liveSheets !== "function") return;
-      var dir = stackDir();
-      var others = stackOthers();
-      var more = 0, show = others;
-      if (others.length > STACK_MAX) { show = others.slice(0, STACK_MAX - 1); more = others.length - show.length; }
-      var ids = show.map(function (m) { return m.id + ":" + (m.name || "") + ":" + (m.thumb ? "1" : "0"); }).join("|") + (more ? "|+" + more : "");
-      var sig = dir + "#" + ids;
-      stackEl.classList.toggle("dir-right", dir === "right");
-      stackEl.classList.toggle("dir-down", dir === "down");
-      if (sig === stackSig) {
-        // Offsets neu setzen (Richtung/Breite bleibt, Transform bleibt gleich)
-        return;
+      var poses = stackPoses();
+      var ids = poses.map(function (p) { return p.id + ":" + (p.meta.thumb ? "1" : "0"); }).join("|");
+      if (ids !== stackSig) {
+        stackSig = ids;
+        Array.prototype.slice.call(stackEl.querySelectorAll(".stack-layer")).forEach(function (el) { el.remove(); });
+        var layers = poses.map(function (p) {
+          var el = document.createElement("button");
+          el.className = "stack-layer";
+          el.setAttribute("type", "button");
+          el.setAttribute("data-id", p.id);
+          el.setAttribute("aria-label", "Zu einem anderen Blatt wechseln");
+          var u = thumbUrl(p.meta);
+          el.style.backgroundImage = u ? "url(" + u + ")" : "none";
+          el.style.backgroundColor = STACK_CREAMS[stackHash(p.id) % STACK_CREAMS.length];
+          return el;
+        });
+        // hinten zuerst, oben drauf das jüngste
+        for (var i = layers.length - 1; i >= 0; i--) stackEl.insertBefore(layers[i], stackBase);
       }
-      stackSig = sig;
-      Array.prototype.slice.call(stackEl.querySelectorAll(".stack-layer, .stack-more")).forEach(function (el) { el.remove(); });
-      var layers = [];
-      show.forEach(function (m, i) {
-        var el = document.createElement("button");
-        fillStackLayer(el, m, i, dir, 0);
-        layers.push(el);
+      poses.forEach(function (p) {
+        var el = stackEl.querySelector('.stack-layer[data-id="' + p.id + '"]');
+        if (!el) return;
+        el.style.transform = stackCss(p);
+        el.style.zIndex = String(-1 - p.i);
       });
-      if (more) {
-        var extra = document.createElement("button");
-        fillStackLayer(extra, null, show.length, dir, more);
-        layers.push(extra);
-      }
-      // weit hinten zuerst einfügen, damit die nächsten Streifen oben liegen
-      for (var i = layers.length - 1; i >= 0; i--) stackEl.insertBefore(layers[i], stackBase);
-      var n = layers.length;
-      if (n !== state._stackN) {
-        state._stackN = n;
+      if (poses.length !== state._stackN) {
+        state._stackN = poses.length;
         if (!state._inLayout) layout();
       }
     }
@@ -5452,9 +5611,7 @@
       if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) return;
       if (performance.now() - t.t > 700) return;
       if (t.type === "pen") return;
-      var more = t.el.classList.contains("stack-more");
       var id = t.el.getAttribute("data-id");
-      if (more) { openSheets(); return; }
       if (id) switchSheet(id);
     }
     stackEl.addEventListener("pointerup", endStackTap);
@@ -5547,7 +5704,10 @@
             blob: ref(s.blob), thumb: ref(s.thumb),
             overlays: items.map(function (it) {
               return { id: it.id, status: it.status, x: it.x, y: it.y, w: it.w, h: it.h, style: it.style || "", prompt: it.prompt || "", aspect: it.aspect || "", source: it.source || "",
-                image: ref(it.image), sketch: ref(it.sketch) };
+                image: ref(it.image), sketch: ref(it.sketch),
+                deskItem: it.deskItem ? { id: it.deskItem.id, kind: it.deskItem.kind, name: it.deskItem.name, mime: it.deskItem.mime || "", size: it.deskItem.size || 0,
+                  x: it.deskItem.x, y: it.deskItem.y, w: it.deskItem.w, h: it.deskItem.h, z: it.deskItem.z || 0, aspect: it.deskItem.aspect || 0,
+                  createdAt: it.deskItem.createdAt || 0, src: it.deskItem.src || "", blob: ref(it.deskItem.blob), thumb: ref(it.deskItem.thumb) } : null };
             })
           });
         });
@@ -5615,7 +5775,15 @@
             return { id: bkId(o.id) || "", status: o.status === "preview" ? "preview" : "waiting",
               x: bkNum(o.x, 0, -1e6, 1e6), y: bkNum(o.y, 0, -1e6, 1e6), w: bkNum(o.w, 100, 1, 1e6), h: bkNum(o.h, 100, 1, 1e6),
               style: bkStr(o.style, 40), prompt: bkStr(o.prompt, 400), aspect: bkStr(o.aspect, 20), source: bkStr(o.source, 20),
-              image: bkRef(o.image, dataLen), sketch: bkRef(o.sketch, dataLen) };
+              image: bkRef(o.image, dataLen), sketch: bkRef(o.sketch, dataLen),
+              deskItem: (function (d) {
+                if (!d || typeof d !== "object") return null;
+                var blob = bkRef(d.blob, dataLen);
+                if (!blob) return null;
+                return { id: bkId(d.id) || "", kind: d.kind === "image" ? "image" : "file", name: bkStr(d.name, 200) || "Datei", mime: bkMime(d.mime), size: bkNum(d.size, blob.l, 0, 1e12),
+                  x: bkNum(d.x, 0, -1e7, 1e7), y: bkNum(d.y, 0, -1e7, 1e7), w: bkNum(d.w, 200, 8, 1e6), h: bkNum(d.h, 200, 8, 1e6), z: bkNum(d.z, 1, 0, 1e9),
+                  aspect: bkNum(d.aspect, 0, 0, 1e4), createdAt: bkNum(d.createdAt, 0, 0, 4e12), src: bkStr(d.src, 20), blob: blob, thumb: bkRef(d.thumb, dataLen) };
+              })(o.deskItem) };
           })
         });
       });
@@ -5662,7 +5830,10 @@
         blob: bkSlice(p, s.blob), thumb: bkSlice(p, s.thumb),
         overlays: s.overlays.length ? { version: 1, items: s.overlays.map(function (o) {
           return { id: o.id || ("g" + (genId++)), status: o.image ? o.status : "waiting", x: o.x, y: o.y, w: o.w, h: o.h, style: o.style, prompt: o.prompt, aspect: o.aspect, source: o.source,
-            image: bkSlice(p, o.image), sketch: bkSlice(p, o.sketch) };
+            image: bkSlice(p, o.image), sketch: bkSlice(p, o.sketch),
+            deskItem: o.deskItem && o.deskItem.blob ? { id: o.deskItem.id, kind: o.deskItem.kind, name: o.deskItem.name, mime: o.deskItem.mime, size: o.deskItem.size,
+              x: o.deskItem.x, y: o.deskItem.y, w: o.deskItem.w, h: o.deskItem.h, z: o.deskItem.z, aspect: o.deskItem.aspect,
+              createdAt: o.deskItem.createdAt, src: o.deskItem.src, blob: bkSlice(p, o.deskItem.blob), thumb: bkSlice(p, o.deskItem.thumb) } : null };
         }) } : null
       };
     }
@@ -5951,7 +6122,7 @@
       closeDev: closeDev,
       isDevOpen: function () { return devEl.classList.contains("open"); },
       generateFromSketch: generateFromSketch,
-      get overlays() { return state.overlays.map(function (o) { return { id: o.id, status: o.status, x: o.x, y: o.y, w: o.w, h: o.h, style: o.style, prompt: o.prompt, hasSketch: !!o.sketchBlob, hasImage: !!o.imageBlob }; }); },
+      get overlays() { return state.overlays.map(function (o) { return { id: o.id, status: o.status, x: o.x, y: o.y, w: o.w, h: o.h, style: o.style, prompt: o.prompt, hasSketch: !!o.sketchBlob, hasImage: !!o.imageBlob, source: o.source || "", hasDeskItem: !!(o.deskItem && o.deskItem.blob), deskId: o.deskItem && o.deskItem.id || null }; }); },
       selectedOverlay: function () {
         var o = selectedOverlay();
         return o ? { id: o.id, status: o.status, x: o.x, y: o.y, w: o.w, h: o.h, style: o.style } : null;
@@ -5967,7 +6138,13 @@
       beginGenerate: function () { var o = selectedOverlay(); return o ? beginGenerate(o) : Promise.reject(new Error("no selection")); },
       importImage: function (blob) { var o = waitingOverlayForImport(); return o ? importImageInto(o, blob, "import") : Promise.reject(new Error("no placeholder")); },
       acceptOverlay: function () { acceptOverlay(selectedOverlay()); },
-      discardOverlay: function () { var o = selectedOverlay(); if (o) removeOverlay(o); },
+      discardOverlay: function () {
+        var o = selectedOverlay();
+        if (!o) return Promise.resolve();
+        if (canReturnToDesk(o)) return returnOverlayToDesk(o, null).then(function () {});
+        removeOverlay(o); scheduleSave();
+        return Promise.resolve();
+      },
       cropSketch: function () { var o = selectedOverlay(); return o ? cropSketch(o).then(function (r) { return r.blob; }) : Promise.reject(new Error("no selection")); },
       get generator() { return { endpoint: (state.generator && state.generator.endpoint) || "", hasKey: !!(state.generator && state.generator.apiKey) }; },
       get sheetId() { return state.sheetId; },
@@ -5984,6 +6161,10 @@
       get desk() { return state.desk.map(function (d) { return { id: d.id, kind: d.kind, name: d.name, x: d.x, y: d.y, w: d.w, h: d.h, z: d.z, hasThumb: !!d.thumb }; }); },
       addDeskBlob: function (blob, opts) { return addDeskBlob(blob, opts).then(function (it) { return it.id; }); },
       placeDeskOnSheet: function (id) { var it = deskById(id); return it ? placeDeskOnSheet(it).then(function (ov) { return ov ? ov.id : null; }) : Promise.resolve(null); },
+      returnOverlayToDesk: function (id, at) {
+        var ov = id ? overlayById(id) : selectedOverlay();
+        return ov ? returnOverlayToDesk(ov, at || null).then(function (it) { return it ? it.id : null; }) : Promise.resolve(null);
+      },
       removeDeskItem: function (id) { var it = deskById(id); return it ? removeDeskItem(it, true) : Promise.resolve(); },
       fitDesk: fitDesk,
       setGrid: setGrid,
@@ -6001,13 +6182,19 @@
       },
       resetRotation: animateResetRot,
       get stackLayers() { return stackEl.querySelectorAll(".stack-layer").length; },
-      get stackMore() { var el = stackEl.querySelector(".stack-more"); return el ? parseInt(el.getAttribute("data-more") || "0", 10) : 0; },
-      get stackDir() { return stackDir(); },
       stackInfo: function () {
-        return Array.prototype.map.call(stackEl.querySelectorAll(".stack-layer, .stack-more"), function (el) {
-          var lab = el.querySelector(".stack-label");
-          var r = (lab || el).getBoundingClientRect();
-          return { id: el.getAttribute("data-id") || "", more: el.classList.contains("stack-more") ? parseInt(el.getAttribute("data-more") || "0", 10) : 0, name: lab ? lab.textContent : "", x: r.left, y: r.top, w: r.width, h: r.height };
+        var w = view.sheetW, h = view.sheetH, poses = stackPoses();
+        return poses.map(function (p) {
+          var hit = stackExposedPoint(p, poses, w, h);
+          var scr = hit ? stackLocalToScreen(hit.x, hit.y) : null;
+          var el = stackEl.querySelector('.stack-layer[data-id="' + p.id + '"]');
+          return {
+            id: p.id, tx: p.tx, ty: p.ty, rot: p.rot, ang: p.ang, dist: p.dist, css: stackCss(p),
+            peek: stackPeekSpan(p, poses, w, h),
+            hitX: scr ? scr.x : null, hitY: scr ? scr.y : null,
+            text: el ? String(el.textContent || "").trim() : "",
+            hasLabel: !!(el && el.querySelector(".stack-label"))
+          };
         });
       },
       buildBackup: function (opts) { return buildBackup(opts).then(function (r) { return r.blob; }); },
