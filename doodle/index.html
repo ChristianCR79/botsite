@@ -1101,7 +1101,7 @@
     @keyframes pop-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
     @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
     @keyframes box-in { from { opacity: 0; scale: 0.97; } to { opacity: 1; scale: 1; } }
-    #gen-pop.open, #desk-menu.open, #sheets.open, #desk-tools.open, #undo-toast.show, #dev.open { animation: pop-in 0.18s var(--ease); }
+    #gen-pop.open, #desk-menu.open, #sheets.open, #desk-tools.open, #undo-toast.show, #dev.open, #img-search.open { animation: pop-in 0.18s var(--ease); }
     #confirm.show, #dev-import-box.open { animation: fade-in 0.16s ease-out; }
     #confirm.show .box { animation: box-in 0.2s var(--ease); }
     @media (prefers-reduced-motion: reduce) {
@@ -1196,6 +1196,157 @@
     #sheets footer #sheet-new { flex: 1 1 100%; }
     #sheets footer .sub { flex: 1 1 0; min-width: 0; font-size: 13px; }
     #desk-tools #desk-save[hidden] { display: none; }
+
+    /* Marker, Bildersuche, Zoom-Schärfe */
+    #paper-hires {
+      display: none;
+      position: absolute;
+      pointer-events: none;
+      border-radius: 2px;
+    }
+    #sheet.hires #paper { visibility: hidden; }
+    #sheet.hires #paper-hires { display: block; }
+    #btn-marker .nib { fill: none; }
+    #btn-marker.on .nib { fill: #f6e15c; }
+    .desk-item .desk-credit {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 3px 5px 4px;
+      font: 500 9px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      color: #3a3632;
+      background: linear-gradient(to top, rgba(251, 249, 244, 0.94), rgba(251, 249, 244, 0.78));
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    #img-search {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: calc(76px + var(--safe-b));
+      transform: translateX(-50%);
+      z-index: 12;
+      width: min(420px, calc(100vw - 24px));
+      max-height: min(72vh, 640px);
+      flex-direction: column;
+      padding: 10px 10px 8px;
+      gap: 8px;
+    }
+    #img-search.open { display: flex; }
+    #img-search header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 0 8px;
+    }
+    #img-search h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.016em;
+    }
+    #img-search-close {
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+      padding: 0;
+      border-radius: 999px;
+      font-size: 22px;
+      background: transparent;
+      color: var(--fg2);
+    }
+    #img-search-form {
+      display: flex;
+      gap: 8px;
+      padding: 0 4px;
+    }
+    #img-search-q {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      border: 0.5px solid var(--hair);
+      border-radius: 12px;
+      padding: 0 12px;
+      font: 400 16px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      color: var(--fg);
+      background: var(--btn);
+    }
+    #img-search-form button[type="submit"] {
+      flex: 0 0 auto;
+      min-height: 44px;
+      padding: 0 14px;
+    }
+    #img-search-status {
+      margin: 0 8px;
+      font-size: 13px;
+      color: var(--fg2);
+      min-height: 1.2em;
+    }
+    #img-search-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding: 2px 4px 6px;
+      min-height: 80px;
+    }
+    #img-search-grid .hit {
+      appearance: none;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      background: var(--btn);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      text-align: left;
+      cursor: grab;
+      touch-action: none;
+    }
+    #img-search-grid .hit img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      background: #e8e4da;
+      pointer-events: none;
+    }
+    #img-search-grid .hit span {
+      display: block;
+      padding: 5px 6px 6px;
+      font-size: 10px;
+      line-height: 1.25;
+      color: var(--fg2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #img-search-src {
+      margin: 0 8px 2px;
+      font-size: 11px;
+      color: var(--fg2);
+      line-height: 1.35;
+    }
+    #img-search-ghost {
+      position: fixed;
+      z-index: 30;
+      width: 88px;
+      height: 88px;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: var(--shadow-item-up, 0 12px 28px rgba(40,30,20,0.28));
+      pointer-events: none;
+      opacity: 0.92;
+      display: none;
+    }
+    #img-search-ghost.show { display: block; }
+    #img-search-ghost img { width: 100%; height: 100%; object-fit: cover; }
+
   </style>
 
 </head>
@@ -1205,6 +1356,7 @@
     <div id="sheet">
       <div id="bind" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <canvas id="paper"></canvas>
+      <canvas id="paper-hires" width="1" height="1" aria-hidden="true"></canvas>
       <div id="guide" aria-hidden="true"></div>
     </div>
   </div>
@@ -1221,6 +1373,14 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M14.5 4.5l5 5L8 21H3v-5L14.5 4.5z"/>
         <path d="M12.5 6.5l5 5"/>
+      </svg>
+    </button>
+    <button type="button" id="btn-marker" title="Marker (M)" aria-label="Marker" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7.5 21h9"/>
+        <path d="M9 21l1.2-6.2L17.8 4.8a2.1 2.1 0 0 1 3 2.9L13.2 18.3 9 21z"/>
+        <path class="nib" d="M15.7 6.9l2.9 2.9"/>
+        <path d="M11.2 16.4l2.9 2.9"/>
       </svg>
     </button>
     <button type="button" id="btn-eraser" title="Radiergummi (E)" aria-label="Radiergummi" aria-pressed="false">
@@ -1258,6 +1418,12 @@
       </svg>
     </button>
     <span class="sep"></span>
+    <button type="button" class="mini" id="btn-search" title="Bilder suchen" aria-label="Bilder suchen" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="6.5"/>
+        <path d="M16 16l5 5"/>
+      </svg>
+    </button>
     <button type="button" class="mini" id="btn-desk" title="Tisch: Bilder und Dateien ablegen" aria-label="Tisch" aria-expanded="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="6" width="13" height="13" rx="1.5"/><path d="M8 3h11.5A1.5 1.5 0 0 1 21 4.5V16"/><path d="M3 16l4-4 3 3 2-2 4 4"/>
@@ -1306,6 +1472,21 @@
   <input type="file" id="restore-file" hidden>
   <div id="toast" role="status"></div>
   <div id="undo-toast" class="pop-dark" role="status"><span id="undo-msg"></span><button type="button" id="undo-btn" class="primary">Rückgängig</button></div>
+
+  <aside id="img-search" class="pop-dark" role="dialog" aria-label="Bilder suchen" aria-hidden="true">
+    <header>
+      <h2>Bilder suchen</h2>
+      <button type="button" id="img-search-close" aria-label="Schließen">×</button>
+    </header>
+    <form id="img-search-form">
+      <input type="search" id="img-search-q" placeholder="z. B. Berg, Katze, Skizze" enterkeyhint="search" autocomplete="off" autocapitalize="off">
+      <button type="submit" class="primary">Suchen</button>
+    </form>
+    <p id="img-search-status"></p>
+    <div id="img-search-grid"></div>
+    <p id="img-search-src">Quellen: Openverse (Creative Commons und gemeinfrei). Antippen oder auf den Tisch ziehen.</p>
+  </aside>
+  <div id="img-search-ghost" aria-hidden="true"></div>
   <div id="desk-tools" class="pop-dark" role="toolbar" aria-label="Tisch-Objekt">
     <button type="button" id="desk-place" class="primary">Aufs Blatt</button>
     <button type="button" id="desk-open">Öffnen</button>
@@ -1314,6 +1495,7 @@
   </div>
   <div id="desk-menu" class="pop-dark" role="menu" aria-label="Tisch">
     <button type="button" id="desk-add-photo" class="primary">Foto / Bild hinzufügen</button>
+    <button type="button" id="desk-search">Bilder suchen</button>
     <button type="button" id="desk-add-file">Datei hinzufügen</button>
     <button type="button" id="desk-paste">Aus Zwischenablage</button>
     <button type="button" id="desk-fit">Ganzen Tisch zeigen</button>
@@ -1468,6 +1650,13 @@
     var sheet = document.getElementById("sheet");
     var paper = document.getElementById("paper");
     var paperCtx = paper.getContext("2d", { alpha: true });
+    var paperHires = document.getElementById("paper-hires");
+    var paperHiresCtx = paperHires.getContext("2d", { alpha: true });
+    var hiresWork = document.createElement("canvas");
+    hiresWork.width = 1;
+    hiresWork.height = 1;
+    var hiresWorkCtx = hiresWork.getContext("2d", { alpha: true, willReadFrequently: true });
+    var searchFetch = null;
     var cursor = document.getElementById("cursor");
     var bar = document.getElementById("bar");
     var confirmEl = document.getElementById("confirm");
@@ -1623,7 +1812,7 @@
       tmp.toBlob(cb, "image/png");
     }
 
-    function saveCommitted() { copyCanvas(paper, committedCtx); }
+    function saveCommitted() { copyCanvas(paper, committedCtx); if (typeof scheduleHires === "function") scheduleHires(); }
     function restoreCommitted() { copyCanvas(committed, paperCtx); }
 
     function clearSheet() {
@@ -1876,6 +2065,7 @@
       }
       if (typeof syncGenUI === "function") syncGenUI();
       if (state.desk && typeof renderDesk === "function") renderDesk();
+      if (typeof scheduleHires === "function") scheduleHires();
     }
 
     function resetView() {
@@ -2123,6 +2313,7 @@
       var taper = Math.max(0, P.taper);
       var inLen = (8 + P.widthMm * MM * 0.85) * taper;
       var outLen = (10 + P.widthMm * MM) * taper;
+      if (stroke.tool === "marker") return;
       if (stroke.tool === "eraser") { inLen = 0; outLen = 0; }
       if (total > 0 && inLen + outLen > 0) {
         var cap = total * 0.4;
@@ -2525,12 +2716,14 @@
         var s = state.strokes[i];
         if (s.tool === "eraser") replayEraser(s);
         else if (s.tool === "image") drawImageStroke(s, paperCtx);
+        else if (s.tool === "marker") drawMarkerStroke(s, paperCtx);
         else {
           applyTaperRadii(s, true);
           drawPencilStroke(s, paperCtx);
         }
       }
       saveCommitted();
+      if (typeof scheduleHires === "function") scheduleHires();
     }
 
     function cancelPencilPreview() {
@@ -2772,6 +2965,10 @@
         state.drawing = { stroke: stroke, rec: rec, pointerId: e.pointerId, usedRaw: false };
         stampEraser(paperCtx, pt.x, pt.y);
         showEraserCursor(e.clientX, e.clientY);
+      } else if (state.tool === "marker") {
+        var stroke = { tool: "marker", points: [pt] };
+        state.drawing = { stroke: stroke, rec: rec, pointerId: e.pointerId, usedRaw: false, liveBounds: null };
+        flushLiveMarker();
       } else {
         var stroke = { tool: "pencil", points: [pt] };
         state.drawing = { stroke: stroke, rec: rec, pointerId: e.pointerId, usedRaw: false, liveBounds: null };
@@ -2821,6 +3018,7 @@
       e.preventDefault();
       appendDrawingEvents(e);
       if (d.stroke.tool === "pencil") flushLivePencil(e, true);
+      else if (d.stroke.tool === "marker") flushLiveMarker();
     }
 
     function onMove(e) {
@@ -2854,6 +3052,7 @@
       }
       appendDrawingEvents(e);
       if (d.stroke.tool === "pencil") flushLivePencil(e, true);
+      else if (d.stroke.tool === "marker") flushLiveMarker();
     }
 
     function onUp(e) {
@@ -2892,6 +3091,13 @@
         saveCommitted();
         if (state.liveBounds) clearLiveBuffers(state.liveBounds);
         state.liveBounds = null;
+      } else if (d.stroke.tool === "marker") {
+        if (d.liveBounds) restoreRect(committed, paperCtx, d.liveBounds.x, d.liveBounds.y, d.liveBounds.w, d.liveBounds.h);
+        else restoreCommitted();
+        drawMarkerStroke(d.stroke, paperCtx);
+        saveCommitted();
+        d.liveBounds = null;
+        state.liveBounds = null;
       } else {
         saveCommitted();
       }
@@ -2916,7 +3122,7 @@
     });
 
     function inChrome(e) {
-      return !!(e.target && e.target.closest && e.target.closest("#bar, #confirm, #backup, #restore, #btn-compass, #dev, #dev-import-box, #gen-pop, .gen-box, #sheets, #desk-menu, #desk-tools, #undo-toast"));
+      return !!(e.target && e.target.closest && e.target.closest("#bar, #confirm, #backup, #restore, #btn-compass, #dev, #dev-import-box, #gen-pop, .gen-box, #sheets, #desk-menu, #desk-tools, #undo-toast, #img-search, #btn-search"));
     }
 
     function onWheel(e) {
@@ -3926,9 +4132,11 @@
     function setTool(tool) {
       state.tool = tool;
       document.getElementById("btn-pencil").classList.toggle("on", tool === "pencil");
+      document.getElementById("btn-marker").classList.toggle("on", tool === "marker");
       document.getElementById("btn-eraser").classList.toggle("on", tool === "eraser");
       document.getElementById("btn-gen").classList.toggle("on", tool === "gen");
       document.getElementById("btn-pencil").setAttribute("aria-pressed", tool === "pencil" ? "true" : "false");
+      document.getElementById("btn-marker").setAttribute("aria-pressed", tool === "marker" ? "true" : "false");
       document.getElementById("btn-eraser").setAttribute("aria-pressed", tool === "eraser" ? "true" : "false");
       document.getElementById("btn-gen").setAttribute("aria-pressed", tool === "gen" ? "true" : "false");
       if (tool !== "eraser") hideEraserCursor();
@@ -3943,6 +4151,7 @@
       }
       setTool("pencil");
     });
+    document.getElementById("btn-marker").addEventListener("click", function () { setTool("marker"); });
     document.getElementById("btn-eraser").addEventListener("click", function () { setTool("eraser"); });
     document.getElementById("btn-gen").addEventListener("click", function () { setTool("gen"); });
 
@@ -4036,6 +4245,10 @@
         if (e.key === "Escape") confirmEl.classList.remove("show");
         return;
       }
+      if (e.key === "Escape" && document.getElementById("img-search") && document.getElementById("img-search").classList.contains("open")) {
+        closeImageSearch();
+        return;
+      }
       if (e.key === "Escape" && (sheetsEl.classList.contains("open") || deskMenu.classList.contains("open"))) {
         closeSheets();
         closeDeskMenu();
@@ -4067,8 +4280,13 @@
         return;
       }
       if (key === "b" || key === "p") setTool("pencil");
+      if (key === "m" || key === "h") setTool("marker");
       if (key === "e") setTool("eraser");
       if (key === "g") setTool("gen");
+      if (key === "f" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        if (typeof openImageSearch === "function") openImageSearch();
+      }
     });
 
     function toast(msg) {
@@ -4925,7 +5143,8 @@
     }
     function serializeDesk(it) {
       return { id: it.id, kind: it.kind, name: it.name, mime: it.mime, size: it.size, blob: it.blob, thumb: it.thumb || null,
-        x: it.x, y: it.y, w: it.w, h: it.h, z: it.z, aspect: it.aspect || 0, createdAt: it.createdAt, src: it.src || "" };
+        x: it.x, y: it.y, w: it.w, h: it.h, z: it.z, aspect: it.aspect || 0, createdAt: it.createdAt, src: it.src || "",
+        credit: it.credit || null };
     }
     function saveDeskItem(it) { return dbPut("desk", serializeDesk(it)).catch(function () { toast("Tisch konnte nicht gespeichert werden"); }); }
     function attachUrl(it) {
@@ -5016,7 +5235,8 @@
       var data = blob;
       try { data = new Blob([blob], { type: mime }); } catch (e) {}
       var it = { id: uid("d"), kind: "file", name: name, mime: mime, size: blob.size || 0, blob: data, thumb: null,
-        x: 0, y: 0, w: 0, h: 0, z: ++deskZ, aspect: 0, createdAt: Date.now(), src: opts.src || "import", url: null };
+        x: 0, y: 0, w: 0, h: 0, z: ++deskZ, aspect: 0, createdAt: Date.now(), src: opts.src || "import", url: null,
+        credit: opts.credit || null };
       var p;
       if (isImageBlob(blob)) {
         p = blobToImage(data).then(function (img) {
@@ -5250,7 +5470,13 @@
           rz.className = "desk-resize";
           rz.setAttribute("data-resize", "1");
           el.appendChild(rz);
-          el.title = it.name || "";
+          if (it.credit) {
+            var cap = document.createElement("span");
+            cap.className = "desk-credit";
+            cap.textContent = formatCredit(it.credit);
+            el.appendChild(cap);
+          }
+          el.title = (it.name || "") + (it.credit ? " — " + formatCredit(it.credit) : "");
           deskItemsEl.appendChild(el);
         }
         used[id] = true;
@@ -5445,6 +5671,7 @@
       if (deskMenu.classList.contains("open")) closeDeskMenu(); else openDeskMenu();
     });
     document.getElementById("desk-add-photo").addEventListener("click", function () { closeDeskMenu(); document.getElementById("desk-photo").click(); });
+    document.getElementById("desk-search").addEventListener("click", function () { closeDeskMenu(); openImageSearch(); });
     document.getElementById("desk-add-file").addEventListener("click", function () { closeDeskMenu(); document.getElementById("desk-anyfile").click(); });
     ["desk-photo", "desk-anyfile"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", function () {
@@ -5496,6 +5723,8 @@
       var t = e.target;
       if (!t || !t.closest) return;
       if (deskMenu.classList.contains("open") && !t.closest("#desk-menu, #btn-desk")) closeDeskMenu();
+      var searchEl = document.getElementById("img-search");
+      if (searchEl && searchEl.classList.contains("open") && !t.closest("#img-search, #btn-search") && !state.searchDrag) closeImageSearch();
       if (sheetsEl.classList.contains("open") && !t.closest("#sheets, #btn-sheets, #confirm, #backup, #restore, #undo-toast")) closeSheets();
       if (state.deskSel && !t.closest(".desk-item, #desk-tools, #undo-toast")) { state.deskSel = null; renderDesk(); }
     }, true);
@@ -6095,6 +6324,593 @@
       syncGenUI();
     });
 
+
+    // ---------- Marker ----------
+    var MARKER_YELLOW = "#f6e15c";
+    var MARKER_WIDTH_MM = 9;
+    var MARKER_THICK_MM = 2.6;
+    var MARKER_ANGLE = -32 * Math.PI / 180;
+
+    function markerWidth(p) {
+      var w = MARKER_WIDTH_MM * MM;
+      var pr = p && typeof p.pressure === "number" ? clamp(p.pressure, 0, 1) : 0.55;
+      return w * (0.90 + 0.20 * pr);
+    }
+    function markerThick(p) {
+      var t = MARKER_THICK_MM * MM;
+      var pr = p && typeof p.pressure === "number" ? clamp(p.pressure, 0, 1) : 0.55;
+      return t * (0.92 + 0.16 * pr);
+    }
+    function markerPixelBounds(stroke) {
+      var pts = stroke && stroke.points;
+      if (!pts || !pts.length) return null;
+      var acc = null;
+      for (var i = 0; i < pts.length; i++) {
+        var pad = markerWidth(pts[i]) * 0.55 + markerThick(pts[i]) * 0.55 + 6;
+        var r = { x: pts[i].x - pad, y: pts[i].y - pad, w: pad * 2, h: pad * 2 };
+        acc = acc ? rectUnion(acc, r) : r;
+      }
+      return clipRectToPaper(inflateRect(acc, 2));
+    }
+    function fillRoundRect(ctx, x, y, w, h, r) {
+      r = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+      else {
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
+    function stampChisel(ctx, p) {
+      var w = markerWidth(p), t = markerThick(p);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(MARKER_ANGLE);
+      ctx.fillStyle = "#fff";
+      fillRoundRect(ctx, -w / 2, -t / 2, w, t, Math.min(2.2, t * 0.45));
+      ctx.restore();
+    }
+    function paintMarkerCoverage(ctx, stroke) {
+      var pts = stroke.points;
+      if (!pts || !pts.length) return;
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "#fff";
+      ctx.strokeStyle = "#fff";
+      ctx.lineJoin = "round";
+      ctx.lineCap = "butt";
+      if (pts.length === 1) {
+        stampChisel(ctx, pts[0]);
+        ctx.restore();
+        return;
+      }
+      for (var i = 1; i < pts.length; i++) {
+        var a = pts[i - 1], b = pts[i];
+        var dist = Math.hypot(b.x - a.x, b.y - a.y);
+        var step = Math.max(1.2, Math.min(markerThick(a), markerThick(b)) * 0.4);
+        var n = Math.max(1, Math.ceil(dist / step));
+        for (var k = 0; k <= n; k++) {
+          var t = k / n;
+          stampChisel(ctx, {
+            x: a.x + (b.x - a.x) * t,
+            y: a.y + (b.y - a.y) * t,
+            pressure: (a.pressure + (b.pressure - a.pressure) * t)
+          });
+        }
+      }
+      ctx.restore();
+    }
+    function drawMarkerStroke(stroke, destCtx, viewSpace) {
+      var bounds = markerPixelBounds(stroke);
+      if (!bounds && !(stroke && stroke.points && stroke.points.length)) return;
+      if (viewSpace) {
+        var dw = destCtx.canvas.width, dh = destCtx.canvas.height;
+        if (hiresWork.width !== dw || hiresWork.height !== dh) {
+          hiresWork.width = dw;
+          hiresWork.height = dh;
+        }
+        var g = hiresWorkCtx;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, dw, dh);
+        g.setTransform(destCtx.getTransform());
+        paintMarkerCoverage(g, stroke);
+        g.globalCompositeOperation = "source-in";
+        g.fillStyle = MARKER_YELLOW;
+        g.fillRect(0, 0, PAPER_W, PAPER_H);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = "source-over";
+        destCtx.save();
+        destCtx.setTransform(1, 0, 0, 1, 0, 0);
+        destCtx.globalCompositeOperation = "multiply";
+        destCtx.drawImage(hiresWork, 0, 0);
+        destCtx.restore();
+        return;
+      }
+      if (!bounds) return;
+      pencilMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilMaskCtx.clearRect(bounds.x, bounds.y, bounds.w, bounds.h);
+      pencilMaskCtx.save();
+      paintMarkerCoverage(pencilMaskCtx, stroke);
+      pencilMaskCtx.restore();
+      pencilLayerCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilLayerCtx.clearRect(bounds.x, bounds.y, bounds.w, bounds.h);
+      pencilLayerCtx.drawImage(pencilMask, bounds.x, bounds.y, bounds.w, bounds.h, bounds.x, bounds.y, bounds.w, bounds.h);
+      pencilLayerCtx.globalCompositeOperation = "source-in";
+      pencilLayerCtx.fillStyle = MARKER_YELLOW;
+      pencilLayerCtx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
+      pencilLayerCtx.globalCompositeOperation = "source-over";
+      destCtx.save();
+      destCtx.setTransform(1, 0, 0, 1, 0, 0);
+      destCtx.globalCompositeOperation = "multiply";
+      destCtx.globalAlpha = 1;
+      destCtx.drawImage(pencilLayer, bounds.x, bounds.y, bounds.w, bounds.h, bounds.x, bounds.y, bounds.w, bounds.h);
+      destCtx.restore();
+    }
+    function flushLiveMarker() {
+      var d = state.drawing;
+      if (!d || !d.stroke || d.stroke.tool !== "marker") return;
+      var prev = d.liveBounds;
+      if (prev) restoreRect(committed, paperCtx, prev.x, prev.y, prev.w, prev.h);
+      else restoreCommitted();
+      drawMarkerStroke(d.stroke, paperCtx);
+      d.liveBounds = markerPixelBounds(d.stroke);
+      state.liveBounds = d.liveBounds;
+      scheduleHires();
+    }
+
+    // ---------- Zoom-Schärfe: sichtbarer Ausschnitt in Bildschirm-Auflösung ----------
+    var hiresRaf = 0;
+    function resolutionInfo() {
+      var dpr = window.devicePixelRatio || 1;
+      var css = (view.sheetW > 0 ? (view.sheetW / PAPER_W) * view.scale : 0);
+      var screen = css * dpr;
+      return {
+        paperW: PAPER_W,
+        paperH: PAPER_H,
+        paperMP: +(PAPER_W * PAPER_H / 1e6).toFixed(3),
+        sheetW: view.sheetW,
+        sheetH: view.sheetH,
+        scale: view.scale,
+        dpr: dpr,
+        zoomMin: zoomMin(),
+        zoomMax: zoomMax(),
+        cssPxPerPaperPx: css,
+        paperPxPerCssPx: css ? 1 / css : 0,
+        paperPxPerScreenPx: screen ? 1 / screen : 0,
+        screenPxPerPaperPx: screen,
+        hiresActive: sheet.classList.contains("hires"),
+        hiresW: paperHires && paperHires.width || 0,
+        hiresH: paperHires && paperHires.height || 0,
+        coalesced: typeof PointerEvent !== "undefined" && !!PointerEvent.prototype.getCoalescedEvents,
+        predicted: typeof PointerEvent !== "undefined" && !!PointerEvent.prototype.getPredictedEvents,
+        rawUpdate: !!(state.supportsRawUpdate || ("onpointerrawupdate" in window)),
+        docCanvasesMP: +(5 * PAPER_W * PAPER_H / 1e6).toFixed(3)
+      };
+    }
+    function scheduleHires() {
+      if (hiresRaf) return;
+      hiresRaf = requestAnimationFrame(function () {
+        hiresRaf = 0;
+        syncHires();
+      });
+    }
+    function hideHires() {
+      sheet.classList.remove("hires");
+      if (paperHires.width > 2 || paperHires.height > 2) {
+        paperHires.width = 1;
+        paperHires.height = 1;
+      }
+      paperHires.style.display = "none";
+    }
+    function sheetLocalVisible() {
+      var sl = view.baseLeft + view.panX, st = view.baseTop + view.panY;
+      var cx = view.sheetW / 2, cy = view.sheetH / 2, sc = view.scale || 1;
+      function toLocal(sx, sy) {
+        return { x: cx + (sx - sl - cx) / sc, y: cy + (sy - st - cy) / sc };
+      }
+      var sb = sheetBounds();
+      var vl = Math.max(0, sb.left), vt = Math.max(0, sb.top);
+      var vr = Math.min(window.innerWidth, sb.right), vb = Math.min(window.innerHeight, sb.bottom);
+      if (vr - vl < 8 || vb - vt < 8) return null;
+      var corners = [toLocal(vl, vt), toLocal(vr, vt), toLocal(vl, vb), toLocal(vr, vb)];
+      var L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+      corners.forEach(function (c) {
+        L = Math.min(L, c.x); T = Math.min(T, c.y); R = Math.max(R, c.x); B = Math.max(B, c.y);
+      });
+      L = Math.max(0, L); T = Math.max(0, T);
+      R = Math.min(view.sheetW, R); B = Math.min(view.sheetH, B);
+      if (R - L < 2 || B - T < 2) return null;
+      return { lx: L, ly: T, lw: R - L, lh: B - T, vl: vl, vt: vt, vw: vr - vl, vh: vb - vt };
+    }
+    function syncHires() {
+      var info = resolutionInfo();
+      var need = info.paperPxPerScreenPx > 0 && info.paperPxPerScreenPx < 0.98 && !state.gesture;
+      if (!need) { hideHires(); return; }
+      var vis = sheetLocalVisible();
+      if (!vis) { hideHires(); return; }
+      var dpr = Math.min(info.dpr, 3);
+      var bw = Math.max(2, Math.round(vis.lw * view.scale * dpr));
+      var bh = Math.max(2, Math.round(vis.lh * view.scale * dpr));
+      var maxPx = 8.5e6;
+      if (bw * bh > maxPx) {
+        var k = Math.sqrt(maxPx / (bw * bh));
+        bw = Math.max(2, Math.round(bw * k));
+        bh = Math.max(2, Math.round(bh * k));
+      }
+      paperHires.style.left = vis.lx + "px";
+      paperHires.style.top = vis.ly + "px";
+      paperHires.style.width = vis.lw + "px";
+      paperHires.style.height = vis.lh + "px";
+      if (paperHires.width !== bw || paperHires.height !== bh) {
+        paperHires.width = bw;
+        paperHires.height = bh;
+      }
+      var ctx = paperHiresCtx;
+      var sx = bw / vis.lw, sy = bh / vis.lh;
+      var T = viewXform();
+      // paper → screen → local sheet → hires pixels
+      // local x = (screenX - sl), but also scale-from-center:
+      // screenX = sl + cx + (localX - cx) * scale
+      // We paint in paper coords via the existing viewXform, then map screen to this canvas.
+      // canvasX = (localX - vis.lx) * sx, localX = cx + (screenX - sl - cx) / scale
+      var sl = view.baseLeft + view.panX, st = view.baseTop + view.panY;
+      var sc = view.scale || 1;
+      var cx = view.sheetW / 2, cy = view.sheetH / 2;
+      // canvasX = (cx + (screenX - sl - cx)/sc - vis.lx) * sx
+      //         = (cx - vis.lx) * sx + (screenX - sl - cx) * sx / sc
+      var ax = sx / sc, ay = sy / sc;
+      // screenX = T.cx + (x-PAPER_W/2)*T.k*T.c - (y-PAPER_H/2)*T.k*T.sn
+      var a = T.k * T.c * ax;
+      var b = T.k * T.sn * ay;
+      var c = -T.k * T.sn * ax;
+      var d = T.k * T.c * ay;
+      var e = (cx - vis.lx) * sx + (T.cx - sl - cx) * ax - (PAPER_W / 2) * a - (PAPER_H / 2) * c;
+      var f = (cy - vis.ly) * sy + (T.cy - st - cy) * ay - (PAPER_W / 2) * b - (PAPER_H / 2) * d;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, bw, bh);
+      ctx.setTransform(a, b, c, d, e, f);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      var src = (state.drawing && (state.drawing.stroke.tool === "pencil" || state.drawing.stroke.tool === "eraser")) ? paper : base;
+      if (state.drawing && state.drawing.stroke.tool === "pencil") {
+        ctx.drawImage(paper, 0, 0);
+      } else {
+        ctx.drawImage(base, 0, 0);
+        for (var i = 0; i < state.strokes.length; i++) replayStrokeHi(state.strokes[i], ctx);
+        if (state.drawing && state.drawing.stroke) replayStrokeHi(state.drawing.stroke, ctx);
+      }
+      sheet.classList.add("hires");
+      paperHires.style.display = "block";
+    }
+    function replayStrokeHi(s, ctx) {
+      if (s.tool === "eraser") replayEraserTo(s, ctx);
+      else if (s.tool === "image") {
+        if (s.img) { ctx.save(); ctx.drawImage(s.img, s.x, s.y, s.w, s.h); ctx.restore(); }
+      }
+      else if (s.tool === "marker") drawMarkerStroke(s, ctx, true);
+      else {
+        applyTaperRadii(s, true);
+        drawPencilStrokeHi(s, ctx);
+      }
+    }
+    function replayEraserTo(stroke, ctx) {
+      var pts = stroke.points;
+      if (!pts || !pts.length) return;
+      var prev = pts[0];
+      stampEraser(ctx, prev.x, prev.y);
+      for (var i = 1; i < pts.length; i++) {
+        var p = pts[i];
+        var dist = Math.hypot(p.x - prev.x, p.y - prev.y);
+        var step = eraserRadius() * 0.35;
+        var n = Math.max(1, Math.ceil(dist / step));
+        for (var k = 1; k <= n; k++) {
+          var t = k / n;
+          stampEraser(ctx, prev.x + (p.x - prev.x) * t, prev.y + (p.y - prev.y) * t);
+        }
+        prev = p;
+      }
+    }
+    function drawPencilStrokeHi(stroke, destCtx) {
+      var dw = destCtx.canvas.width, dh = destCtx.canvas.height;
+      if (hiresWork.width !== dw || hiresWork.height !== dh) {
+        hiresWork.width = dw;
+        hiresWork.height = dh;
+      }
+      var g = hiresWorkCtx;
+      var tr = destCtx.getTransform();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, dw, dh);
+      g.setTransform(tr);
+      g.globalCompositeOperation = "lighten";
+      g.globalAlpha = 1;
+      walkStrokePairs(stroke, function (a, b) { paintMaskPairTo(g, a, b); });
+      var pts = stroke.points || [];
+      for (var i = 0; i < pts.length; i++) paintMaskGrain(g, pts[i]);
+      var bounds = strokePixelBounds(stroke);
+      var rx = 0, ry = 0, rw = dw, rh = dh;
+      if (bounds) {
+        function mapPt(x, y) {
+          return { x: tr.a * x + tr.c * y + tr.e, y: tr.b * x + tr.d * y + tr.f };
+        }
+        var cs = [mapPt(bounds.x, bounds.y), mapPt(bounds.x + bounds.w, bounds.y), mapPt(bounds.x, bounds.y + bounds.h), mapPt(bounds.x + bounds.w, bounds.y + bounds.h)];
+        var L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+        cs.forEach(function (c) { L = Math.min(L, c.x); T = Math.min(T, c.y); R = Math.max(R, c.x); B = Math.max(B, c.y); });
+        rx = Math.max(0, Math.floor(L) - 2);
+        ry = Math.max(0, Math.floor(T) - 2);
+        rw = Math.min(dw, Math.ceil(R) + 2) - rx;
+        rh = Math.min(dh, Math.ceil(B) + 2) - ry;
+      }
+      if (rw > 0 && rh > 0) {
+        var img = g.getImageData(rx, ry, rw, rh);
+        var data = img.data;
+        var cr = 0x2a, cg = 0x26, cb = 0x22;
+        for (var j = 0; j < data.length; j += 4) {
+          var a = data[j];
+          if (a === 0) { data[j + 3] = 0; continue; }
+          data[j] = cr; data[j + 1] = cg; data[j + 2] = cb; data[j + 3] = a;
+        }
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.putImageData(img, rx, ry);
+        destCtx.save();
+        destCtx.setTransform(1, 0, 0, 1, 0, 0);
+        destCtx.globalCompositeOperation = "source-over";
+        destCtx.drawImage(hiresWork, rx, ry, rw, rh, rx, ry, rw, rh);
+        destCtx.restore();
+      }
+    }
+    function paintMaskPairTo(g, a, b) {
+      var aA = pointPencilAlpha(a);
+      if (!b) { pencilStamp(g, a, grayRgb(aA)); return; }
+      var bA = pointPencilAlpha(b);
+      pencilQuad(g, a, b, grayRgb(aA), grayRgb(bA));
+      pencilStamp(g, a, grayRgb(aA));
+      pencilStamp(g, b, grayRgb(bA));
+    }
+
+    // ---------- Bildersuche (Openverse, ohne Schlüssel) ----------
+    var OPENVERSE_API = "https://api.openverse.org/v1/images/";
+    var searchEl = document.getElementById("img-search");
+    var searchGrid = document.getElementById("img-search-grid");
+    var searchStatus = document.getElementById("img-search-status");
+    var searchQ = document.getElementById("img-search-q");
+    var searchGhost = document.getElementById("img-search-ghost");
+    state.searchHits = [];
+    state.searchDrag = null;
+
+    function formatLicense(code) {
+      if (!code) return "";
+      var c = String(code).toLowerCase();
+      if (c === "cc0" || c === "cc0-1.0") return "CC0";
+      if (c === "pdm" || c === "publicdomain" || c === "public domain") return "gemeinfrei";
+      if (c.indexOf("by") === 0 || c.indexOf("cc") === 0) {
+        return "CC " + c.replace(/^cc-?/, "").replace(/-/g, " ").toUpperCase();
+      }
+      return String(code);
+    }
+    function formatCredit(c) {
+      if (!c) return "";
+      if (c.attribution) {
+        var a = String(c.attribution).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        if (a.length > 140) a = a.slice(0, 137) + "…";
+        return a;
+      }
+      var parts = [];
+      if (c.creator) parts.push(c.creator);
+      var lic = formatLicense(c.license);
+      if (lic) parts.push(lic);
+      if (c.source) parts.push(c.source);
+      return parts.join(" · ") || "Openverse";
+    }
+    function doSearchFetch(url, opts) {
+      var fn = searchFetch || fetch;
+      return fn.call(window, url, opts);
+    }
+    function isSearchOnline() {
+      try { if (typeof navigator !== "undefined" && navigator.onLine === false) return false; } catch (e) {}
+      return true;
+    }
+    function openImageSearch() {
+      if (typeof closeSheets === "function") closeSheets();
+      if (typeof closeDeskMenu === "function") closeDeskMenu();
+      if (typeof closeDev === "function" && devEl.classList.contains("open")) closeDev();
+      searchEl.classList.add("open");
+      searchEl.setAttribute("aria-hidden", "false");
+      document.getElementById("btn-search").setAttribute("aria-expanded", "true");
+      if (!isSearchOnline()) {
+        searchStatus.textContent = "Bildersuche braucht eine Internetverbindung.";
+        searchGrid.innerHTML = "";
+      } else if (!searchStatus.textContent) {
+        searchStatus.textContent = "Ein Suchbegriff, dann Bilder auf den Tisch ziehen.";
+      }
+      setTimeout(function () { try { searchQ.focus(); } catch (e) {} }, 30);
+    }
+    function closeImageSearch() {
+      searchEl.classList.remove("open");
+      searchEl.setAttribute("aria-hidden", "true");
+      var b = document.getElementById("btn-search");
+      if (b) b.setAttribute("aria-expanded", "false");
+      endSearchDrag();
+    }
+    function searchImages(query) {
+      query = String(query || "").trim();
+      if (!query) {
+        searchStatus.textContent = "Bitte einen Suchbegriff eingeben.";
+        return Promise.resolve([]);
+      }
+      if (!isSearchOnline()) {
+        searchStatus.textContent = "Bildersuche braucht eine Internetverbindung.";
+        searchGrid.innerHTML = "";
+        return Promise.resolve([]);
+      }
+      searchStatus.textContent = "Suche …";
+      var url = OPENVERSE_API + "?q=" + encodeURIComponent(query) + "&page_size=20&mature=false";
+      return doSearchFetch(url, { headers: { "Accept": "application/json" } }).then(function (res) {
+        if (!res || !res.ok) throw new Error("search-http");
+        return res.json();
+      }).then(function (data) {
+        var hits = ((data && data.results) || []).map(function (r) {
+          return {
+            id: r.id,
+            title: r.title || "Bild",
+            url: r.url,
+            thumbnail: r.thumbnail || r.url,
+            source: r.source || "Openverse",
+            license: r.license || "",
+            licenseUrl: r.license_url || "",
+            creator: r.creator || "",
+            attribution: r.attribution || "",
+            landing: r.foreign_landing_url || ""
+          };
+        }).filter(function (h) { return h.thumbnail || h.url; });
+        state.searchHits = hits;
+        renderSearchHits(hits);
+        searchStatus.textContent = hits.length ? (hits.length + " Bilder") : "Keine Bilder gefunden.";
+        return hits;
+      }).catch(function (err) {
+        state.searchHits = [];
+        searchGrid.innerHTML = "";
+        if (!isSearchOnline() || (err && (err.name === "TypeError" || /network|offline|failed/i.test(String(err.message || err))))) {
+          searchStatus.textContent = "Bildersuche braucht eine Internetverbindung.";
+        } else {
+          searchStatus.textContent = "Suche gerade nicht erreichbar. Bitte später erneut versuchen.";
+        }
+        return [];
+      });
+    }
+    function renderSearchHits(hits) {
+      searchGrid.innerHTML = "";
+      hits.forEach(function (h, i) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "hit";
+        btn.setAttribute("data-i", String(i));
+        btn.setAttribute("draggable", "true");
+        var img = document.createElement("img");
+        img.alt = h.title || "";
+        img.loading = "lazy";
+        img.referrerPolicy = "no-referrer";
+        img.src = h.thumbnail || h.url;
+        var cap = document.createElement("span");
+        cap.textContent = formatCredit({ creator: h.creator, license: h.license, source: h.source, attribution: h.attribution });
+        btn.appendChild(img);
+        btn.appendChild(cap);
+        btn.addEventListener("pointerdown", function (e) { beginSearchDrag(e, h, btn); });
+        btn.addEventListener("dragstart", function (e) {
+          try { e.dataTransfer.setData("text/plain", h.title || "Bild"); e.dataTransfer.effectAllowed = "copy"; } catch (err) {}
+          state.searchDrag = { hit: h, moved: true, pointerId: "dnd" };
+        });
+        btn.addEventListener("dragend", function (e) {
+          if (state.searchDrag && state.searchDrag.hit === h) {
+            var at = { x: e.clientX, y: e.clientY };
+            var overPanel = e.target && searchEl.contains(document.elementFromPoint(e.clientX, e.clientY));
+            if (!overPanel && e.clientX && e.clientY) placeSearchResult(h, at).catch(function () { toast("Bild konnte nicht geladen werden"); });
+          }
+          endSearchDrag();
+        });
+        searchGrid.appendChild(btn);
+      });
+    }
+    function beginSearchDrag(e, hit, el) {
+      if (e.button != null && e.button !== 0) return;
+      state.searchDrag = { hit: hit, moved: false, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, el: el };
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    function moveSearchDrag(e) {
+      var d = state.searchDrag;
+      if (!d || d.pointerId !== e.pointerId) return;
+      var dist = Math.hypot(e.clientX - d.x0, e.clientY - d.y0);
+      if (!d.moved && dist < 12) return;
+      d.moved = true;
+      e.preventDefault();
+      var url = d.hit.thumbnail || d.hit.url;
+      if (!searchGhost.querySelector("img")) {
+        searchGhost.innerHTML = url ? '<img alt="" src="' + String(url).replace(/"/g, "") + '">' : "";
+      }
+      searchGhost.classList.add("show");
+      searchGhost.style.left = (e.clientX - 44) + "px";
+      searchGhost.style.top = (e.clientY - 44) + "px";
+    }
+    function upSearchDrag(e) {
+      var d = state.searchDrag;
+      if (!d || (d.pointerId !== "dnd" && d.pointerId !== e.pointerId)) return;
+      var moved = d.moved, hit = d.hit;
+      var at = { x: e.clientX, y: e.clientY };
+      var overPanel = searchEl.contains(document.elementFromPoint(e.clientX, e.clientY));
+      endSearchDrag();
+      if (!moved) {
+        placeSearchResult(hit, null).catch(function () { toast("Bild konnte nicht geladen werden"); });
+      } else if (!overPanel) {
+        placeSearchResult(hit, at).catch(function () { toast("Bild konnte nicht geladen werden"); });
+      }
+    }
+    function endSearchDrag() {
+      state.searchDrag = null;
+      if (searchGhost) { searchGhost.classList.remove("show"); searchGhost.innerHTML = ""; }
+    }
+    function fetchSearchBlob(hit) {
+      function asBlob(url) {
+        return doSearchFetch(url, { mode: "cors", referrerPolicy: "no-referrer" }).then(function (res) {
+          if (!res || !res.ok) throw new Error("img-http");
+          return res.blob();
+        }).then(function (blob) {
+          if (!blob) throw new Error("not-image");
+          if (!isImageBlob(blob)) {
+            try { blob = new Blob([blob], { type: "image/jpeg" }); } catch (e) { throw new Error("not-image"); }
+          }
+          return blob;
+        });
+      }
+      var first = hit.url, second = hit.thumbnail;
+      if (first && first === second) second = "";
+      return asBlob(first).catch(function () { return second ? asBlob(second) : Promise.reject(new Error("no-img")); });
+    }
+    function placeSearchResult(hit, at) {
+      return fetchSearchBlob(hit).then(function (blob) {
+        return addDeskBlob(blob, {
+          name: hit.title || "Bild",
+          at: at || null,
+          src: "openverse",
+          credit: {
+            source: hit.source || "Openverse",
+            license: hit.license || "",
+            licenseUrl: hit.licenseUrl || "",
+            creator: hit.creator || "",
+            attribution: hit.attribution || "",
+            landing: hit.landing || ""
+          }
+        });
+      }).then(function (it) {
+        toast("Auf den Tisch gelegt");
+        return it;
+      });
+    }
+    document.getElementById("btn-search").addEventListener("click", function () {
+      if (searchEl.classList.contains("open")) closeImageSearch();
+      else openImageSearch();
+    });
+    document.getElementById("img-search-close").addEventListener("click", closeImageSearch);
+    document.getElementById("img-search-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      searchImages(searchQ.value);
+    });
+    window.addEventListener("pointermove", function (e) {
+      if (state.searchDrag && state.searchDrag.pointerId === e.pointerId) moveSearchDrag(e);
+    }, { passive: false });
+    window.addEventListener("pointerup", function (e) {
+      if (state.searchDrag && state.searchDrag.pointerId === e.pointerId) upSearchDrag(e);
+    });
+    window.addEventListener("pointercancel", function (e) {
+      if (state.searchDrag && state.searchDrag.pointerId === e.pointerId) endSearchDrag();
+    });
+    window.addEventListener("offline", function () {
+      if (searchEl.classList.contains("open")) searchStatus.textContent = "Bildersuche braucht eine Internetverbindung.";
+    });
+
     window.__doodle = {
       PAPER_W: PAPER_W,
       PAPER_H: PAPER_H,
@@ -6164,7 +6980,17 @@
       purgeSheet: purgeSheet,
       safeClear: safeClear,
       flushSave: flushSave,
-      get desk() { return state.desk.map(function (d) { return { id: d.id, kind: d.kind, name: d.name, x: d.x, y: d.y, w: d.w, h: d.h, z: d.z, hasThumb: !!d.thumb }; }); },
+      get desk() { return state.desk.map(function (d) { return { id: d.id, kind: d.kind, name: d.name, x: d.x, y: d.y, w: d.w, h: d.h, z: d.z, hasThumb: !!d.thumb, src: d.src || "", credit: d.credit || null }; }); },
+      resolutionInfo: resolutionInfo,
+      get hiresActive() { return sheet.classList.contains("hires"); },
+      syncHires: syncHires,
+      openSearch: openImageSearch,
+      closeSearch: closeImageSearch,
+      searchImages: searchImages,
+      placeSearchResult: placeSearchResult,
+      get searchOpen() { return searchEl.classList.contains("open"); },
+      get searchHits() { return (state.searchHits || []).slice(); },
+      setSearchFetch: function (fn) { searchFetch = fn || null; },
       addDeskBlob: function (blob, opts) { return addDeskBlob(blob, opts).then(function (it) { return it.id; }); },
       placeDeskOnSheet: function (id) { var it = deskById(id); return it ? placeDeskOnSheet(it).then(function (ov) { return ov ? ov.id : null; }) : Promise.resolve(null); },
       returnOverlayToDesk: function (id, at) {
