@@ -591,14 +591,230 @@
       opacity: 0.6;
       line-height: 1.35;
     }
+    #sheet { z-index: 1; }
+    #sheet.drop-target {
+      box-shadow:
+        0 0 0 3px rgba(42, 38, 34, 0.55),
+        0 12px 36px rgba(40, 30, 20, 0.22);
+    }
+    #guide {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 1;
+      border-radius: 2px;
+      background-image:
+        linear-gradient(to right, rgba(42, 38, 34, 0.075) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(42, 38, 34, 0.075) 1px, transparent 1px);
+      background-size: calc(100% / 21) calc(100% / 14.85);
+    }
+    #guide::after {
+      content: "";
+      position: absolute;
+      left: calc(100% * 10 / 420);
+      right: calc(100% * 10 / 420);
+      top: calc(100% * 10 / 297);
+      bottom: calc(100% * 10 / 297);
+      border: 1px dashed rgba(42, 38, 34, 0.2);
+    }
+    #guide.show { display: block; }
+
+    #desk-items {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    #desk-items.dragging { z-index: 3; }
+    .desk-item {
+      position: absolute;
+      pointer-events: auto;
+      touch-action: none;
+      background: #fbf9f4;
+      border-radius: 3px;
+      box-shadow: 0 1px 2px rgba(40, 30, 20, 0.16), 0 8px 22px rgba(40, 30, 20, 0.18);
+      cursor: grab;
+    }
+    .desk-item img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 3px;
+      pointer-events: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .desk-item.selected { outline: 2px solid #2a2622; outline-offset: 2px; }
+    .desk-item.lifted { box-shadow: 0 2px 4px rgba(40, 30, 20, 0.18), 0 18px 40px rgba(40, 30, 20, 0.28); cursor: grabbing; }
+    .desk-card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px;
+      color: #2a2622;
+      font: 600 12px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      text-align: center;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .desk-card svg { width: 30px; height: 30px; opacity: 0.7; flex-shrink: 0; }
+    .desk-card .nm { word-break: break-word; max-height: 3.8em; overflow: hidden; }
+    .desk-card .ext { font-size: 10px; letter-spacing: 0.08em; opacity: 0.55; text-transform: uppercase; }
+    .desk-badge {
+      position: absolute;
+      left: 6px;
+      bottom: 6px;
+      background: rgba(42, 38, 34, 0.8);
+      color: #f3efe6;
+      font: 700 9.5px/1 -apple-system, sans-serif;
+      letter-spacing: 0.06em;
+      padding: 3px 5px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+    .desk-resize {
+      position: absolute;
+      right: -14px;
+      bottom: -14px;
+      width: 30px;
+      height: 30px;
+      display: none;
+      cursor: nwse-resize;
+      touch-action: none;
+    }
+    .desk-resize::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      width: 14px;
+      height: 14px;
+      background: #f7f3ea;
+      border: 1.5px solid #2a2622;
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    }
+    .desk-item.selected .desk-resize { display: block; }
+
+    .pop-dark {
+      position: fixed;
+      background: rgba(36, 33, 30, 0.94);
+      color: #f3efe6;
+      border-radius: 14px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      touch-action: manipulation;
+    }
+    .pop-dark button {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font: 600 12.5px/1.2 -apple-system, sans-serif;
+      background: rgba(255, 255, 255, 0.1);
+      color: #f3efe6;
+      cursor: pointer;
+      touch-action: manipulation;
+      text-align: left;
+    }
+    .pop-dark button.primary { background: #f3efe4; color: #2a2622; }
+    .pop-dark button:disabled { opacity: 0.4; }
+    #desk-tools {
+      z-index: 11;
+      display: none;
+      gap: 6px;
+      padding: 6px;
+    }
+    #desk-tools.open { display: flex; }
+    #desk-menu {
+      z-index: 14;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      width: 220px;
+    }
+    #desk-menu.open { display: flex; }
+    #desk-menu .hint { margin: 2px 4px 2px; font-size: 11px; opacity: 0.6; line-height: 1.35; }
+
+    #sheets {
+      z-index: 19;
+      top: calc(10px + var(--safe-t));
+      left: calc(10px + var(--safe-l));
+      width: min(330px, calc(100vw - 24px));
+      max-height: calc(100vh - 120px - var(--safe-t) - var(--safe-b));
+      max-height: calc(100dvh - 120px - var(--safe-t) - var(--safe-b));
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 16px;
+    }
+    #sheets.open { display: flex; }
+    #sheets header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 6px; }
+    #sheets h2 { margin: 0; font-size: 15px; font-weight: 650; }
+    #sheets header button { width: 32px; height: 32px; padding: 0; font-size: 20px; line-height: 1; text-align: center; }
+    #sheets-list { overflow-y: auto; padding: 4px 10px 8px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+    #sheets .group { margin: 12px 4px 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.55; font-weight: 700; }
+    .sheet-row { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; border-radius: 12px; padding: 4px; }
+    .sheet-row.current { background: rgba(255, 255, 255, 0.1); }
+    .sheet-row .sheet-open { flex: 1; display: flex; align-items: center; gap: 10px; background: transparent; padding: 2px; min-width: 0; }
+    .sheet-row .thumb { width: 64px; height: 45px; border-radius: 3px; background: var(--paper); flex-shrink: 0; object-fit: cover; display: block; }
+    .sheet-row .meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .sheet-row .nm { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sheet-row .dt { font-size: 11px; opacity: 0.6; font-weight: 500; }
+    .sheet-row .act { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; background: transparent; flex-shrink: 0; }
+    .sheet-row .act svg { width: 18px; height: 18px; }
+    .sheet-row .act.txt { width: auto; padding: 0 8px; font-size: 12px; background: rgba(255, 255, 255, 0.1); }
+    .sheet-row input {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #1c1a18;
+      color: #f3efe6;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font: 13px/1.3 -apple-system, sans-serif;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    #sheets footer { padding: 8px 12px 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; gap: 8px; }
+    #sheets footer button { flex: 1; text-align: center; }
+
+    #undo-toast {
+      z-index: 16;
+      top: calc(56px + var(--safe-t));
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 6px 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    #undo-toast.show { display: flex; }
+    #undo-toast button { border-radius: 999px; padding: 7px 12px; text-align: center; }
+    #gen-pop button:disabled { opacity: 0.45; }
+    #gen-pop .gen-cost { opacity: 0.7; font-size: 11.5px; margin: 0 0 8px; }
+    #gen-pop .gen-cost[hidden], #gen-pop button[hidden] { display: none; }
   </style>
 
 </head>
 <body>
   <div id="desk">
+    <div id="desk-items"></div>
     <div id="sheet">
       <div id="bind" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <canvas id="paper"></canvas>
+      <div id="guide" aria-hidden="true"></div>
     </div>
   </div>
   <div id="cursor" aria-hidden="true"></div>
@@ -638,15 +854,26 @@
         <path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 13h8l1-13"/>
       </svg>
     </button>
-    <button type="button" class="mini" id="btn-export" title="Als PNG sichern" aria-label="Als PNG sichern">
+    <button type="button" class="mini" id="btn-export" title="Teilen / als PNG sichern (nur das Blatt)" aria-label="Teilen oder als PNG sichern">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/>
+      </svg>
+    </button>
+    <span class="sep"></span>
+    <button type="button" class="mini" id="btn-desk" title="Tisch: Bilder und Dateien ablegen" aria-label="Tisch" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="6" width="13" height="13" rx="1.5"/><path d="M8 3h11.5A1.5 1.5 0 0 1 21 4.5V16"/><path d="M3 16l4-4 3 3 2-2 4 4"/>
+      </svg>
+    </button>
+    <button type="button" class="mini" id="btn-sheets" title="Blätter" aria-label="Blätter" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 8h13v12H4z"/><path d="M7 5h13v12"/>
       </svg>
     </button>
   </nav>
   <div id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-msg">
     <div class="box">
-      <p id="confirm-msg">Das Blatt leeren? Das lässt sich nicht rückgängig machen.</p>
+      <p id="confirm-msg">Das Blatt leeren? Der alte Inhalt bleibt im Papierkorb.</p>
       <div class="actions">
         <button type="button" id="confirm-no">Abbrechen</button>
         <button type="button" id="confirm-yes">Leeren</button>
@@ -654,6 +881,27 @@
     </div>
   </div>
   <div id="toast" role="status"></div>
+  <div id="undo-toast" class="pop-dark" role="status"><span id="undo-msg"></span><button type="button" id="undo-btn" class="primary">Rückgängig</button></div>
+  <div id="desk-tools" class="pop-dark" role="toolbar" aria-label="Tisch-Objekt">
+    <button type="button" id="desk-place" class="primary">Aufs Blatt</button>
+    <button type="button" id="desk-open">Öffnen</button>
+    <button type="button" id="desk-remove">Entfernen</button>
+  </div>
+  <div id="desk-menu" class="pop-dark" role="menu" aria-label="Tisch">
+    <button type="button" id="desk-add-photo" class="primary">Foto / Bild hinzufügen</button>
+    <button type="button" id="desk-add-file">Datei hinzufügen</button>
+    <button type="button" id="desk-paste">Aus Zwischenablage</button>
+    <button type="button" id="desk-fit">Ganzen Tisch zeigen</button>
+    <button type="button" id="desk-grid">Hilfslinien: aus</button>
+    <p class="hint">Alles auf dem Tisch bleibt beim Export draußen. Zum Zeichnen aufs Blatt ziehen.</p>
+  </div>
+  <aside id="sheets" class="pop-dark" aria-label="Blätter">
+    <header><h2>Blätter</h2><button type="button" id="sheets-close" aria-label="Schließen">&times;</button></header>
+    <div id="sheets-list"></div>
+    <footer><button type="button" id="sheet-new" class="primary">Neues Blatt</button></footer>
+  </aside>
+  <input type="file" id="desk-photo" accept="image/*" multiple hidden>
+  <input type="file" id="desk-anyfile" multiple hidden>
   <aside id="dev" aria-hidden="true" aria-label="Entwicklung">
     <header>
       <h2>Entwicklung</h2>
@@ -692,6 +940,8 @@
           <button type="button" data-style="watercolor">Aquarell</button>
         </div>
         <input type="text" id="gen-prompt" maxlength="200" placeholder="Optional: z. B. Abendlicht, Blick nach links" enterkeyhint="done" />
+        <p class="gen-hint gen-cost" id="gen-cost" hidden>Kosten: ca. $0.04–0.08 pro Bild (Schätzung)</p>
+        <p class="gen-error" id="gen-sel-error" hidden></p>
         <div class="gen-actions">
           <button type="button" id="gen-cancel">Abbrechen</button>
           <button type="button" id="gen-go" class="primary">Generieren</button>
@@ -724,6 +974,7 @@
           <button type="button" id="gen-compare" class="gen-hold">Vergleich halten</button>
           <button type="button" id="gen-accept" class="primary">Übernehmen</button>
           <button type="button" id="gen-again">Neu generieren</button>
+          <button type="button" id="gen-to-desk">Auf den Tisch</button>
           <button type="button" id="gen-discard">Verwerfen</button>
         </div>
       </div>
@@ -760,7 +1011,7 @@
       grain: 1.00,
       eraserMm: 8.00,
       eraserSoft: 0.65,
-      zoomMin: 1.00,
+      zoomMin: 0.50,
       zoomMax: 6.00
     };
     var PARAM_META = [
@@ -777,7 +1028,7 @@
       { group: "Bleistift", key: "grain", label: "Körnung", min: 0, max: 2, step: 0.05, fmt: 2 },
       { group: "Radierer", key: "eraserMm", label: "Größe (mm)", min: 2, max: 24, step: 0.1, fmt: 1 },
       { group: "Radierer", key: "eraserSoft", label: "Weichheit", min: 0, max: 1, step: 0.01, fmt: 2 },
-      { group: "Ansicht", key: "zoomMin", label: "Zoom min", min: 0.5, max: 2, step: 0.05, fmt: 2 },
+      { group: "Ansicht", key: "zoomMin", label: "Zoom min", min: 0.3, max: 2, step: 0.05, fmt: 2 },
       { group: "Ansicht", key: "zoomMax", label: "Zoom max", min: 2, max: 12, step: 0.1, fmt: 1 }
     ];
     var P = {};
@@ -840,7 +1091,9 @@
       lastRawKey: "",
       lastLiveDrawMs: 0,
       lastFlushAt: 0,
-      supportsRawUpdate: ("onpointerrawupdate" in window)
+      supportsRawUpdate: ("onpointerrawupdate" in window),
+      rev: 0,
+      lastPenAt: 0
     };
 
     var view = { scale: 1, panX: 0, panY: 0, sheetW: 0, sheetH: 0, baseLeft: 0, baseTop: 0 };
@@ -956,6 +1209,7 @@
       fillPaper(baseCtx);
       state.strokes = [];
       state.redo = [];
+      state.overlays.forEach(function (o) { o._detached = true; });
       state.overlays = [];
       state.genSelected = null;
       if (typeof syncGenUI === "function") syncGenUI();
@@ -999,6 +1253,7 @@
       sheet.style.transform = "scale(" + view.scale + ")";
       sheet.style.transformOrigin = "center center";
       if (typeof syncGenUI === "function") syncGenUI();
+      if (state.desk && typeof renderDesk === "function") renderDesk();
     }
 
     function resetView() {
@@ -1703,6 +1958,7 @@
     }
 
     function beginTwoFingerGesture(x0, y0, x1, y1) {
+      if (state.deskDrag) cancelDeskDrag();
       if (!lockGesture("touch")) return;
       cancelDrawing();
       var midX = (x0 + x1) / 2;
@@ -1756,6 +2012,7 @@
       e.preventDefault();
       if (typeof e.scale !== "number") return;
       if (!lockGesture("safari")) return;
+      if (state.deskDrag) cancelDeskDrag();
       cancelDrawing();
       state.safariGesture = {
         scale: view.scale, panX: view.panX, panY: view.panY,
@@ -1803,7 +2060,9 @@
     }
 
     function onDown(e) {
+      if (e.pointerType === "pen") state.lastPenAt = performance.now();
       if (inChrome(e)) return;
+      if (e.target && e.target.closest && e.target.closest(".desk-item")) return;
       state.pointers[e.pointerId] = { x: e.clientX, y: e.clientY, type: e.pointerType, t: performance.now() };
       if (e.pointerType === "touch") {
         if (touchCount() >= 2) {
@@ -1893,6 +2152,7 @@
     }
 
     function onMove(e) {
+      if (e.pointerType === "pen") state.lastPenAt = performance.now();
       if (state.pointers[e.pointerId]) {
         state.pointers[e.pointerId].x = e.clientX;
         state.pointers[e.pointerId].y = e.clientY;
@@ -1984,7 +2244,7 @@
     });
 
     function inChrome(e) {
-      return !!(e.target && e.target.closest && e.target.closest("#bar, #confirm, #dev, #dev-import-box, #gen-pop, .gen-box"));
+      return !!(e.target && e.target.closest && e.target.closest("#bar, #confirm, #dev, #dev-import-box, #gen-pop, .gen-box, #sheets, #desk-menu, #desk-tools, #undo-toast"));
     }
 
     function onWheel(e) {
@@ -2026,7 +2286,9 @@
       }
     }, { passive: false, capture: true });
     document.addEventListener("touchmove", function (e) {
-      e.preventDefault();
+      // let the sheet list / dev panel scroll natively with one finger
+      var scroller = e.touches.length === 1 && e.target && e.target.closest && e.target.closest("#sheets-list, #dev-rows");
+      if (!scroller) e.preventDefault();
       if (e.touches.length >= 2 && state.gestureLocked === "touch") {
         var t = touchPair(e);
         if (t) updateTwoFingerGesture(t[0], t[1], t[2], t[3]);
@@ -2115,6 +2377,7 @@
       return o;
     }
     function removeOverlay(ov, keepImage) {
+      if (ov.busy) ov._detached = true;
       state.overlays = state.overlays.filter(function (o) { return o !== ov; });
       if (state.genSelected === ov.id) state.genSelected = state.overlays.length ? state.overlays[state.overlays.length - 1].id : null;
       if (!keepImage && ov.img && ov.img.src && String(ov.img.src).indexOf("blob:") === 0) {
@@ -2200,6 +2463,19 @@
           b.classList.toggle("on", b.getAttribute("data-style") === ov.style);
         });
         document.getElementById("gen-prompt").value = ov.prompt || "";
+        var costEl = document.getElementById("gen-cost");
+        costEl.hidden = !hasGeneratorEndpoint();
+        var selErr = document.getElementById("gen-sel-error");
+        var selMsg = ov.selError || ((hasGeneratorEndpoint() && navigator.onLine === false) ? OFFLINE_MSG : "");
+        selErr.hidden = !selMsg;
+        selErr.textContent = selMsg;
+        var goBtn = document.getElementById("gen-go");
+        goBtn.disabled = !!ov._submitting;
+        goBtn.textContent = ov._submitting ? "Wird gesendet…" : "Generieren";
+      }
+      if (mode === "preview") {
+        document.getElementById("gen-again").hidden = ov.source === "desk";
+        document.getElementById("gen-to-desk").hidden = ov.source === "desk" || !ov.imageBlob;
       }
       if (mode === "wait") {
         var steps = document.getElementById("gen-test-badge");
@@ -2465,6 +2741,11 @@
           t.code = "timeout";
           throw t;
         }
+        if (err && (err.name === "TypeError" || /Failed to fetch|Load failed|NetworkError|network/i.test(String(err.message || "")))) {
+          var n = new Error(navigator.onLine === false ? OFFLINE_MSG : "Keine Verbindung zum Generator. Netz prüfen und erneut versuchen.");
+          n.code = "network";
+          throw n;
+        }
         throw err;
       });
     }
@@ -2528,10 +2809,21 @@
     }
 
     function beginGenerate(ov) {
+      if (!ov || ov._submitting || ov.status !== "select") return Promise.resolve();
       ov.prompt = document.getElementById("gen-prompt").value || ov.prompt || "";
+      if (hasGeneratorEndpoint() && navigator.onLine === false) {
+        ov.selError = OFFLINE_MSG;
+        syncGenUI();
+        toast("Offline – Generieren braucht Internet");
+        return Promise.resolve();
+      }
+      ov.selError = "";
+      ov._submitting = true;
       ov.error = "";
       ov.busy = false;
+      syncGenUI();
       return cropSketch(ov).then(function (out) {
+        ov._submitting = false;
         ov.sketchBlob = out.blob;
         ov.aspect = out.aspect;
         ov.status = "waiting";
@@ -2542,17 +2834,20 @@
           ov.busy = true;
           syncGenUI();
           generateFromSketch(ov.sketchBlob, ov.style, ov.prompt, ov.aspect).then(function (blob) {
+            if (ov._detached) { ov.busy = false; return addGeneratedToDesk(blob, { x: ov.x, y: ov.y, w: ov.w, h: ov.h }); }
             if (ov.status !== "waiting") return;
             return importImageInto(ov, blob, "endpoint");
           }).catch(function (err) {
-            if (ov.status !== "waiting") return;
             ov.busy = false;
+            if (ov._detached || ov.status !== "waiting") return;
             ov.error = (err && err.message) ? err.message : "Generierung fehlgeschlagen";
-            toast("Endpoint fehlgeschlagen — bitte Bild einfügen");
+            toast(err && err.code === "network" ? "Keine Verbindung – kein Bild generiert" : "Endpoint fehlgeschlagen — bitte Bild einfügen");
             syncGenUI();
           });
         }
       }).catch(function (err) {
+        ov._submitting = false;
+        syncGenUI();
         toast((err && err.message) || "Ausschnitt fehlgeschlagen");
       });
     }
@@ -2646,7 +2941,7 @@
     function handleImportedFile(file) {
       if (!file) return;
       var ov = waitingOverlayForImport();
-      if (!ov) { toast("Zuerst einen Bereich markieren und auf Generieren tippen"); return; }
+      if (!ov) { addDeskFiles([file], null); return; }
       importImageInto(ov, file, "import").catch(function (err) {
         toast((err && err.message) || "Bild unlesbar");
       });
@@ -2803,7 +3098,7 @@
     });
     document.getElementById("gen-go").addEventListener("click", function () {
       var ov = selectedOverlay();
-      if (!ov) return;
+      if (!ov || ov._submitting || ov.status !== "select") return;
       beginGenerate(ov);
     });
     document.getElementById("gen-cancel").addEventListener("click", function () {
@@ -2841,9 +3136,18 @@
       }
       ov.img = null;
       ov.imageBlob = null;
+      if (hasGeneratorEndpoint() || !ov.sketchBlob) {
+        // back to the style choice with the cost hint; nothing is sent until "Generieren"
+        ov.status = "select";
+        ov._submitting = false;
+        setTool("gen");
+        state.genSelected = ov.id;
+        syncGenUI();
+        scheduleSave();
+        return;
+      }
       syncGenUI();
-      if (ov.sketchBlob) offerSketch(ov, "auto");
-      else beginGenerate(ov);
+      offerSketch(ov, "auto");
       scheduleSave();
     });
     document.getElementById("gen-discard").addEventListener("click", function () {
@@ -2877,12 +3181,18 @@
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       var items = e.clipboardData && e.clipboardData.items;
       if (!items) return;
+      var files = [];
       for (var i = 0; i < items.length; i++) {
-        if (items[i].type && items[i].type.indexOf("image/") === 0) {
+        if (items[i].kind === "file") {
           var f = items[i].getAsFile();
-          if (f) { e.preventDefault(); handleImportedFile(f); return; }
+          if (f) files.push(f);
         }
       }
+      if (!files.length) return;
+      e.preventDefault();
+      var waitOv = waitingPlaceholder();
+      if (waitOv && isImageBlob(files[0])) { importImageInto(waitOv, files[0], "import").catch(function () { toast("Bild unlesbar"); }); return; }
+      addDeskFiles(files, null);
     });
     ["dragover", "dragenter"].forEach(function (n) {
       document.addEventListener(n, function (e) {
@@ -2892,14 +3202,35 @@
         }
       });
     });
+    function waitingPlaceholder() {
+      var sel = selectedOverlay();
+      if (sel && sel.status === "waiting") return sel;
+      for (var i = state.overlays.length - 1; i >= 0; i--) if (state.overlays[i].status === "waiting") return state.overlays[i];
+      return null;
+    }
     document.addEventListener("drop", function (e) {
       var files = e.dataTransfer && e.dataTransfer.files;
       if (!files || !files.length) return;
-      var f = null;
-      for (var i = 0; i < files.length; i++) if (files[i].type.indexOf("image/") === 0) { f = files[i]; break; }
-      if (!f) return;
       e.preventDefault();
-      handleImportedFile(f);
+      var list = Array.prototype.slice.call(files);
+      var img = null;
+      for (var i = 0; i < list.length; i++) if (isImageBlob(list[i])) { img = list[i]; break; }
+      var waitOv = waitingPlaceholder();
+      if (waitOv && img) { importImageInto(waitOv, img, "import").catch(function () { toast("Bild unlesbar"); }); return; }
+      var x = e.clientX, y = e.clientY;
+      if (overSheet(x, y)) {
+        // dropped onto the sheet: keep the original on the desk and lay a movable copy on the sheet
+        addDeskFiles(list, null).then(function (items) {
+          var first = null;
+          items.forEach(function (it) { if (!first && deskImageBlob(it)) first = it; });
+          if (!first) return;
+          var p = screenToPaper(x, y);
+          var w = first.w, h = first.h;
+          placeDeskOnSheet(first, { x: p.x - w / 2, y: p.y - h / 2, w: w, h: h });
+        });
+        return;
+      }
+      addDeskFiles(list, { x: x, y: y });
     });
 
     function setTool(tool) {
@@ -2979,11 +3310,19 @@
     document.getElementById("btn-redo").addEventListener("click", redo);
 
     var clearHold = 0;
-    document.getElementById("btn-clear").addEventListener("click", function () {
+    var confirmAction = null;
+    function askConfirm(msg, yesLabel, fn) {
+      document.getElementById("confirm-msg").textContent = msg;
+      document.getElementById("confirm-yes").textContent = yesLabel || "OK";
+      confirmAction = fn;
       confirmEl.classList.add("show");
-    });
+    }
+    function askClear() {
+      askConfirm("Das Blatt leeren? Der alte Inhalt bleibt " + TRASH_DAYS + " Tage im Papierkorb und lässt sich zurückholen.", "Leeren", safeClear);
+    }
+    document.getElementById("btn-clear").addEventListener("click", askClear);
     document.getElementById("btn-clear").addEventListener("pointerdown", function (e) {
-      clearHold = setTimeout(function () { confirmEl.classList.add("show"); }, 650);
+      clearHold = setTimeout(askClear, 650);
     });
     ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) {
       document.getElementById("btn-clear").addEventListener(n, function () { clearTimeout(clearHold); });
@@ -2993,22 +3332,12 @@
     });
     document.getElementById("confirm-yes").addEventListener("click", function () {
       confirmEl.classList.remove("show");
-      clearSheet();
+      var fn = confirmAction;
+      confirmAction = null;
+      if (fn) fn();
     });
 
-    document.getElementById("btn-export").addEventListener("click", function () {
-      flattenToBlob(function (blob) {
-        if (!blob) return;
-        var a = document.createElement("a");
-        var url = URL.createObjectURL(blob);
-        a.href = url;
-        a.download = "block.png";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-      }, "image/png");
-    });
+    document.getElementById("btn-export").addEventListener("click", function () { exportSheet(); });
 
     document.addEventListener("keydown", function (e) {
       var tag = (e.target && e.target.tagName) || "";
@@ -3016,6 +3345,15 @@
       if (confirmEl.classList.contains("show")) {
         if (e.key === "Escape") confirmEl.classList.remove("show");
         return;
+      }
+      if (e.key === "Escape" && (sheetsEl.classList.contains("open") || deskMenu.classList.contains("open"))) {
+        closeSheets();
+        closeDeskMenu();
+        return;
+      }
+      if (!typing && (e.key === "Delete" || e.key === "Backspace") && state.deskSel) {
+        var dIt = deskById(state.deskSel);
+        if (dIt) { e.preventDefault(); removeDeskItem(dIt); return; }
       }
       if (e.key === "Escape" && devEl.classList.contains("open")) {
         closeDev();
@@ -3051,14 +3389,20 @@
 
     function openDb() {
       return new Promise(function (resolve, reject) {
-        var req = indexedDB.open("block-doodle", 3);
+        var req = indexedDB.open("block-doodle", 4);
         req.onupgradeneeded = function () {
           var db = req.result;
           if (!db.objectStoreNames.contains("sheet")) db.createObjectStore("sheet");
           if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings");
           if (!db.objectStoreNames.contains("overlays")) db.createObjectStore("overlays");
+          if (!db.objectStoreNames.contains("sheets")) db.createObjectStore("sheets", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("desk")) db.createObjectStore("desk", { keyPath: "id" });
         };
-        req.onsuccess = function () { resolve(req.result); };
+        req.onsuccess = function () {
+          var db = req.result;
+          db.onversionchange = function () { try { db.close(); } catch (e) {} };
+          resolve(db);
+        };
         req.onerror = function () { reject(req.error); };
       });
     }
@@ -3108,8 +3452,14 @@
           var q = tx.objectStore("settings").get("params");
           q.onsuccess = function () {
             db.close();
-            if (q.result) applyParams(q.result);
-            resolve(!!q.result);
+            var saved = q.result;
+            if (saved) {
+              var sp = saved.params && typeof saved.params === "object" ? saved.params : saved;
+              // Old default 1.0 kept the desk hidden; let the user zoom out to see the desk.
+              if (sp && Number(sp.zoomMin) >= 0.999 && Number(sp.zoomMin) <= 1.001) sp.zoomMin = CODE_DEFAULTS.zoomMin;
+              applyParams(saved);
+            }
+            resolve(!!saved);
           };
           q.onerror = function () { db.close(); resolve(false); };
         });
@@ -3364,49 +3714,37 @@
 
     function persist() {
       if (state.drawing) return Promise.resolve(0);
-      return new Promise(function (resolve, reject) {
-        flattenToBlob(function (blob) {
-          if (!blob) { reject(new Error("toBlob")); return; }
-          openDb().then(function (db) {
-            var names = ["sheet"];
-            if (db.objectStoreNames.contains("overlays")) names.push("overlays");
-            var tx = db.transaction(names, "readwrite");
-            tx.objectStore("sheet").put(blob, "main");
-            if (db.objectStoreNames.contains("overlays")) {
-              tx.objectStore("overlays").put(overlaysPayload(), "main");
-            }
-            tx.oncomplete = function () { db.close(); resolve(blob.size); };
-            tx.onerror = function () { reject(tx.error); };
-          }).catch(reject);
-        }, "image/png");
-      });
-    }
-
-    function restore() {
-      return openDb().then(function (db) {
-        return new Promise(function (resolve, reject) {
-          var tx = db.transaction("sheet", "readonly");
-          var q = tx.objectStore("sheet").get("main");
-          q.onsuccess = function () {
-            db.close();
-            var blob = q.result;
-            if (!blob) { resolve(false); return; }
-            createImageBitmap(blob).then(function (bmp) {
-              if (state.strokes.length || state.drawing) { resolve(false); return; }
-              paperCtx.setTransform(1, 0, 0, 1, 0, 0);
-              paperCtx.drawImage(bmp, 0, 0, PAPER_W, PAPER_H);
-              if (bmp.close) bmp.close();
-              copyCanvas(paper, baseCtx);
-              saveCommitted();
-              resolve(true);
-            }).catch(reject);
-          };
-          q.onerror = function () { reject(q.error); };
+      if (!state.sheetId) return Promise.resolve(0);
+      var rev = state.rev;
+      var rec = {
+        id: state.sheetId, name: state.sheetName, createdAt: state.sheetCreated,
+        updatedAt: Date.now(), trashedAt: 0, overlays: overlaysPayload()
+      };
+      var thumbP = makeThumb(paper, 360);
+      return flattenPromise().then(function (blob) {
+        if (!blob) throw new Error("toBlob");
+        if (rev === state.rev) state.exportCache = { rev: rev, blob: blob };
+        return thumbP.then(function (thumb) {
+          rec.blob = blob;
+          rec.thumb = thumb || null;
+          return dbPut("sheets", rec);
+        }).then(function () {
+          upsertMeta(rec);
+          return blob.size;
         });
       });
     }
 
+    function restore() {
+      if (!state.sheetId) return loadSheets().then(function () { return true; });
+      return dbGet("sheets", state.sheetId).then(function (rec) {
+        if (!rec) return false;
+        return showSheetRecord(rec).then(function () { return true; });
+      });
+    }
+
     function scheduleSave() {
+      state.rev++;
       if (state.saveTimer) clearTimeout(state.saveTimer);
       state.saveTimer = setTimeout(function () {
         if (state.drawing) { scheduleSave(); return; }
@@ -3418,6 +3756,1033 @@
       if (document.visibilityState === "hidden" && !state.drawing) persist().catch(function () {});
     });
     window.addEventListener("pagehide", function () { if (!state.drawing) persist().catch(function () {}); });
+
+    // ---------- Blätter, Papierkorb, Tisch ----------
+    state.sheetId = null;
+    state.sheetName = "Blatt 1";
+    state.sheetCreated = Date.now();
+    state.sheetMeta = [];
+    state.desk = [];
+    state.deskSel = null;
+    state.deskDrag = null;
+    state.exportCache = null;
+    state.ui = { grid: false };
+    var TRASH_DAYS = 14;
+    var OFFLINE_MSG = "Keine Internetverbindung. Generieren braucht Netz – Zeichnen geht offline weiter.";
+    var sheetsEl = document.getElementById("sheets");
+    var sheetsList = document.getElementById("sheets-list");
+    var deskItemsEl = document.getElementById("desk-items");
+    var deskTools = document.getElementById("desk-tools");
+    var deskMenu = document.getElementById("desk-menu");
+    var undoToast = document.getElementById("undo-toast");
+    var guideEl = document.getElementById("guide");
+    var deskZ = 1;
+    var sheetThumbUrls = Object.create(null);
+    var undoTimer = 0, undoFn = null;
+    var deskRaf = 0;
+
+    function noop() {}
+    function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+    function dbOp(store, mode, fn) {
+      return openDb().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx;
+          try { tx = db.transaction(store, mode); } catch (err) { db.close(); reject(err); return; }
+          var r = fn(tx.objectStore(store));
+          var result;
+          if (r && typeof r === "object" && "onsuccess" in r) r.onsuccess = function () { result = r.result; };
+          tx.oncomplete = function () { db.close(); resolve(result); };
+          tx.onerror = function () { db.close(); reject(tx.error); };
+          tx.onabort = function () { try { db.close(); } catch (e) {} reject(tx.error || new Error("IndexedDB abgebrochen")); };
+        });
+      });
+    }
+    function dbGet(store, key) { return dbOp(store, "readonly", function (s) { return s.get(key); }); }
+    function dbPut(store, val, key) { return dbOp(store, "readwrite", function (s) { return key === undefined ? s.put(val) : s.put(val, key); }); }
+    function dbDel(store, key) { return dbOp(store, "readwrite", function (s) { return s.delete(key); }); }
+    function dbAll(store) { return dbOp(store, "readonly", function (s) { return s.getAll(); }); }
+
+    function makeThumb(srcCanvas, maxW) {
+      var w = maxW || 360, h = Math.round(w * PAPER_H / PAPER_W);
+      var c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      var g = c.getContext("2d");
+      g.fillStyle = PAPER;
+      g.fillRect(0, 0, w, h);
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(srcCanvas, 0, 0, w, h);
+      // thin pencil lines nearly vanish when shrunk; boost their contrast against the paper
+      try {
+        var id = g.getImageData(0, 0, w, h), px = id.data;
+        var pr = 0xf3, pg = 0xef, pb = 0xe4;
+        for (var i = 0; i < px.length; i += 4) {
+          px[i] = clamp(pr - (pr - px[i]) * 3, 0, 255);
+          px[i + 1] = clamp(pg - (pg - px[i + 1]) * 3, 0, 255);
+          px[i + 2] = clamp(pb - (pb - px[i + 2]) * 3, 0, 255);
+        }
+        g.putImageData(id, 0, 0);
+      } catch (err) {}
+      return new Promise(function (resolve) { c.toBlob(function (b) { resolve(b || null); }, "image/jpeg", 0.82); });
+    }
+    function flattenPromise() { return new Promise(function (resolve) { flattenToBlob(function (b) { resolve(b || null); }); }); }
+
+    function metaOf(rec) {
+      return { id: rec.id, name: rec.name, createdAt: rec.createdAt || 0, updatedAt: rec.updatedAt || 0, trashedAt: rec.trashedAt || 0, clearedFrom: rec.clearedFrom || "", thumb: rec.thumb || null };
+    }
+    function metaById(id) {
+      for (var i = 0; i < state.sheetMeta.length; i++) if (state.sheetMeta[i].id === id) return state.sheetMeta[i];
+      return null;
+    }
+    function upsertMeta(rec) {
+      var m = metaById(rec.id), n = metaOf(rec);
+      if (m) {
+        if (m.thumb !== n.thumb && sheetThumbUrls[rec.id]) { URL.revokeObjectURL(sheetThumbUrls[rec.id]); delete sheetThumbUrls[rec.id]; }
+        Object.keys(n).forEach(function (k) { m[k] = n[k]; });
+      } else state.sheetMeta.push(n);
+      renderSheets();
+    }
+    function dropMeta(id) {
+      state.sheetMeta = state.sheetMeta.filter(function (m) { return m.id !== id; });
+      if (sheetThumbUrls[id]) { URL.revokeObjectURL(sheetThumbUrls[id]); delete sheetThumbUrls[id]; }
+      renderSheets();
+    }
+    function liveSheets() {
+      return state.sheetMeta.filter(function (m) { return !m.trashedAt; }).sort(function (a, b) { return a.createdAt - b.createdAt; });
+    }
+    function trashSheets() {
+      return state.sheetMeta.filter(function (m) { return !!m.trashedAt; }).sort(function (a, b) { return b.trashedAt - a.trashedAt; });
+    }
+    function nextSheetName() {
+      var max = 0;
+      state.sheetMeta.forEach(function (m) {
+        var r = /^Blatt (\d+)$/.exec(m.name || "");
+        if (r) max = Math.max(max, parseInt(r[1], 10));
+      });
+      return "Blatt " + (max + 1);
+    }
+
+    function detachOverlays() {
+      state.overlays.forEach(function (o) { o._detached = true; });
+    }
+
+    function applyOverlaysPayload(data) {
+      if (!data || !data.items || !data.items.length) return Promise.resolve(false);
+      var jobs = data.items.map(function (it) {
+        var ov = {
+          id: it.id || ("g" + (genId++)),
+          status: it.status === "preview" && it.image ? "preview" : "waiting",
+          x: it.x, y: it.y, w: it.w, h: it.h,
+          style: it.style || "photo",
+          prompt: it.prompt || "",
+          aspect: it.aspect || "",
+          sketchBlob: it.sketch || null,
+          imageBlob: it.image || null,
+          img: null,
+          source: it.source || "",
+          error: "",
+          busy: false
+        };
+        var p = Promise.resolve();
+        if (ov.imageBlob) {
+          p = blobToImage(ov.imageBlob).then(function (img) { ov.img = img; ov.status = "preview"; }).catch(function () { ov.status = "waiting"; });
+        }
+        return p.then(function () { return ov; });
+      });
+      return Promise.all(jobs).then(function (list) {
+        list.forEach(function (ov) {
+          if (overlayById(ov.id)) ov.id = "g" + (genId++);
+          state.overlays.push(ov);
+        });
+        if (state.overlays.length) state.genSelected = state.overlays[state.overlays.length - 1].id;
+        syncGenUI();
+        return true;
+      });
+    }
+
+    function readLegacy() {
+      var out = { blob: null, overlays: null };
+      return dbGet("sheet", "main").then(function (b) { out.blob = b || null; }).catch(noop).then(function () {
+        return dbGet("overlays", "main").then(function (o) { out.overlays = o || null; }).catch(noop);
+      }).then(function () { return out; });
+    }
+
+    function migrateLegacy() {
+      return readLegacy().then(function (old) {
+        var now = Date.now();
+        var rec = { id: uid("s"), name: "Blatt 1", createdAt: now, updatedAt: now, trashedAt: 0, blob: old.blob, thumb: null, overlays: old.overlays, migrated: !!old.blob };
+        return dbPut("sheets", rec).then(function () { return rec; });
+      });
+    }
+
+    function purgeTrash(all) {
+      var cutoff = Date.now() - TRASH_DAYS * 86400000;
+      var keep = [];
+      all.forEach(function (r) {
+        if (r.trashedAt && r.trashedAt < cutoff) dbDel("sheets", r.id).catch(noop);
+        else keep.push(r);
+      });
+      return keep;
+    }
+
+    // Paint a sheet record into the canvases. keepStrokes keeps strokes drawn before the initial load.
+    function showSheetRecord(rec, keepStrokes) {
+      cancelDrawing();
+      if (!keepStrokes) {
+        state.strokes = [];
+        state.redo = [];
+      }
+      detachOverlays();
+      state.overlays = [];
+      state.genSelected = null;
+      fillPaper(baseCtx);
+      var p = Promise.resolve();
+      if (rec.blob) {
+        p = createImageBitmap(rec.blob).then(function (bmp) {
+          baseCtx.setTransform(1, 0, 0, 1, 0, 0);
+          baseCtx.drawImage(bmp, 0, 0, PAPER_W, PAPER_H);
+          if (bmp.close) bmp.close();
+        }).catch(noop);
+      }
+      return p.then(function () {
+        replayAll();
+        state.sheetId = rec.id;
+        state.sheetName = rec.name || "Blatt";
+        state.sheetCreated = rec.createdAt || Date.now();
+        state.rev++;
+        state.exportCache = null;
+        updateUndoButtons();
+        syncGenUI();
+        return applyOverlaysPayload(rec.overlays);
+      }).then(function () {
+        syncGenUI();
+        dbPut("settings", rec.id, "currentSheet").catch(noop);
+        renderSheets();
+        if (!rec.thumb || (keepStrokes && state.strokes.length)) scheduleSave();
+        return rec;
+      });
+    }
+
+    function loadSheets() {
+      return dbAll("sheets").then(function (all) {
+        all = all || [];
+        if (!all.length) return migrateLegacy().then(function (rec) { return [rec]; });
+        return all;
+      }).then(function (all) {
+        all = purgeTrash(all);
+        state.sheetMeta = all.map(metaOf);
+        return dbGet("settings", "currentSheet").catch(function () { return null; }).then(function (cur) {
+          var live = all.filter(function (r) { return !r.trashedAt; });
+          var pick = null;
+          live.forEach(function (r) { if (r.id === cur) pick = r; });
+          if (!pick && live.length) pick = live.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
+          if (!pick) {
+            var now = Date.now();
+            pick = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null };
+            state.sheetMeta.push(metaOf(pick));
+            return dbPut("sheets", pick).then(function () { return showSheetRecord(pick, true); });
+          }
+          return showSheetRecord(pick, true);
+        });
+      });
+    }
+
+    function flushSave() {
+      if (state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = 0; }
+      return persist().catch(noop);
+    }
+
+    function switchSheet(id) {
+      if (id === state.sheetId) return Promise.resolve();
+      return flushSave().then(function () { return dbGet("sheets", id); }).then(function (rec) {
+        if (!rec) throw new Error("Blatt nicht gefunden");
+        return showSheetRecord(rec).then(function () { resetView(); toast("„" + rec.name + "“"); });
+      }).catch(function (err) { toast((err && err.message) || "Blatt konnte nicht geladen werden"); });
+    }
+
+    function newSheet() {
+      return flushSave().then(function () {
+        var now = Date.now();
+        var rec = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null };
+        return dbPut("sheets", rec).then(function () {
+          upsertMeta(rec);
+          return showSheetRecord(rec);
+        }).then(function () { resetView(); toast("Neues Blatt: " + rec.name); return rec.id; });
+      });
+    }
+
+    function renameSheet(id, name) {
+      name = String(name || "").trim().slice(0, 60);
+      if (!name) return Promise.resolve();
+      if (id === state.sheetId) state.sheetName = name;
+      return dbGet("sheets", id).then(function (rec) {
+        if (!rec) return;
+        rec.name = name;
+        return dbPut("sheets", rec).then(function () { upsertMeta(rec); });
+      }).catch(noop);
+    }
+
+    function trashSheet(id) {
+      var go = id === state.sheetId ? flushSave() : Promise.resolve();
+      return go.then(function () { return dbGet("sheets", id); }).then(function (rec) {
+        if (!rec) return;
+        rec.trashedAt = Date.now();
+        return dbPut("sheets", rec).then(function () {
+          upsertMeta(rec);
+          if (id !== state.sheetId) return;
+          var live = liveSheets();
+          if (live.length) {
+            return dbGet("sheets", live[live.length - 1].id).then(function (r) { return showSheetRecord(r); });
+          }
+          return newSheet();
+        }).then(function () {
+          showUndo("„" + rec.name + "“ im Papierkorb", "Rückgängig", function () { restoreSheet(id); });
+        });
+      });
+    }
+
+    function restoreSheet(id) {
+      return dbGet("sheets", id).then(function (rec) {
+        if (!rec) return;
+        rec.trashedAt = 0;
+        if (rec.clearedFrom) rec.createdAt = Date.now();
+        rec.clearedFrom = "";
+        return dbPut("sheets", rec).then(function () { upsertMeta(rec); return switchSheet(id); });
+      });
+    }
+
+    function purgeSheet(id) {
+      return dbDel("sheets", id).then(function () { dropMeta(id); });
+    }
+
+    function safeClear() {
+      var now = Date.now();
+      var snap = {
+        id: uid("s"), name: state.sheetName + " (geleert)", createdAt: now, updatedAt: now,
+        trashedAt: now, clearedFrom: state.sheetId, overlays: overlaysPayload(), blob: null, thumb: null
+      };
+      var blobP = flattenPromise();
+      var thumbP = makeThumb(paper, 360);
+      clearSheet();
+      var saved = Promise.all([blobP, thumbP]).then(function (r) {
+        snap.blob = r[0];
+        snap.thumb = r[1];
+        return dbPut("sheets", snap);
+      }).then(function () { upsertMeta(snap); return snap; });
+      showUndo("Blatt geleert", "Rückgängig", function () {
+        saved.then(function () { return restoreCleared(snap); }).catch(function () { toast("Wiederherstellen fehlgeschlagen"); });
+      });
+      return saved;
+    }
+
+    function restoreCleared(snap) {
+      if (snap.clearedFrom !== state.sheetId) {
+        return restoreSheet(snap.id);
+      }
+      var p = snap.blob ? createImageBitmap(snap.blob).then(function (bmp) {
+        fillPaper(baseCtx);
+        baseCtx.drawImage(bmp, 0, 0, PAPER_W, PAPER_H);
+        if (bmp.close) bmp.close();
+      }) : Promise.resolve();
+      return p.then(function () {
+        replayAll();
+        return applyOverlaysPayload(snap.overlays);
+      }).then(function () {
+        updateUndoButtons();
+        scheduleSave();
+        toast("Blatt wiederhergestellt");
+        return purgeSheet(snap.id);
+      });
+    }
+
+    function showUndo(msg, label, fn, ms) {
+      if (undoTimer) clearTimeout(undoTimer);
+      undoFn = fn;
+      document.getElementById("undo-msg").textContent = msg;
+      document.getElementById("undo-btn").textContent = label || "Rückgängig";
+      undoToast.classList.add("show");
+      undoTimer = setTimeout(hideUndo, ms || 10000);
+    }
+    function hideUndo() {
+      if (undoTimer) clearTimeout(undoTimer);
+      undoTimer = 0;
+      undoFn = null;
+      undoToast.classList.remove("show");
+    }
+    document.getElementById("undo-btn").addEventListener("click", function () {
+      var fn = undoFn;
+      hideUndo();
+      if (fn) fn();
+    });
+
+    // ----- Sheet list panel -----
+    var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5l5 5L8 21H3v-5L14.5 4.5z"/></svg>';
+    var ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 13h8l1-13"/></svg>';
+    function fmtTime(ts) {
+      if (!ts) return "";
+      var d = new Date(ts), now = new Date();
+      var hm = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+      if (d.toDateString() === now.toDateString()) return "heute " + hm;
+      return d.toLocaleDateString("de-DE", { day: "numeric", month: "short" }) + " " + hm;
+    }
+    function thumbUrl(m) {
+      if (!m.thumb) return "";
+      if (!sheetThumbUrls[m.id]) sheetThumbUrls[m.id] = URL.createObjectURL(m.thumb);
+      return sheetThumbUrls[m.id];
+    }
+    function esc(s) { return String(s || "").replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function renderSheets() {
+      if (!sheetsEl.classList.contains("open")) return;
+      if (sheetsList.querySelector("input")) return; // renaming in progress
+      var html = "";
+      liveSheets().forEach(function (m) {
+        var u = thumbUrl(m);
+        html += '<div class="sheet-row' + (m.id === state.sheetId ? " current" : "") + '" data-id="' + esc(m.id) + '">' +
+          '<button type="button" class="sheet-open" data-act="open">' +
+          (u ? '<img class="thumb" alt="" src="' + u + '">' : '<span class="thumb"></span>') +
+          '<span class="meta"><span class="nm">' + esc(m.name) + '</span><span class="dt">' + (m.id === state.sheetId ? "offen · " : "") + esc(fmtTime(m.updatedAt)) + '</span></span></button>' +
+          '<button type="button" class="act" data-act="rename" title="Umbenennen" aria-label="Umbenennen">' + ICON_EDIT + '</button>' +
+          '<button type="button" class="act" data-act="delete" title="Löschen" aria-label="Löschen">' + ICON_TRASH + '</button></div>';
+      });
+      var tr = trashSheets();
+      if (tr.length) {
+        html += '<div class="group">Papierkorb · ' + TRASH_DAYS + ' Tage</div>';
+        tr.forEach(function (m) {
+          var u = thumbUrl(m);
+          html += '<div class="sheet-row trash" data-id="' + esc(m.id) + '">' +
+            '<span class="sheet-open">' + (u ? '<img class="thumb" alt="" src="' + u + '">' : '<span class="thumb"></span>') +
+            '<span class="meta"><span class="nm">' + esc(m.name) + '</span><span class="dt">' + (m.clearedFrom ? "geleert " : "gelöscht ") + esc(fmtTime(m.trashedAt)) + '</span></span></span>' +
+            '<button type="button" class="act txt" data-act="restore">Zurückholen</button>' +
+            '<button type="button" class="act" data-act="purge" title="Endgültig löschen" aria-label="Endgültig löschen">&times;</button></div>';
+        });
+      }
+      sheetsList.innerHTML = html;
+    }
+    function openSheets() {
+      closeDeskMenu();
+      sheetsEl.classList.add("open");
+      document.getElementById("btn-sheets").setAttribute("aria-expanded", "true");
+      renderSheets();
+    }
+    function closeSheets() {
+      sheetsEl.classList.remove("open");
+      document.getElementById("btn-sheets").setAttribute("aria-expanded", "false");
+    }
+    function startRename(row, id) {
+      var nm = row.querySelector(".nm");
+      var m = metaById(id);
+      if (!nm || !m) return;
+      var input = document.createElement("input");
+      input.type = "text";
+      input.maxLength = 60;
+      input.value = m.name;
+      input.setAttribute("enterkeyhint", "done");
+      nm.replaceWith(input);
+      input.focus();
+      input.select();
+      var done = false;
+      function finish(save) {
+        if (done) return;
+        done = true;
+        var v = input.value;
+        input.remove();
+        if (save && v.trim() && v.trim() !== m.name) renameSheet(id, v).then(function () { renderSheets(); });
+        else renderSheets();
+      }
+      input.addEventListener("keydown", function (e) {
+        e.stopPropagation();
+        if (e.key === "Enter") finish(true);
+        if (e.key === "Escape") finish(false);
+      });
+      input.addEventListener("blur", function () { finish(true); });
+      input.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    }
+    sheetsList.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-act]");
+      var row = e.target.closest(".sheet-row");
+      if (!b || !row) return;
+      var id = row.getAttribute("data-id");
+      var act = b.getAttribute("data-act");
+      var m = metaById(id);
+      if (!m) return;
+      if (act === "open") switchSheet(id);
+      else if (act === "rename") startRename(row, id);
+      else if (act === "delete") askConfirm("„" + m.name + "“ löschen? Es bleibt " + TRASH_DAYS + " Tage im Papierkorb.", "Löschen", function () { trashSheet(id); });
+      else if (act === "restore") restoreSheet(id);
+      else if (act === "purge") askConfirm("„" + m.name + "“ endgültig löschen? Das lässt sich nicht rückgängig machen.", "Endgültig löschen", function () { purgeSheet(id); });
+    });
+    document.getElementById("btn-sheets").addEventListener("click", function () {
+      if (sheetsEl.classList.contains("open")) closeSheets(); else openSheets();
+    });
+    document.getElementById("sheets-close").addEventListener("click", closeSheets);
+    document.getElementById("sheet-new").addEventListener("click", function () { newSheet(); });
+
+    // ----- Desk (Tisch) -----
+    function sheetScreenRect() {
+      var w = view.sheetW * view.scale, h = view.sheetH * view.scale;
+      var l = view.baseLeft + view.panX + (view.sheetW - w) / 2;
+      var t = view.baseTop + view.panY + (view.sheetH - h) / 2;
+      return { left: l, top: t, width: w, height: h, right: l + w, bottom: t + h, k: w / PAPER_W };
+    }
+    function deskById(id) {
+      for (var i = 0; i < state.desk.length; i++) if (state.desk[i].id === id) return state.desk[i];
+      return null;
+    }
+    function serializeDesk(it) {
+      return { id: it.id, kind: it.kind, name: it.name, mime: it.mime, size: it.size, blob: it.blob, thumb: it.thumb || null,
+        x: it.x, y: it.y, w: it.w, h: it.h, z: it.z, aspect: it.aspect || 0, createdAt: it.createdAt, src: it.src || "" };
+    }
+    function saveDeskItem(it) { return dbPut("desk", serializeDesk(it)).catch(function () { toast("Tisch konnte nicht gespeichert werden"); }); }
+    function attachUrl(it) {
+      if (it.url) { try { URL.revokeObjectURL(it.url); } catch (e) {} }
+      var b = it.kind === "image" ? (it.thumb || it.blob) : it.thumb;
+      it.url = b ? URL.createObjectURL(b) : null;
+    }
+    function isImageBlob(b) { return /^image\//.test(b.type || "") || /\.(png|jpe?g|gif|webp|heic|heif|avif|bmp)$/i.test(b.name || ""); }
+    function isPdfBlob(b) { return b.type === "application/pdf" || /\.pdf$/i.test(b.name || ""); }
+    function withTimeout(p, ms) {
+      return Promise.race([p, new Promise(function (res, rej) { setTimeout(function () { rej(new Error("timeout")); }, ms); })]);
+    }
+    function thumbFromImage(img, max, mime, opaque) {
+      var nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+      if (!nw || !nh) return Promise.resolve(null);
+      var s = Math.min(1, max / Math.max(nw, nh));
+      if (s >= 1 && !opaque) return Promise.resolve(null);
+      var c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(nw * s));
+      c.height = Math.max(1, Math.round(nh * s));
+      var g = c.getContext("2d");
+      if (opaque) { g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); }
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(img, 0, 0, c.width, c.height);
+      var type = (/png|gif|webp/.test(mime || "") && !opaque) ? "image/png" : "image/jpeg";
+      return new Promise(function (resolve) { c.toBlob(function (b) { resolve(b || null); }, type, 0.86); });
+    }
+    function revokeImg(img) {
+      if (img && img.src && String(img.src).indexOf("blob:") === 0) { try { URL.revokeObjectURL(img.src); } catch (e) {} }
+    }
+    function fileExt(name) {
+      var m = /\.([a-z0-9]{1,6})$/i.exec(name || "");
+      return m ? m[1].toUpperCase() : "DATEI";
+    }
+
+    function viewportFree() {
+      var barR = bar.getBoundingClientRect();
+      return { left: 8, top: 8, right: window.innerWidth - 8, bottom: Math.min(window.innerHeight - 8, (barR.top || window.innerHeight) - 8) };
+    }
+    function rectsOverlap(a, b, pad) {
+      return a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+    }
+    // Find a free place on the desk (paper units relative to the sheet). Prefers visible spots.
+    function findDeskSpot(w, h) {
+      var R = sheetScreenRect(), k = R.k, V = viewportFree();
+      var gap = 50;
+      function free(c) {
+        if (rectsOverlap(c, { x: 0, y: 0, w: PAPER_W, h: PAPER_H }, gap * 0.6)) return false;
+        for (var i = 0; i < state.desk.length; i++) if (rectsOverlap(c, state.desk[i], gap * 0.4)) return false;
+        return true;
+      }
+      function visible(c) {
+        var l = R.left + c.x * k, t = R.top + c.y * k;
+        return l >= V.left && t >= V.top && l + c.w * k <= V.right && t + c.h * k <= V.bottom;
+      }
+      var sizes = [1, 0.75, 0.55];
+      var firstFree = null;
+      for (var si = 0; si < sizes.length; si++) {
+        var cw = w * sizes[si], ch = h * sizes[si];
+        var cands = [];
+        for (var ring = 0; ring < 4; ring++) {
+          var off = gap + ring * (Math.max(w, h) + gap);
+          var stepY = Math.max(40, ch / 2), stepX = Math.max(40, cw / 2);
+          for (var y = -off; y <= PAPER_H + off - ch; y += stepY) {
+            cands.push({ x: PAPER_W + off, y: y, w: cw, h: ch });
+            cands.push({ x: -off - cw, y: y, w: cw, h: ch });
+          }
+          for (var x = -off; x <= PAPER_W + off - cw; x += stepX) {
+            cands.push({ x: x, y: -off - ch, w: cw, h: ch });
+            cands.push({ x: x, y: PAPER_H + off, w: cw, h: ch });
+          }
+        }
+        for (var i = 0; i < cands.length; i++) {
+          if (!free(cands[i])) continue;
+          if (!firstFree && si === 0) firstFree = cands[i];
+          if (visible(cands[i])) return { rect: cands[i], visible: true };
+        }
+      }
+      return { rect: firstFree || { x: PAPER_W + gap, y: 0, w: w, h: h }, visible: false };
+    }
+
+    function addDeskBlob(blob, opts) {
+      opts = opts || {};
+      if (!blob) return Promise.reject(new Error("Keine Datei"));
+      var name = opts.name || blob.name || (isImageBlob(blob) ? "Bild" : "Datei");
+      var mime = blob.type || "";
+      var data = blob;
+      try { data = new Blob([blob], { type: mime }); } catch (e) {}
+      var it = { id: uid("d"), kind: "file", name: name, mime: mime, size: blob.size || 0, blob: data, thumb: null,
+        x: 0, y: 0, w: 0, h: 0, z: ++deskZ, aspect: 0, createdAt: Date.now(), src: opts.src || "import", url: null };
+      var p;
+      if (isImageBlob(blob)) {
+        p = blobToImage(data).then(function (img) {
+          it.kind = "image";
+          it.aspect = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+          return thumbFromImage(img, 900, mime, false).then(function (t) { it.thumb = t; revokeImg(img); });
+        }).catch(function () { it.kind = "file"; });
+      } else if (isPdfBlob(blob)) {
+        // Safari renders the first PDF page in <img>; other browsers fall back to a card.
+        p = withTimeout(blobToImage(data), 4000).then(function (img) {
+          if (!img.naturalWidth) throw new Error("no pdf preview");
+          it.aspect = img.naturalWidth / img.naturalHeight;
+          return thumbFromImage(img, 900, "image/jpeg", true).then(function (t) { it.thumb = t; revokeImg(img); });
+        }).catch(function () { it.thumb = null; });
+      } else {
+        p = Promise.resolve();
+      }
+      return p.then(function () {
+        var R = sheetScreenRect(), k = R.k || 0.3;
+        var longPaper = PAPER_W * 0.2;
+        var w, h;
+        if (it.aspect) {
+          if (it.aspect >= 1) { w = longPaper; h = longPaper / it.aspect; }
+          else { h = longPaper; w = longPaper * it.aspect; }
+        } else { w = longPaper * 0.72; h = w * 0.78; }
+        var vis = true;
+        if (opts.rect) {
+          var f = Math.min(1, longPaper * 1.6 / Math.max(opts.rect.w, opts.rect.h));
+          w = opts.rect.w * f; h = opts.rect.h * f;
+        }
+        if (opts.at) {
+          var px = (opts.at.x - R.left) / k, py = (opts.at.y - R.top) / k;
+          it.x = px - w / 2; it.y = py - h / 2; it.w = w; it.h = h;
+        } else {
+          var spot = findDeskSpot(w, h);
+          it.x = spot.rect.x; it.y = spot.rect.y; it.w = spot.rect.w; it.h = spot.rect.h;
+          vis = spot.visible;
+        }
+        attachUrl(it);
+        state.desk.push(it);
+        state.deskSel = it.id;
+        renderDesk();
+        if (!vis && !opts.noFit) fitDesk();
+        return saveDeskItem(it).then(function () { return it; });
+      });
+    }
+
+    function addDeskFiles(files, at) {
+      var list = Array.prototype.slice.call(files || []);
+      if (!list.length) return Promise.resolve([]);
+      var out = [];
+      var chain = Promise.resolve();
+      list.forEach(function (f, i) {
+        chain = chain.then(function () {
+          var a = at ? { x: at.x + i * 24, y: at.y + i * 24 } : null;
+          return addDeskBlob(f, { at: a, src: "import" }).then(function (it) { out.push(it); }).catch(function () { toast("Datei unlesbar: " + (f.name || "")); });
+        });
+      });
+      return chain.then(function () {
+        if (out.length) toast(out.length === 1 ? "Auf den Tisch gelegt" : out.length + " Dinge auf den Tisch gelegt");
+        return out;
+      });
+    }
+
+    function removeDeskItem(it, silent) {
+      state.desk = state.desk.filter(function (d) { return d !== it; });
+      if (state.deskSel === it.id) state.deskSel = null;
+      var el = document.getElementById("desk-" + it.id);
+      if (el) el.remove();
+      if (it.url) { try { URL.revokeObjectURL(it.url); } catch (e) {} it.url = null; }
+      renderDesk();
+      return dbDel("desk", it.id).catch(noop).then(function () {
+        if (silent) return;
+        showUndo("Vom Tisch entfernt", "Rückgängig", function () {
+          attachUrl(it);
+          state.desk.push(it);
+          renderDesk();
+          saveDeskItem(it);
+        });
+      });
+    }
+
+    function deskImageBlob(it) {
+      if (it.kind === "image") return it.blob;
+      return it.thumb || null;
+    }
+
+    function placeDeskOnSheet(it, rect) {
+      var b = deskImageBlob(it);
+      if (!b) { toast("Nur Bilder lassen sich aufs Blatt legen"); return Promise.resolve(null); }
+      return blobToImage(b).then(function (img) {
+        var r = rect || { x: it.x, y: it.y, w: it.w, h: it.h };
+        var w = r.w, h = r.h;
+        var f = Math.min(1, (PAPER_W * 0.92) / w, (PAPER_H * 0.92) / h);
+        w *= f; h *= f;
+        if (w < MIN_GEN || h < MIN_GEN) { var g = Math.max(MIN_GEN / w, MIN_GEN / h); w *= g; h *= g; }
+        var cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+        var x = clamp(cx - w / 2, 0, PAPER_W - w), y = clamp(cy - h / 2, 0, PAPER_H - h);
+        var ov = newOverlay({ x: x, y: y, w: w, h: h });
+        ov.status = "preview";
+        ov.imageBlob = b;
+        ov.img = img;
+        ov.source = "desk";
+        ov.style = "";
+        syncGenUI();
+        scheduleSave();
+        toast("Aufs Blatt gelegt – verschieben, dann „Übernehmen“");
+        return ov;
+      }).catch(function () { toast("Bild unlesbar"); return null; });
+    }
+
+    function openDeskItem(it) {
+      var url = URL.createObjectURL(it.blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      if (!(isPdfBlob(it) || it.kind === "image")) a.download = it.name || "datei";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    }
+
+    var ICON_FILE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
+    function scheduleRenderDesk() {
+      if (deskRaf) return;
+      deskRaf = requestAnimationFrame(function () { deskRaf = 0; renderDesk(); });
+    }
+    function renderDesk() {
+      if (!deskItemsEl) return;
+      var R = sheetScreenRect(), k = R.k;
+      var used = Object.create(null);
+      state.desk.forEach(function (it) {
+        var id = "desk-" + it.id;
+        var el = document.getElementById(id);
+        if (!el) {
+          el = document.createElement("div");
+          el.id = id;
+          el.className = "desk-item";
+          el.setAttribute("data-id", it.id);
+          if (it.url) {
+            var img = document.createElement("img");
+            img.alt = it.name || "";
+            img.draggable = false;
+            img.src = it.url;
+            el.appendChild(img);
+            if (it.kind !== "image") {
+              var badge = document.createElement("span");
+              badge.className = "desk-badge";
+              badge.textContent = fileExt(it.name);
+              el.appendChild(badge);
+            }
+          } else {
+            el.classList.add("file");
+            el.innerHTML = '<div class="desk-card">' + ICON_FILE + '<span class="nm">' + esc(it.name) + '</span><span class="ext">' + esc(fileExt(it.name)) + '</span></div>';
+          }
+          var rz = document.createElement("span");
+          rz.className = "desk-resize";
+          rz.setAttribute("data-resize", "1");
+          el.appendChild(rz);
+          el.title = it.name || "";
+          deskItemsEl.appendChild(el);
+        }
+        used[id] = true;
+        el.style.left = (R.left + it.x * k) + "px";
+        el.style.top = (R.top + it.y * k) + "px";
+        el.style.width = Math.max(8, it.w * k) + "px";
+        el.style.height = Math.max(8, it.h * k) + "px";
+        el.style.zIndex = String(it.z || 1);
+        el.classList.toggle("selected", state.deskSel === it.id);
+        el.classList.toggle("lifted", !!(state.deskDrag && state.deskDrag.id === it.id && state.deskDrag.moved));
+      });
+      Array.prototype.slice.call(deskItemsEl.children).forEach(function (el) { if (!used[el.id]) el.remove(); });
+      positionDeskTools();
+    }
+    function positionDeskTools() {
+      var it = state.deskSel ? deskById(state.deskSel) : null;
+      if (!it || (state.deskDrag && state.deskDrag.moved)) { deskTools.classList.remove("open"); return; }
+      document.getElementById("desk-place").hidden = !deskImageBlob(it);
+      document.getElementById("desk-open").hidden = it.kind === "image";
+      deskTools.classList.add("open");
+      var R = sheetScreenRect(), k = R.k;
+      var l = R.left + it.x * k, t = R.top + it.y * k, w = it.w * k, h = it.h * k;
+      var tw = deskTools.offsetWidth || 220, th = deskTools.offsetHeight || 44;
+      var V = viewportFree();
+      var x = clamp(l + w / 2 - tw / 2, 8, window.innerWidth - tw - 8);
+      var y = t - th - 12;
+      if (y < V.top) y = t + h + 18;
+      if (y + th > V.bottom) y = clamp(t + 8, V.top, V.bottom - th);
+      deskTools.style.left = x + "px";
+      deskTools.style.top = y + "px";
+    }
+    function bringToFront(it) {
+      var max = 0;
+      state.desk.forEach(function (d) { max = Math.max(max, d.z || 0); });
+      if ((it.z || 0) < max || max === 0) { it.z = max + 1; deskZ = Math.max(deskZ, it.z); return true; }
+      return false;
+    }
+    function overSheet(x, y) {
+      var R = sheetScreenRect();
+      return x >= R.left && x <= R.right && y >= R.top && y <= R.bottom;
+    }
+
+    function onDeskDown(e) {
+      var el = e.target.closest && e.target.closest(".desk-item");
+      if (!el) return;
+      if (e.pointerType === "touch" && (state.drawing || performance.now() - state.lastPenAt < 350)) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.stopPropagation();
+      e.preventDefault();
+      if (state.deskDrag) { cancelDeskDrag(); return; }
+      var it = deskById(el.getAttribute("data-id"));
+      if (!it) return;
+      var front = bringToFront(it);
+      var R = sheetScreenRect();
+      state.deskDrag = {
+        id: it.id, pointerId: e.pointerId, type: e.pointerType,
+        mode: e.target.closest("[data-resize]") ? "resize" : "move",
+        sx: e.clientX, sy: e.clientY, k: R.k,
+        orig: { x: it.x, y: it.y, w: it.w, h: it.h }, moved: false, front: front
+      };
+      state.deskSel = it.id;
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      renderDesk();
+    }
+    function onDeskMove(e) {
+      var d = state.deskDrag;
+      if (!d || d.pointerId !== e.pointerId) return;
+      e.preventDefault();
+      var it = deskById(d.id);
+      if (!it) { state.deskDrag = null; return; }
+      var dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+      if (!d.moved && Math.hypot(dx, dy) < 5) return;
+      if (!d.moved) { d.moved = true; deskItemsEl.classList.add("dragging"); }
+      var k = d.k || sheetScreenRect().k;
+      if (d.mode === "move") {
+        it.x = d.orig.x + dx / k;
+        it.y = d.orig.y + dy / k;
+        sheet.classList.toggle("drop-target", overSheet(e.clientX, e.clientY) && !!deskImageBlob(it));
+      } else {
+        var ws = d.orig.w * k, hs = d.orig.h * k;
+        var f = Math.max((ws + dx) / ws, (hs + dy) / hs);
+        var minF = Math.max(40 / ws, 40 / hs);
+        f = Math.max(f, minF);
+        it.w = d.orig.w * f;
+        it.h = d.orig.h * f;
+      }
+      scheduleRenderDesk();
+    }
+    function finishDeskDrag(e, cancelled) {
+      var d = state.deskDrag;
+      if (!d) return;
+      state.deskDrag = null;
+      deskItemsEl.classList.remove("dragging");
+      sheet.classList.remove("drop-target");
+      var it = deskById(d.id);
+      if (!it) { renderDesk(); return; }
+      if (cancelled) {
+        it.x = d.orig.x; it.y = d.orig.y; it.w = d.orig.w; it.h = d.orig.h;
+        renderDesk();
+        return;
+      }
+      if (d.moved && d.mode === "move" && e && overSheet(e.clientX, e.clientY)) {
+        var dropRect = { x: it.x, y: it.y, w: it.w, h: it.h };
+        it.x = d.orig.x; it.y = d.orig.y;
+        if (deskImageBlob(it)) {
+          state.deskSel = null;
+          placeDeskOnSheet(it, dropRect);
+        } else {
+          toast("Nur Bilder lassen sich aufs Blatt legen");
+        }
+        renderDesk();
+        if (d.front) saveDeskItem(it);
+        return;
+      }
+      renderDesk();
+      if (d.moved || d.front) saveDeskItem(it);
+    }
+    function cancelDeskDrag() { finishDeskDrag(null, true); }
+    deskItemsEl.addEventListener("pointerdown", onDeskDown, { passive: false });
+    window.addEventListener("pointermove", onDeskMove, { passive: false });
+    window.addEventListener("pointerup", function (e) {
+      if (state.deskDrag && state.deskDrag.pointerId === e.pointerId) finishDeskDrag(e, false);
+    }, { passive: false });
+    window.addEventListener("pointercancel", function (e) {
+      if (state.deskDrag && state.deskDrag.pointerId === e.pointerId) cancelDeskDrag();
+    }, { passive: false });
+
+    document.getElementById("desk-place").addEventListener("click", function () {
+      var it = deskById(state.deskSel);
+      if (!it) return;
+      // Put a copy in the middle of the visible part of the sheet.
+      var vr = visiblePaperRect();
+      var w = it.w, h = it.h;
+      var f = Math.min(1, (vr.w * 0.6) / w, (vr.h * 0.6) / h);
+      w *= f; h *= f;
+      state.deskSel = null;
+      renderDesk();
+      placeDeskOnSheet(it, { x: vr.x + vr.w / 2 - w / 2, y: vr.y + vr.h / 2 - h / 2, w: w, h: h });
+    });
+    document.getElementById("desk-open").addEventListener("click", function () {
+      var it = deskById(state.deskSel);
+      if (it) openDeskItem(it);
+    });
+    document.getElementById("desk-remove").addEventListener("click", function () {
+      var it = deskById(state.deskSel);
+      if (it) removeDeskItem(it);
+    });
+
+    function fitDesk() {
+      var minX = 0, minY = 0, maxX = PAPER_W, maxY = PAPER_H;
+      state.desk.forEach(function (it) {
+        minX = Math.min(minX, it.x); minY = Math.min(minY, it.y);
+        maxX = Math.max(maxX, it.x + it.w); maxY = Math.max(maxY, it.y + it.h);
+      });
+      var pad = 90;
+      minX -= pad; minY -= pad; maxX += pad; maxY += pad;
+      var V = viewportFree();
+      var availW = V.right - V.left, availH = V.bottom - V.top;
+      var k1 = view.sheetW / PAPER_W;
+      var s = Math.min(availW / ((maxX - minX) * k1), availH / ((maxY - minY) * k1));
+      s = clamp(s, zoomMin(), Math.max(1, zoomMin()));
+      view.scale = s;
+      var k = k1 * s;
+      var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+      var tx = V.left + availW / 2, ty = V.top + availH / 2;
+      view.panX = tx - cx * k - view.baseLeft - view.sheetW * (1 - s) / 2;
+      view.panY = ty - cy * k - view.baseTop - view.sheetH * (1 - s) / 2;
+      applyView();
+    }
+
+    function openDeskMenu() {
+      closeSheets();
+      deskMenu.classList.add("open");
+      document.getElementById("btn-desk").setAttribute("aria-expanded", "true");
+      document.getElementById("desk-grid").textContent = "Hilfslinien: " + (state.ui.grid ? "an" : "aus");
+      var b = document.getElementById("btn-desk").getBoundingClientRect();
+      var mw = deskMenu.offsetWidth || 220, mh = deskMenu.offsetHeight || 240;
+      deskMenu.style.left = clamp(b.left + b.width / 2 - mw / 2, 8, window.innerWidth - mw - 8) + "px";
+      deskMenu.style.top = Math.max(8, b.top - mh - 12) + "px";
+    }
+    function closeDeskMenu() {
+      deskMenu.classList.remove("open");
+      document.getElementById("btn-desk").setAttribute("aria-expanded", "false");
+    }
+    document.getElementById("btn-desk").addEventListener("click", function () {
+      if (deskMenu.classList.contains("open")) closeDeskMenu(); else openDeskMenu();
+    });
+    document.getElementById("desk-add-photo").addEventListener("click", function () { closeDeskMenu(); document.getElementById("desk-photo").click(); });
+    document.getElementById("desk-add-file").addEventListener("click", function () { closeDeskMenu(); document.getElementById("desk-anyfile").click(); });
+    ["desk-photo", "desk-anyfile"].forEach(function (id) {
+      document.getElementById(id).addEventListener("change", function () {
+        var files = Array.prototype.slice.call(this.files || []);
+        this.value = "";
+        addDeskFiles(files, null);
+      });
+    });
+    document.getElementById("desk-paste").addEventListener("click", function () {
+      closeDeskMenu();
+      if (!navigator.clipboard || !navigator.clipboard.read) { toast("Einfügen mit ⌘V oder lange tippen → Einfügen"); return; }
+      navigator.clipboard.read().then(function (items) {
+        var jobs = [];
+        items.forEach(function (ci) {
+          var t = (ci.types || []).filter(function (x) { return x.indexOf("image/") === 0; })[0];
+          if (t) jobs.push(ci.getType(t).then(function (b) { return addDeskBlob(b, { name: "Eingefügt", src: "paste" }); }));
+        });
+        if (!jobs.length) { toast("Kein Bild in der Zwischenablage"); return; }
+        return Promise.all(jobs).then(function () { toast("Auf den Tisch gelegt"); });
+      }).catch(function () { toast("Zwischenablage nicht lesbar"); });
+    });
+    document.getElementById("desk-fit").addEventListener("click", function () { closeDeskMenu(); fitDesk(); });
+    function setGrid(on) {
+      state.ui.grid = !!on;
+      guideEl.classList.toggle("show", state.ui.grid);
+      document.getElementById("desk-grid").textContent = "Hilfslinien: " + (state.ui.grid ? "an" : "aus");
+      dbPut("settings", { grid: state.ui.grid }, "ui").catch(noop);
+    }
+    document.getElementById("desk-grid").addEventListener("click", function () { setGrid(!state.ui.grid); });
+    function loadUi() {
+      return dbGet("settings", "ui").then(function (v) {
+        if (v && typeof v === "object") state.ui.grid = !!v.grid;
+        guideEl.classList.toggle("show", state.ui.grid);
+      }).catch(noop);
+    }
+    function loadDesk() {
+      return dbAll("desk").then(function (all) {
+        (all || []).sort(function (a, b) { return (a.z || 0) - (b.z || 0); }).forEach(function (r) {
+          r.url = null;
+          deskZ = Math.max(deskZ, r.z || 0);
+          attachUrl(r);
+          state.desk.push(r);
+        });
+        renderDesk();
+      }).catch(noop);
+    }
+
+    document.addEventListener("pointerdown", function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (deskMenu.classList.contains("open") && !t.closest("#desk-menu, #btn-desk")) closeDeskMenu();
+      if (sheetsEl.classList.contains("open") && !t.closest("#sheets, #btn-sheets, #confirm, #undo-toast")) closeSheets();
+      if (state.deskSel && !t.closest(".desk-item, #desk-tools, #undo-toast")) { state.deskSel = null; renderDesk(); }
+    }, true);
+
+    // ----- Export / teilen -----
+    function exportFileName() {
+      var n = String(state.sheetName || "block").replace(/[\\\/:*?"<>|]+/g, "").trim().replace(/\s+/g, "-");
+      return (n || "block") + ".png";
+    }
+    function shareOrDownload(blob, name, late) {
+      var file = null;
+      try { file = new File([blob], name, { type: "image/png" }); } catch (e) { file = null; }
+      var data = file ? { files: [file], title: state.sheetName || "Block" } : null;
+      if (file && navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+        return navigator.share(data).then(function () { return "share"; }).catch(function (err) {
+          if (err && err.name === "AbortError") return "cancel";
+          if (err && err.name === "NotAllowedError" && late) { toast("Bereit – zum Teilen nochmal tippen"); return "retry"; }
+          downloadBlob(blob, name);
+          toast("Als PNG gesichert");
+          return "download";
+        });
+      }
+      downloadBlob(blob, name);
+      toast("Als PNG gesichert");
+      return Promise.resolve("download");
+    }
+    function exportSheet() {
+      var name = exportFileName();
+      var c = state.exportCache;
+      if (c && c.rev === state.rev && c.blob) return shareOrDownload(c.blob, name, false);
+      var rev = state.rev;
+      return flattenPromise().then(function (blob) {
+        if (!blob) return "none";
+        state.exportCache = { rev: rev, blob: blob };
+        return shareOrDownload(blob, name, true);
+      });
+    }
+
+    // Generated result → desk
+    function addGeneratedToDesk(blob, rect) {
+      return addDeskBlob(blob, { name: "Generiert " + new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }), src: "gen", rect: rect }).then(function (it) {
+        toast("Generiertes Bild liegt auf dem Tisch");
+        return it;
+      });
+    }
+    document.getElementById("gen-to-desk").addEventListener("click", function () {
+      var ov = selectedOverlay();
+      if (!ov || !ov.imageBlob) return;
+      var blob = ov.imageBlob, rect = { x: ov.x, y: ov.y, w: ov.w, h: ov.h };
+      removeOverlay(ov);
+      scheduleSave();
+      addGeneratedToDesk(blob, rect);
+    });
+
+    window.addEventListener("offline", function () {
+      toast("Offline – Zeichnen geht weiter, Generieren braucht Netz");
+      syncGenUI();
+    });
+    window.addEventListener("online", function () { syncGenUI(); });
 
     fillPaper(paperCtx);
     fillPaper(committedCtx);
@@ -3432,7 +4797,7 @@
       wantDev = q === "1" || q === "true" || q === "yes";
     } catch (err) {}
 
-    Promise.all([restore(), loadParams(), loadGenerator(), loadOverlays()]).then(function () {
+    Promise.all([loadSheets().catch(function () { if (!state.sheetId) state.sheetId = uid("s"); }), loadParams(), loadGenerator(), loadDesk(), loadUi()]).then(function () {
       state.ready = true;
       if (wantDev) openDev();
       syncGenUI();
@@ -3493,7 +4858,28 @@
       acceptOverlay: function () { acceptOverlay(selectedOverlay()); },
       discardOverlay: function () { var o = selectedOverlay(); if (o) removeOverlay(o); },
       cropSketch: function () { var o = selectedOverlay(); return o ? cropSketch(o).then(function (r) { return r.blob; }) : Promise.reject(new Error("no selection")); },
-      get generator() { return { endpoint: (state.generator && state.generator.endpoint) || "", hasKey: !!(state.generator && state.generator.apiKey) }; }
+      get generator() { return { endpoint: (state.generator && state.generator.endpoint) || "", hasKey: !!(state.generator && state.generator.apiKey) }; },
+      get sheetId() { return state.sheetId; },
+      get sheetName() { return state.sheetName; },
+      sheets: function () { return state.sheetMeta.map(function (m) { return { id: m.id, name: m.name, trashedAt: m.trashedAt, clearedFrom: m.clearedFrom, hasThumb: !!m.thumb }; }); },
+      newSheet: newSheet,
+      switchSheet: switchSheet,
+      renameSheet: renameSheet,
+      trashSheet: trashSheet,
+      restoreSheet: restoreSheet,
+      purgeSheet: purgeSheet,
+      safeClear: safeClear,
+      flushSave: flushSave,
+      get desk() { return state.desk.map(function (d) { return { id: d.id, kind: d.kind, name: d.name, x: d.x, y: d.y, w: d.w, h: d.h, z: d.z, hasThumb: !!d.thumb }; }); },
+      addDeskBlob: function (blob, opts) { return addDeskBlob(blob, opts).then(function (it) { return it.id; }); },
+      placeDeskOnSheet: function (id) { var it = deskById(id); return it ? placeDeskOnSheet(it).then(function (ov) { return ov ? ov.id : null; }) : Promise.resolve(null); },
+      removeDeskItem: function (id) { var it = deskById(id); return it ? removeDeskItem(it, true) : Promise.resolve(); },
+      fitDesk: fitDesk,
+      setGrid: setGrid,
+      get grid() { return !!state.ui.grid; },
+      exportBlob: function () { return flattenPromise(); },
+      exportSheet: exportSheet,
+      sheetScreenRect: sheetScreenRect
     };
   })();
   </script>
