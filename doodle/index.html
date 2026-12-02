@@ -11,8 +11,8 @@
   <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
-  <!-- Build 2026.12.02-t86 -->
-  <meta name="block-build" content="2026.12.02-t86">
+  <!-- Build 2026.12.02-t87 -->
+  <meta name="block-build" content="2026.12.02-t87">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20fill%3D%22%231c1c1e%22%20width%3D%2264%22%20height%3D%2264%22%2F%3E%3Cg%20transform%3D%22translate%2832%2C32%29%20rotate%28-2%29%22%3E%3Crect%20x%3D%22-20.94%22%20y%3D%22-14.81%22%20width%3D%2241.88%22%20height%3D%2229.62%22%20rx%3D%221%22%20fill%3D%22%23f3efe4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22.5%2035C25.63%2031.56%2031.25%2030.94%2035%2034.06C38.13%2036.56%2042.5%2033.13%2044.5%2031.25%22%20fill%3D%22none%22%20stroke%3D%22%232a2622%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
@@ -1239,7 +1239,7 @@
       border-radius: 2px;
     }
     #sheet.hires { will-change: auto; }
-    #sheet.hires #paper { visibility: hidden; }
+    #sheet.hires #paper { visibility: hidden; opacity: 0; }
     #sheet.hires #paper-hires { display: block; }
     #paper-live, #paper-pred { z-index: 3; }
     #paper-pred { z-index: 4; }
@@ -1797,7 +1797,7 @@
     var desk = document.getElementById("desk");
     var sheet = document.getElementById("sheet");
     var paper = document.getElementById("paper");
-    var paperCtx = get2d(paper, { alpha: true, desynchronized: true });
+    var paperCtx = get2d(paper, { alpha: true, desynchronized: false });
     var paperHires = document.getElementById("paper-hires");
     var paperHiresCtx = get2d(paperHires, { alpha: true, desynchronized: true });
     var paperLive = document.getElementById("paper-live");
@@ -1862,6 +1862,18 @@
     pencilLayer.width = PAPER_W;
     pencilLayer.height = PAPER_H;
     var pencilLayerCtx = pencilLayer.getContext("2d", { alpha: true });
+    var LIVE_MASK_MIN_W = 1024, LIVE_MASK_MIN_H = 512;
+    var liveMask = document.createElement("canvas");
+    liveMask.width = LIVE_MASK_MIN_W;
+    liveMask.height = LIVE_MASK_MIN_H;
+    var liveMaskCtx = liveMask.getContext("2d", { alpha: true, willReadFrequently: true });
+    var liveMaskBox = null;
+    var maskDestCtx = pencilMaskCtx;
+    var maskDestOx = 0, maskDestOy = 0;
+    var pencilScratch = document.createElement("canvas");
+    pencilScratch.width = 256;
+    pencilScratch.height = 256;
+    var pencilScratchCtx = pencilScratch.getContext("2d", { alpha: true, willReadFrequently: true });
 
     var state = {
       tool: "pencil",
@@ -1911,7 +1923,7 @@
     }
     installManifest();
 
-    var BUILD = "2026.12.02-t86";
+    var BUILD = "2026.12.02-t87";
     function installServiceWorker() {
       var buildEl = document.getElementById("app-build");
       if (buildEl) buildEl.textContent = "Build " + BUILD;
@@ -2307,10 +2319,9 @@
       if (typeof syncGenUI === "function") syncGenUI();
       if (state.desk && typeof renderDesk === "function") renderDesk();
       if (typeof scheduleHires === "function") scheduleHires();
-      if (state.drawing && typeof syncLiveOverlay === "function") {
+      if (state.drawing && state.drawing.stroke && state.drawing.stroke.tool === "marker" && typeof syncLiveOverlay === "function") {
         syncLiveOverlay(true);
-        if (state.drawing.stroke && state.drawing.stroke.tool === "pencil") flushLivePencil(null, false);
-        else if (state.drawing.stroke && state.drawing.stroke.tool === "marker") flushLiveMarker();
+        flushLiveMarker();
       }
     }
 
@@ -2683,12 +2694,82 @@
     }
 
     function beginMaskPass() {
-      var g = pencilMaskCtx;
-      g.setTransform(1, 0, 0, 1, 0, 0);
+      var g = maskDestCtx || pencilMaskCtx;
+      g.setTransform(1, 0, 0, 1, -maskDestOx, -maskDestOy);
       g.save();
       g.globalCompositeOperation = "lighten";
       g.globalAlpha = 1;
       return g;
+    }
+    function useDocumentMask() {
+      maskDestCtx = pencilMaskCtx;
+      maskDestOx = 0;
+      maskDestOy = 0;
+    }
+    function useLiveMask() {
+      maskDestCtx = liveMaskCtx;
+      maskDestOx = liveMaskBox ? liveMaskBox.x : 0;
+      maskDestOy = liveMaskBox ? liveMaskBox.y : 0;
+    }
+    function resetLiveMask(seed) {
+      var r = clipRectToPaper(inflateRect(seed || { x: 0, y: 0, w: 8, h: 8 }, 48));
+      if (!r) r = { x: 0, y: 0, w: 128, h: 128 };
+      var needW = Math.max(LIVE_MASK_MIN_W, r.w | 0);
+      var needH = Math.max(LIVE_MASK_MIN_H, r.h | 0);
+      if (liveMask.width < needW || liveMask.height < needH) {
+        liveMask.width = needW;
+        liveMask.height = needH;
+        liveMaskCtx = liveMask.getContext("2d", { alpha: true, willReadFrequently: true });
+      } else {
+        liveMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+        liveMaskCtx.clearRect(0, 0, liveMask.width, liveMask.height);
+      }
+      liveMaskBox = { x: r.x | 0, y: r.y | 0, w: liveMask.width, h: liveMask.height };
+    }
+    function ensureLiveMask(rect) {
+      if (!rect) return;
+      var need = clipRectToPaper(inflateRect(rect, 24));
+      if (!need) return;
+      if (!liveMaskBox) { resetLiveMask(need); return; }
+      var b = liveMaskBox;
+      if (need.x >= b.x && need.y >= b.y && need.x + need.w <= b.x + b.w && need.y + need.h <= b.y + b.h) return;
+      var union = clipRectToPaper(inflateRect(rectUnion(b, need), 48));
+      if (!union) { resetLiveMask(need); return; }
+      var old = document.createElement("canvas");
+      old.width = liveMask.width;
+      old.height = liveMask.height;
+      old.getContext("2d").drawImage(liveMask, 0, 0);
+      var ox = b.x, oy = b.y;
+      liveMask.width = Math.max(64, union.w | 0);
+      liveMask.height = Math.max(64, union.h | 0);
+      liveMaskCtx = liveMask.getContext("2d", { alpha: true, willReadFrequently: true });
+      liveMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      liveMaskCtx.drawImage(old, ox - union.x, oy - union.y);
+      liveMaskBox = { x: union.x | 0, y: union.y | 0, w: liveMask.width, h: liveMask.height };
+    }
+    function maskRectToLayerLive(r) {
+      r = clipRectToPaper(r);
+      if (!r) return null;
+      var x = r.x | 0, y = r.y | 0, w = r.w | 0, h = r.h | 0;
+      if (!(w > 0 && h > 0)) return null;
+      var img = pencilMaskCtx.getImageData(x, y, w, h);
+      var data = img.data;
+      var cr = 0x2a, cg = 0x26, cb = 0x22;
+      for (var i = 0; i < data.length; i += 4) {
+        var a = data[i];
+        if (a === 0) { data[i + 3] = 0; continue; }
+        data[i] = cr; data[i + 1] = cg; data[i + 2] = cb; data[i + 3] = a;
+      }
+      if (pencilScratch.width < w || pencilScratch.height < h) {
+        pencilScratch.width = Math.max(w, 64);
+        pencilScratch.height = Math.max(h, 64);
+      }
+      pencilScratchCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilScratchCtx.putImageData(img, 0, 0);
+      pencilLayerCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilLayerCtx.clearRect(x, y, w, h);
+      pencilLayerCtx.drawImage(pencilScratch, 0, 0, w, h, x, y, w, h);
+      return { x: x, y: y, w: w, h: h };
     }
 
     function maskRectToLayer(r) {
@@ -2761,6 +2842,44 @@
       pencilMaskCtx.clearRect(r.x, r.y, r.w, r.h);
       pencilLayerCtx.setTransform(1, 0, 0, 1, 0, 0);
       pencilLayerCtx.clearRect(r.x, r.y, r.w, r.h);
+    }
+    function clearAllPencilBuffers() {
+      if (!pencilMaskCtx || !pencilLayerCtx) return;
+      pencilMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilMaskCtx.clearRect(0, 0, PAPER_W, PAPER_H);
+      pencilLayerCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pencilLayerCtx.clearRect(0, 0, PAPER_W, PAPER_H);
+    }
+    // Run the official live pipeline once off-screen so WebKit compiles
+    // shaders / CPU-backs the *mask* canvases before the user's first stroke.
+    // Never getImageData the 3080 document/committed/layer canvases — that
+    // would flip them to a CPU backing and stall later drawImage calls.
+    function warmPencilPipeline() {
+      if (state.drawing || state.gesture) return;
+      try {
+        useDocumentMask();
+        var g = beginMaskPass();
+        var p0 = { x: 24, y: 24, radius: 4, rawRadius: 4, pressure: 0.55, velocity: 0.25, velForWidth: 0.25, altitude: Math.PI / 2, azimuth: 0, dist: 0 };
+        var p1 = { x: 40, y: 28, radius: 3.6, rawRadius: 3.6, pressure: 0.55, velocity: 0.25, velForWidth: 0.25, altitude: Math.PI / 2, azimuth: 0, dist: 16 };
+        paintMaskPair(g, p0, p1);
+        paintMaskGrain(g, p0);
+        paintMaskGrain(g, p1);
+        g.restore();
+        var r = { x: 2, y: 2, w: 56, h: 48 };
+        maskRectToLayerLive(r);
+        blitLayerRect(paperCtx, r, true);
+        restoreRect(committed, paperCtx, r.x, r.y, r.w, r.h);
+        clearLiveBuffers(r);
+        if (pencilScratchCtx) pencilScratchCtx.getImageData(0, 0, 8, 8);
+        if (sheet.classList.contains("hires") && typeof paintHiresCrop === "function") {
+          paintHiresCrop(r);
+        }
+      } catch (err) {}
+    }
+    function schedulePencilWarm() {
+      var run = function () { warmPencilPipeline(); };
+      if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 180 });
+      else setTimeout(run, 0);
     }
 
     function paintIncrementalMask(stroke) {
@@ -3134,15 +3253,38 @@
       if (!d || !d.stroke || d.stroke.tool !== "pencil") return;
       var t0 = performance.now();
       if (state.predRaf) { cancelAnimationFrame(state.predRaf); state.predRaf = 0; }
-      clearPredLayer(false);
+      if (state.predRect) { discardPrediction(); }
       applyTaperRadii(d.stroke, false);
-      syncLiveOverlay(false);
-      prepareLiveCtx(paperLiveCtx);
-      paperLiveCtx.globalCompositeOperation = "source-over";
-      var dirty = paintLivePencilPairs(paperLiveCtx, d.stroke);
-      d.liveBounds = clipRectToPaper(rectUnion(d.liveBounds, dirty));
-      state.liveBounds = d.liveBounds;
-      if (withPred && e) drawPredictedTipLive(e, d.rec, d.rec.last);
+      var stable = taperLiveStable(d.stroke);
+      var dirty;
+      // Paint into the already-allocated 3080×2178 pencilMask (willReadFrequently,
+      // created at load). Never resize a CPU-backed canvas mid-stroke — that was
+      // a ~1.5 s hitch in WebKit the first time the live-mask AABB grew.
+      useDocumentMask();
+      if (!stable || !d.stroke._liveReady) {
+        var prev = d.liveBounds;
+        if (prev) {
+          restoreRect(committed, paperCtx, prev.x, prev.y, prev.w, prev.h);
+          clearLiveBuffers(prev);
+        }
+        resetLiveWalk(d.stroke);
+        dirty = paintIncrementalMask(d.stroke);
+        d.stroke._liveReady = !!stable;
+        d.liveBounds = clipRectToPaper(rectUnion(prev, dirty));
+        state.liveBounds = d.liveBounds;
+      } else {
+        dirty = paintIncrementalMask(d.stroke);
+        d.liveBounds = clipRectToPaper(rectUnion(d.liveBounds, dirty));
+        state.liveBounds = d.liveBounds;
+      }
+      if (dirty) {
+        var blit = clipRectToPaper(inflateRect(dirty, 2));
+        if (blit) {
+          maskRectToLayerLive(blit);
+          blitLayerRect(paperCtx, blit, true);
+          if (typeof blitLiveToHires === "function") blitLiveToHires(blit);
+        }
+      }
       recordLivePerf(performance.now() - t0);
     }
 
@@ -3185,16 +3327,13 @@
 
     function beginPencilLive(stroke) {
       cancelPencilPreview();
-      if (state.liveBounds) clearLiveBuffers(state.liveBounds);
+      clearAllPencilBuffers();
       state.liveBounds = null;
       state.predRect = null;
       resetLiveWalk(stroke);
       stroke._liveReady = false;
-      stroke._liveWalkI = 1;
-      stroke._liveWalkMid = null;
-      stroke._liveGrainUntil = 0;
-      stroke._markUntil = 0;
-      syncLiveOverlay(true);
+      if (typeof hideLiveOverlay === "function") hideLiveOverlay();
+      if (typeof syncHires === "function") syncHires();
     }
 
     function beginMarkerLive(stroke) {
@@ -3381,8 +3520,10 @@
           drawPencilStroke(s, paperCtx);
         }
       }
+      if (typeof clearAllPencilBuffers === "function") clearAllPencilBuffers();
       saveCommitted();
       if (typeof scheduleHires === "function") scheduleHires();
+      if (typeof warmPencilPipeline === "function") warmPencilPipeline();
     }
 
     function cancelPencilPreview() {
@@ -7269,6 +7410,7 @@
     layout();
     updateUndoButtons();
     buildDevOnce();
+    if (typeof warmPencilPipeline === "function") warmPencilPipeline();
 
     var wantDev = false;
     try {
@@ -7280,10 +7422,12 @@
       state.ready = true;
       if (wantDev) openDev();
       syncGenUI();
+      if (typeof schedulePencilWarm === "function") schedulePencilWarm();
     }).catch(function () {
       state.ready = true;
       if (wantDev) openDev();
       syncGenUI();
+      if (typeof schedulePencilWarm === "function") schedulePencilWarm();
     });
 
 
@@ -7512,44 +7656,47 @@
         paperHires.width = bw;
         paperHires.height = bh;
       }
-      var ctx = paperHiresCtx;
-      var sx = bw / vis.lw, sy = bh / vis.lh;
-      var T = viewXform();
-      // paper → screen → local sheet → hires pixels
-      // local x = (screenX - sl), but also scale-from-center:
-      // screenX = sl + cx + (localX - cx) * scale
-      // We paint in paper coords via the existing viewXform, then map screen to this canvas.
-      // canvasX = (localX - vis.lx) * sx, localX = cx + (screenX - sl - cx) / scale
-      var sl = view.baseLeft + view.panX, st = view.baseTop + view.panY;
-      var sc = view.scale || 1;
-      var cx = view.sheetW / 2, cy = view.sheetH / 2;
-      // canvasX = (cx + (screenX - sl - cx)/sc - vis.lx) * sx
-      //         = (cx - vis.lx) * sx + (screenX - sl - cx) * sx / sc
-      var ax = sx / sc, ay = sy / sc;
-      // screenX = T.cx + (x-PAPER_W/2)*T.k*T.c - (y-PAPER_H/2)*T.k*T.sn
-      var a = T.k * T.c * ax;
-      var b = T.k * T.sn * ay;
-      var c = -T.k * T.sn * ax;
-      var d = T.k * T.c * ay;
-      var e = (cx - vis.lx) * sx + (T.cx - sl - cx) * ax - (PAPER_W / 2) * a - (PAPER_H / 2) * c;
-      var f = (cy - vis.ly) * sy + (T.cy - st - cy) * ay - (PAPER_W / 2) * b - (PAPER_H / 2) * d;
-      hiresMap = { a: a, b: b, c: c, d: d, e: e, f: f, bw: bw, bh: bh };
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, bw, bh);
-      ctx.setTransform(a, b, c, d, e, f);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      var src = (state.drawing && (state.drawing.stroke.tool === "pencil" || state.drawing.stroke.tool === "eraser")) ? paper : base;
-      if (state.drawing && state.drawing.stroke.tool === "pencil") {
-        ctx.drawImage(paper, 0, 0);
-      } else {
-        ctx.drawImage(under, 0, 0);
-        if (typeof paintLiftedInk === "function") paintLiftedInk(ctx);
-        for (var i = 0; i < state.strokes.length; i++) replayStrokeHi(state.strokes[i], ctx);
-        if (state.drawing && state.drawing.stroke) replayStrokeHi(state.drawing.stroke, ctx);
-      }
+      var prx = vis.lx / view.sheetW * PAPER_W;
+      var pry = vis.ly / view.sheetH * PAPER_H;
+      var prw = vis.lw / view.sheetW * PAPER_W;
+      var prh = vis.lh / view.sheetH * PAPER_H;
+      if (!(prw > 1 && prh > 1)) { hideHires(); return; }
+      // Affine paper→hires for marker overlay + visiblePx sampling.
+      var a = bw / prw, d = bh / prh;
+      var e = -prx * a, f = -pry * d;
+      hiresMap = { a: a, b: 0, c: 0, d: d, e: e, f: f, bw: bw, bh: bh, pr: { x: prx, y: pry, w: prw, h: prh } };
+      paintHiresCrop();
       sheet.classList.add("hires");
       paperHires.style.display = "block";
+    }
+    function paintHiresCrop(paperRect) {
+      if (!hiresMap || paperHires.width < 2) return;
+      var prVis = hiresMap.pr;
+      var ctx = paperHiresCtx;
+      var bw = hiresMap.bw, bh = hiresMap.bh;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      if (!paperRect) {
+        ctx.clearRect(0, 0, bw, bh);
+        ctx.drawImage(paper, prVis.x, prVis.y, prVis.w, prVis.h, 0, 0, bw, bh);
+        return;
+      }
+      var dirty = intersectRect(clipRectToPaper(inflateRect(paperRect, 12)),
+        { x: prVis.x, y: prVis.y, w: prVis.w, h: prVis.h });
+      if (!dirty) return;
+      var x0 = Math.floor((dirty.x - prVis.x) / prVis.w * bw);
+      var y0 = Math.floor((dirty.y - prVis.y) / prVis.h * bh);
+      var x1 = Math.ceil((dirty.x + dirty.w - prVis.x) / prVis.w * bw);
+      var y1 = Math.ceil((dirty.y + dirty.h - prVis.y) / prVis.h * bh);
+      x0 = Math.max(0, x0); y0 = Math.max(0, y0);
+      x1 = Math.min(bw, x1); y1 = Math.min(bh, y1);
+      if (x1 <= x0 || y1 <= y0) return;
+      var sx = prVis.x + x0 / bw * prVis.w;
+      var sy = prVis.y + y0 / bh * prVis.h;
+      var sw = (x1 - x0) / bw * prVis.w;
+      var sh = (y1 - y0) / bh * prVis.h;
+      ctx.drawImage(paper, sx, sy, sw, sh, x0, y0, x1 - x0, y1 - y0);
     }
     function paperRectToHires(r) {
       if (!hiresMap || !r) return null;
@@ -7571,25 +7718,11 @@
       return { x: L, y: T, w: R - L, h: B - T };
     }
     function blitLiveToHires(paperRect) {
-      if (!sheet.classList.contains("hires") || !hiresMap || paperHires.width < 2) return;
-      var ctx = paperHiresCtx;
-      var M = hiresMap;
-      var pr = paperRect ? inflateRect(clipRectToPaper(paperRect), 10) : null;
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      if (pr) {
-        var hr = paperRectToHires(pr);
-        if (!hr) { ctx.restore(); return; }
-        ctx.beginPath();
-        ctx.rect(hr.x, hr.y, hr.w, hr.h);
-        ctx.clip();
+      if (!sheet.classList.contains("hires") || !hiresMap || paperHires.width < 2) {
+        if (typeof syncHires === "function") syncHires();
+        return;
       }
-      ctx.setTransform(M.a, M.b, M.c, M.d, M.e, M.f);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      if (pr) ctx.drawImage(paper, pr.x, pr.y, pr.w, pr.h, pr.x, pr.y, pr.w, pr.h);
-      else ctx.drawImage(paper, 0, 0);
-      ctx.restore();
+      paintHiresCrop(paperRect || null);
     }
     function sampleMappedOverlay(canvas, ctx, map, x, y) {
       if (!canvas || !ctx || !map || canvas.width < 2) return null;
