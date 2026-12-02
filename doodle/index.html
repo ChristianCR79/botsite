@@ -11,8 +11,8 @@
   <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
-  <!-- Build 2026.12.02-t87 -->
-  <meta name="block-build" content="2026.12.02-t87">
+  <!-- Build 2026.12.02-t88 -->
+  <meta name="block-build" content="2026.12.02-t88">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20fill%3D%22%231c1c1e%22%20width%3D%2264%22%20height%3D%2264%22%2F%3E%3Cg%20transform%3D%22translate%2832%2C32%29%20rotate%28-2%29%22%3E%3Crect%20x%3D%22-20.94%22%20y%3D%22-14.81%22%20width%3D%2241.88%22%20height%3D%2229.62%22%20rx%3D%221%22%20fill%3D%22%23f3efe4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22.5%2035C25.63%2031.56%2031.25%2030.94%2035%2034.06C38.13%2036.56%2042.5%2033.13%2044.5%2031.25%22%20fill%3D%22none%22%20stroke%3D%22%232a2622%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
@@ -1036,7 +1036,255 @@
     #sheets footer { border-top: 0.5px solid var(--hair); padding: 10px 12px 12px; }
     #sheets footer button { min-height: 48px; }
 
+
+    /* Start / Übersicht */
+    #overview {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      display: none;
+      flex-direction: column;
+      background-color: var(--desk);
+      background-image: radial-gradient(circle at center, var(--dot) 0.9px, transparent 1.3px);
+      background-size: 24px 24px;
+      color: var(--fg);
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+    #overview.open { display: flex; }
+    #overview header.ov-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 24px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+      padding: calc(18px + var(--safe-t)) 28px 14px;
+    }
+    #overview h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    #overview .ov-sub {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--fg2);
+      font-weight: 450;
+    }
+    #overview .ov-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    #overview .ov-actions button {
+      min-height: 44px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: var(--r-m);
+      background: var(--glass);
+      color: var(--fg);
+      border: 0.5px solid var(--hair);
+      font: 550 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      box-shadow: 0 1px 2px rgba(15, 20, 30, 0.05);
+    }
+    #overview .ov-actions button:active { transform: scale(0.97); }
+    #overview .ov-actions .build { margin: 0 4px 0 8px; font-size: 11px; color: var(--fg2); opacity: 0.8; }
+    #overview-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding: 8px 28px calc(28px + var(--safe-b));
+    }
+    #overview-grid, #overview-trash-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 22px 20px;
+      align-items: start;
+    }
+    #overview .ov-group {
+      margin: 28px 0 12px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg2);
+      font-weight: 700;
+    }
+    .ov-tile { position: relative; min-width: 0; }
+    .ov-open, .ov-new {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .ov-frame {
+      display: block;
+      position: relative;
+      aspect-ratio: 140 / 99;
+      width: 100%;
+      border-radius: 4px;
+      background: var(--paper);
+      box-shadow: var(--shadow-sheet);
+    }
+    .ov-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--paper);
+    }
+    .ov-face img, .ov-face .thumb {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    .ov-tile.recent .ov-frame {
+      box-shadow:
+        0 0 0 3px var(--accent),
+        var(--shadow-sheet);
+    }
+    .ov-badge {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--fg);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      box-shadow: 0 1px 2px rgba(15, 20, 30, 0.12);
+      pointer-events: none;
+    }
+    .ov-new .ov-frame {
+      background: rgba(255, 255, 255, 0.45);
+      box-shadow: none;
+      border: 1.5px dashed rgba(29, 29, 31, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--fg);
+    }
+    .ov-new .ov-face { position: static; overflow: visible; background: transparent; }
+    .ov-new .ov-plus {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background: var(--on-bg);
+      color: var(--on-fg);
+      display: grid;
+      place-items: center;
+    }
+    .ov-new .ov-plus svg { width: 22px; height: 22px; }
+    .ov-new .ov-new-label { font-size: 16px; font-weight: 650; letter-spacing: -0.016em; }
+    .ov-meta { margin-top: 10px; min-width: 0; padding: 0 2px; }
+    .ov-meta .nm {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.012em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ov-meta .dt { display: block; margin-top: 2px; font-size: 12px; color: var(--fg2); font-weight: 450; }
+    .ov-more {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--fg);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 0 0.5px rgba(20, 24, 32, 0.08), 0 1px 3px rgba(20, 24, 32, 0.12);
+      z-index: 1;
+    }
+    .ov-more svg { width: 20px; height: 20px; }
+    .ov-more:active { transform: scale(0.96); }
+    .ov-tile.trash .ov-face { opacity: 0.72; }
+    .ov-tile.trash .ov-acts { display: flex; gap: 8px; margin-top: 8px; }
+    .ov-tile.trash .ov-acts button {
+      min-height: 44px;
+      flex: 1;
+      border: 0;
+      border-radius: var(--r-m);
+      background: var(--glass);
+      color: var(--fg);
+      border: 0.5px solid var(--hair);
+      font: 550 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    }
+    #ov-menu {
+      position: fixed;
+      z-index: 19;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 200px;
+      padding: 8px;
+      border-radius: 16px;
+    }
+    #ov-menu.open { display: flex; }
+    #ov-menu button { text-align: left; width: 100%; }
+    #ov-menu button.danger { color: var(--danger); background: transparent; }
+    #name-dialog {
+      position: fixed; inset: 0; z-index: 21; display: none; align-items: center; justify-content: center;
+      background: rgba(10, 12, 16, 0.32); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+      padding: 24px;
+    }
+    #name-dialog.open { display: flex; }
+    #name-dialog .box {
+      background: var(--glass-solid);
+      color: var(--fg);
+      border: 0.5px solid var(--hair);
+      border-radius: 20px;
+      padding: 22px 24px 16px;
+      width: min(380px, 100%);
+      box-shadow: var(--shadow-pop);
+    }
+    #name-dialog h3 { margin: 0 0 14px; font-size: 17px; font-weight: 650; letter-spacing: -0.016em; }
+    #name-dialog input {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      background: var(--field);
+      color: var(--fg);
+      font: 400 16px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      padding: 0 14px;
+      outline: none;
+      margin-bottom: 16px;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    #name-dialog .actions { display: flex; gap: 8px; justify-content: flex-end; }
+    #name-dialog button {
+      min-height: 44px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: var(--r-m);
+      font: 600 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      color: var(--fg);
+      background: var(--btn);
+    }
+    #name-dialog #name-dialog-yes { background: var(--on-bg); color: var(--on-fg); }
+
     /* Generator */
+
     #gen-pop { width: min(324px, calc(100vw - 20px)); border-radius: 20px; padding: 12px; }
     #gen-pop .gen-styles { gap: 8px; margin-bottom: 10px; }
     #gen-pop .gen-styles button {
@@ -1554,12 +1802,49 @@
         <rect x="3" y="6" width="13" height="13" rx="1.5"/><path d="M8 3h11.5A1.5 1.5 0 0 1 21 4.5V16"/><path d="M3 16l4-4 3 3 2-2 4 4"/>
       </svg>
     </button>
-    <button type="button" class="mini" id="btn-sheets" title="Blätter" aria-label="Blätter" aria-expanded="false">
+    <button type="button" class="mini" id="btn-sheets" title="Übersicht" aria-label="Übersicht" aria-expanded="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 8h13v12H4z"/><path d="M7 5h13v12"/>
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/>
+        <rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/>
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/>
+        <rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/>
       </svg>
     </button>
   </nav>
+  <section id="overview" aria-label="Übersicht" aria-hidden="true">
+    <header class="ov-head">
+      <div>
+        <h1>Block</h1>
+        <p class="ov-sub">Deine Blätter</p>
+      </div>
+      <div class="ov-actions">
+        <button type="button" id="bk-save">Alles sichern</button>
+        <button type="button" id="bk-load">Sicherung laden</button>
+        <p id="app-build" class="build"></p>
+      </div>
+    </header>
+    <div id="overview-scroll">
+      <div id="overview-grid"></div>
+      <div id="overview-trash-wrap" hidden>
+        <div class="ov-group" id="overview-trash-label">Papierkorb</div>
+        <div id="overview-trash-grid"></div>
+      </div>
+    </div>
+  </section>
+  <div id="ov-menu" class="pop-dark" role="menu" aria-label="Blatt">
+    <button type="button" data-act="rename">Umbenennen</button>
+    <button type="button" data-act="delete" class="danger">Löschen</button>
+  </div>
+  <div id="name-dialog" role="dialog" aria-modal="true" aria-labelledby="name-dialog-title">
+    <div class="box">
+      <h3 id="name-dialog-title">Umbenennen</h3>
+      <input type="text" id="name-dialog-input" maxlength="60" placeholder="Name (sonst das Datum)" enterkeyhint="done" autocomplete="off">
+      <div class="actions">
+        <button type="button" id="name-dialog-no">Abbrechen</button>
+        <button type="button" id="name-dialog-yes">Sichern</button>
+      </div>
+    </div>
+  </div>
   <div id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-msg">
     <div class="box">
       <p id="confirm-msg">Das Blatt leeren? Der alte Inhalt bleibt im Papierkorb.</p>
@@ -1641,7 +1926,7 @@
   <aside id="sheets" class="pop-dark" aria-label="Blätter">
     <header><h2>Blätter</h2><button type="button" id="sheets-close" aria-label="Schließen">&times;</button></header>
     <div id="sheets-list"></div>
-    <footer><button type="button" id="sheet-new" class="primary">Neues Blatt</button><button type="button" id="bk-save" class="sub">Alles sichern</button><button type="button" id="bk-load" class="sub">Sicherung laden</button><p id="app-build" class="build"></p></footer>
+    <footer><button type="button" id="sheet-new" class="primary">Neues Blatt</button><button type="button" id="sheet-bk-save" class="sub">Alles sichern</button><button type="button" id="sheet-bk-load" class="sub">Sicherung laden</button></footer>
   </aside>
   <input type="file" id="desk-photo" accept="image/*" multiple hidden>
   <input type="file" id="desk-anyfile" multiple hidden>
@@ -1923,7 +2208,7 @@
     }
     installManifest();
 
-    var BUILD = "2026.12.02-t87";
+    var BUILD = "2026.12.02-t88";
     function installServiceWorker() {
       var buildEl = document.getElementById("app-build");
       if (buildEl) buildEl.textContent = "Build " + BUILD;
@@ -4042,6 +4327,7 @@
       return { x0: a.clientX, y0: a.clientY, x1: b.clientX, y1: b.clientY, id0: a.identifier, id1: b.identifier };
     }
     document.addEventListener("touchstart", function (e) {
+      if (typeof isOverviewOpen === "function" && isOverviewOpen()) return;
       if (e.touches.length >= 2) {
         e.preventDefault();
         var t = touchPair(e);
@@ -4049,8 +4335,8 @@
       }
     }, { passive: false, capture: true });
     document.addEventListener("touchmove", function (e) {
-      // let the sheet list / dev panel scroll natively with one finger
-      var scroller = e.touches.length === 1 && e.target && e.target.closest && e.target.closest("#sheets-list, #dev-rows");
+      // let the sheet list / overview / dev panel scroll natively with one finger
+      var scroller = e.touches.length === 1 && e.target && e.target.closest && e.target.closest("#sheets-list, #dev-rows, #overview-scroll, #name-dialog");
       if (!scroller) e.preventDefault();
       if (e.touches.length >= 2 && state.gestureLocked === "touch") {
         var g = state.gesture;
@@ -5338,9 +5624,20 @@
         acceptOverlay(selectedOverlay());
         return;
       }
+      if (e.key === "Escape" && document.getElementById("name-dialog") && document.getElementById("name-dialog").classList.contains("open")) {
+        closeNameDialog();
+        return;
+      }
+      if (e.key === "Escape" && document.getElementById("ov-menu") && document.getElementById("ov-menu").classList.contains("open")) {
+        closeOvMenu();
+        return;
+      }
       if (e.key === "Escape" && (sheetsEl.classList.contains("open") || deskMenu.classList.contains("open"))) {
         closeSheets();
         closeDeskMenu();
+        return;
+      }
+      if (typeof isOverviewOpen === "function" && isOverviewOpen() && !typing) {
         return;
       }
       if (!typing && (e.key === "Delete" || e.key === "Backspace") && state.deskSel) {
@@ -5851,12 +6148,14 @@
       } else state.sheetMeta.push(n);
       syncStack();
       renderSheets();
+      if (typeof renderOverview === "function") renderOverview();
     }
     function dropMeta(id) {
       state.sheetMeta = state.sheetMeta.filter(function (m) { return m.id !== id; });
       if (sheetThumbUrls[id]) { URL.revokeObjectURL(sheetThumbUrls[id]); delete sheetThumbUrls[id]; }
       syncStack();
       renderSheets();
+      if (typeof renderOverview === "function") renderOverview();
     }
     function liveSheets() {
       return state.sheetMeta.filter(function (m) { return !m.trashedAt; }).sort(function (a, b) { return a.createdAt - b.createdAt; });
@@ -5973,6 +6272,7 @@
         syncGenUI();
         dbPut("settings", rec.id, "currentSheet").catch(noop);
         renderSheets();
+        if (typeof renderOverview === "function") renderOverview();
         if (typeof syncStack === "function") syncStack();
         if (typeof layout === "function") layout();
         if (!rec.thumb || (keepStrokes && state.strokes.length)) scheduleSave();
@@ -6031,7 +6331,6 @@
 
     function renameSheet(id, name) {
       name = String(name || "").trim().slice(0, 60);
-      if (!name) return Promise.resolve();
       if (id === state.sheetId) state.sheetName = name;
       return dbGet("sheets", id).then(function (rec) {
         if (!rec) return;
@@ -6140,10 +6439,19 @@
     var ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 13h8l1-13"/></svg>';
     function fmtTime(ts) {
       if (!ts) return "";
+      var tz = { timeZone: "Europe/Berlin" };
       var d = new Date(ts), now = new Date();
-      var hm = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-      if (d.toDateString() === now.toDateString()) return "heute " + hm;
-      return d.toLocaleDateString("de-DE", { day: "numeric", month: "short" }) + " " + hm;
+      var hm = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+      if (d.toLocaleDateString("de-DE", tz) === now.toLocaleDateString("de-DE", tz)) return "heute " + hm;
+      var sameYear = d.toLocaleDateString("de-DE", { year: "numeric", timeZone: "Europe/Berlin" }) === now.toLocaleDateString("de-DE", { year: "numeric", timeZone: "Europe/Berlin" });
+      var day = d.toLocaleDateString("de-DE", sameYear
+        ? { day: "numeric", month: "short", timeZone: "Europe/Berlin" }
+        : { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Berlin" });
+      return day + " " + hm;
+    }
+    function sheetTitle(m) {
+      var n = String((m && m.name) || "").trim();
+      return n || fmtTime((m && (m.updatedAt || m.createdAt)) || 0) || "Blatt";
     }
     function thumbUrl(m) {
       if (!m.thumb) return "";
@@ -6160,7 +6468,7 @@
         html += '<div class="sheet-row' + (m.id === state.sheetId ? " current" : "") + '" data-id="' + esc(m.id) + '">' +
           '<button type="button" class="sheet-open" data-act="open">' +
           (u ? '<img class="thumb" alt="" src="' + u + '">' : '<span class="thumb"></span>') +
-          '<span class="meta"><span class="nm">' + esc(m.name) + '</span><span class="dt">' + (m.id === state.sheetId ? "offen · " : "") + esc(fmtTime(m.updatedAt)) + '</span></span></button>' +
+          '<span class="meta"><span class="nm">' + esc(sheetTitle(m)) + '</span><span class="dt">' + (m.id === state.sheetId ? "offen · " : "") + esc(fmtTime(m.updatedAt)) + '</span></span></button>' +
           '<button type="button" class="act" data-act="rename" title="Umbenennen" aria-label="Umbenennen">' + ICON_EDIT + '</button>' +
           '<button type="button" class="act" data-act="delete" title="Löschen" aria-label="Löschen">' + ICON_TRASH + '</button></div>';
       });
@@ -6171,7 +6479,7 @@
           var u = thumbUrl(m);
           html += '<div class="sheet-row trash" data-id="' + esc(m.id) + '">' +
             '<span class="sheet-open">' + (u ? '<img class="thumb" alt="" src="' + u + '">' : '<span class="thumb"></span>') +
-            '<span class="meta"><span class="nm">' + esc(m.name) + '</span><span class="dt">' + (m.clearedFrom ? "geleert " : "gelöscht ") + esc(fmtTime(m.trashedAt)) + '</span></span></span>' +
+            '<span class="meta"><span class="nm">' + esc(sheetTitle(m)) + '</span><span class="dt">' + (m.clearedFrom ? "geleert " : "gelöscht ") + esc(fmtTime(m.trashedAt)) + '</span></span></span>' +
             '<button type="button" class="act txt" data-act="restore">Zurückholen</button>' +
             '<button type="button" class="act" data-act="purge" title="Endgültig löschen" aria-label="Endgültig löschen">&times;</button></div>';
         });
@@ -6232,10 +6540,210 @@
       else if (act === "purge") askConfirm("„" + m.name + "“ endgültig löschen? Das lässt sich nicht rückgängig machen.", "Endgültig löschen", function () { purgeSheet(id); });
     });
     document.getElementById("btn-sheets").addEventListener("click", function () {
-      if (sheetsEl.classList.contains("open")) closeSheets(); else openSheets();
+      closeSheets();
+      showOverview();
     });
     document.getElementById("sheets-close").addEventListener("click", closeSheets);
     document.getElementById("sheet-new").addEventListener("click", function () { newSheet(); });
+
+    // ----- Start / Übersicht -----
+    var overviewEl = document.getElementById("overview");
+    var overviewGrid = document.getElementById("overview-grid");
+    var overviewTrashWrap = document.getElementById("overview-trash-wrap");
+    var overviewTrashGrid = document.getElementById("overview-trash-grid");
+    var ovMenu = document.getElementById("ov-menu");
+    var nameDialog = document.getElementById("name-dialog");
+    var nameDialogInput = document.getElementById("name-dialog-input");
+    var ovMenuId = null;
+    var ovPress = null;
+    var ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+    var ICON_MORE = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>';
+
+    function isOverviewOpen() { return !!(overviewEl && overviewEl.classList.contains("open")); }
+    function lastEditedId() {
+      var live = liveSheets().slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      return live.length ? live[0].id : null;
+    }
+    function closeOvMenu() {
+      if (ovMenu) ovMenu.classList.remove("open");
+      ovMenuId = null;
+    }
+    function openOvMenu(id, anchor) {
+      var m = metaById(id);
+      if (!m || !ovMenu) return;
+      ovMenuId = id;
+      ovMenu.classList.add("open");
+      var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 24, right: 68, top: 80, bottom: 124 };
+      var w = ovMenu.offsetWidth || 200, h = ovMenu.offsetHeight || 110;
+      var x = Math.min(window.innerWidth - w - 10, Math.max(10, r.right - w));
+      var y = r.bottom + 6;
+      if (y + h > window.innerHeight - 10) y = Math.max(10, r.top - h - 6);
+      ovMenu.style.left = x + "px";
+      ovMenu.style.top = y + "px";
+    }
+    function closeNameDialog() {
+      if (nameDialog) nameDialog.classList.remove("open");
+      nameDialogInput && nameDialogInput.blur();
+    }
+    function openNameDialog(id) {
+      var m = metaById(id);
+      if (!m || !nameDialog) return;
+      closeOvMenu();
+      nameDialog.dataset.id = id;
+      nameDialogInput.value = m.name || "";
+      nameDialog.classList.add("open");
+      setTimeout(function () { nameDialogInput.focus(); nameDialogInput.select(); }, 30);
+    }
+    function submitNameDialog() {
+      var id = nameDialog && nameDialog.dataset.id;
+      var v = nameDialogInput ? nameDialogInput.value : "";
+      closeNameDialog();
+      if (!id) return;
+      renameSheet(id, v).then(function () { renderOverview(); renderSheets(); });
+    }
+    function ovTileHtml(m, opts) {
+      opts = opts || {};
+      var u = thumbUrl(m);
+      var recent = !opts.trash && m.id === lastEditedId();
+      var html = '<article class="ov-tile' + (recent ? " recent" : "") + (opts.trash ? " trash" : "") + '" data-id="' + esc(m.id) + '">';
+      html += '<button type="button" class="ov-open" data-act="open" aria-label="' + esc(sheetTitle(m)) + '">';
+      html += '<span class="ov-frame"><span class="ov-face">' + (u ? '<img class="thumb" alt="" src="' + u + '">' : '<span class="thumb"></span>') + '</span>';
+      if (recent) html += '<span class="ov-badge">Zuletzt</span>';
+      html += '</span><span class="ov-meta"><span class="nm">' + esc(sheetTitle(m)) + '</span><span class="dt">' + esc(fmtTime(opts.trash ? m.trashedAt : m.updatedAt)) + '</span></span></button>';
+      if (opts.trash) {
+        html += '<div class="ov-acts">';
+        html += '<button type="button" data-act="restore">Zurückholen</button>';
+        html += '<button type="button" data-act="purge" aria-label="Endgültig löschen">&times;</button></div>';
+      } else {
+        html += '<button type="button" class="ov-more" data-act="more" title="Mehr" aria-label="Mehr zu „' + esc(sheetTitle(m)) + '“">' + ICON_MORE + '</button>';
+      }
+      html += '</article>';
+      return html;
+    }
+    function renderOverview() {
+      if (!overviewGrid) return;
+      if (nameDialog && nameDialog.classList.contains("open")) return;
+      var recent = lastEditedId();
+      var html = '<div class="ov-tile ov-new-wrap"><button type="button" class="ov-new" id="ov-new" data-act="new" aria-label="Neues Blatt">';
+      html += '<span class="ov-frame"><span class="ov-plus" aria-hidden="true">' + ICON_PLUS + '</span><span class="ov-new-label">Neues Blatt</span></span>';
+      html += '</button></div>';
+      liveSheets().slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }).forEach(function (m) {
+        html += ovTileHtml(m, {});
+      });
+      overviewGrid.innerHTML = html;
+      var tr = trashSheets();
+      if (overviewTrashWrap && overviewTrashGrid) {
+        if (tr.length) {
+          overviewTrashWrap.hidden = false;
+          document.getElementById("overview-trash-label").textContent = "Papierkorb · " + TRASH_DAYS + " Tage";
+          overviewTrashGrid.innerHTML = tr.map(function (m) { return ovTileHtml(m, { trash: true }); }).join("");
+        } else {
+          overviewTrashWrap.hidden = true;
+          overviewTrashGrid.innerHTML = "";
+        }
+      }
+    }
+    function showOverview() {
+      closeSheets();
+      if (typeof closeDeskMenu === "function") closeDeskMenu();
+      if (typeof closeImageSearch === "function") closeImageSearch();
+      closeOvMenu();
+      closeNameDialog();
+      if (typeof flushSave === "function") flushSave();
+      overviewEl.classList.add("open");
+      overviewEl.setAttribute("aria-hidden", "false");
+      document.documentElement.classList.add("overview-open");
+      var btn = document.getElementById("btn-sheets");
+      if (btn) btn.setAttribute("aria-expanded", "true");
+      renderOverview();
+    }
+    function hideOverview() {
+      if (!isOverviewOpen()) return;
+      closeOvMenu();
+      closeNameDialog();
+      overviewEl.classList.remove("open");
+      overviewEl.setAttribute("aria-hidden", "true");
+      document.documentElement.classList.remove("overview-open");
+      var btn = document.getElementById("btn-sheets");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+      if (typeof layout === "function") layout();
+    }
+    function enterSheet(id) {
+      var p = Promise.resolve();
+      if (id && id !== state.sheetId) p = switchSheet(id);
+      return p.then(function () { hideOverview(); });
+    }
+    function newSheetFromOverview() {
+      return newSheet().then(function () { hideOverview(); });
+    }
+    function overviewAct(act, id, anchor) {
+      var m = id ? metaById(id) : null;
+      if (act === "new") return newSheetFromOverview();
+      if (!m) return;
+      if (act === "open") return enterSheet(id);
+      if (act === "more") { openOvMenu(id, anchor); return; }
+      if (act === "rename") { openNameDialog(id); return; }
+      if (act === "delete") {
+        closeOvMenu();
+        askConfirm("„" + sheetTitle(m) + "“ löschen? Es bleibt " + TRASH_DAYS + " Tage im Papierkorb.", "Löschen", function () { trashSheet(id); });
+        return;
+      }
+      if (act === "restore") return restoreSheet(id).then(function () { hideOverview(); });
+      if (act === "purge") {
+        askConfirm("„" + sheetTitle(m) + "“ endgültig löschen? Das lässt sich nicht rückgängig machen.", "Endgültig löschen", function () { purgeSheet(id); });
+      }
+    }
+    function onOverviewPointerDown(e) {
+      var more = e.target.closest && e.target.closest(".ov-more, [data-act='restore'], [data-act='purge']");
+      if (more) return;
+      var tile = e.target.closest && e.target.closest(".ov-tile[data-id]");
+      if (!tile || tile.classList.contains("ov-new-wrap")) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      ovPress = { id: tile.getAttribute("data-id"), x: e.clientX, y: e.clientY, t: setTimeout(function () {
+        if (!ovPress) return;
+        ovPress.held = true;
+        openOvMenu(ovPress.id, tile.querySelector(".ov-more") || tile);
+      }, 520) };
+    }
+    function onOverviewPointerMove(e) {
+      if (!ovPress || ovPress.held) return;
+      if (Math.abs(e.clientX - ovPress.x) > 12 || Math.abs(e.clientY - ovPress.y) > 12) {
+        clearTimeout(ovPress.t); ovPress = null;
+      }
+    }
+    var ovIgnoreClick = 0;
+    function onOverviewPointerUp(e) {
+      if (!ovPress) return;
+      clearTimeout(ovPress.t);
+      var held = ovPress.held;
+      ovPress = null;
+      if (held) { ovIgnoreClick = Date.now(); e.preventDefault(); e.stopPropagation(); }
+    }
+    overviewEl.addEventListener("pointerdown", onOverviewPointerDown);
+    overviewEl.addEventListener("pointermove", onOverviewPointerMove);
+    overviewEl.addEventListener("pointerup", onOverviewPointerUp);
+    overviewEl.addEventListener("pointercancel", onOverviewPointerUp);
+    overviewEl.addEventListener("click", function (e) {
+      if ((ovPress && ovPress.held) || (Date.now() - ovIgnoreClick < 450)) { e.preventDefault(); e.stopPropagation(); return; }
+      var b = e.target.closest("[data-act]");
+      if (!b) return;
+      var tile = b.closest(".ov-tile[data-id]");
+      overviewAct(b.getAttribute("data-act"), tile ? tile.getAttribute("data-id") : null, b);
+    });
+    ovMenu.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-act]");
+      if (!b || !ovMenuId) return;
+      var act = b.getAttribute("data-act"), id = ovMenuId;
+      overviewAct(act, id, b);
+    });
+    document.getElementById("name-dialog-yes").addEventListener("click", submitNameDialog);
+    document.getElementById("name-dialog-no").addEventListener("click", closeNameDialog);
+    nameDialogInput.addEventListener("keydown", function (e) {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); submitNameDialog(); }
+      if (e.key === "Escape") { e.preventDefault(); closeNameDialog(); }
+    });
+    nameDialog.addEventListener("click", function (e) { if (e.target === nameDialog) closeNameDialog(); });
 
     // ----- Desk (Tisch) -----
     function sheetScreenRect() {
@@ -6827,6 +7335,7 @@
       var searchEl = document.getElementById("img-search");
       if (searchEl && searchEl.classList.contains("open") && !t.closest("#img-search, #btn-search") && !state.searchDrag) closeImageSearch();
       if (sheetsEl.classList.contains("open") && !t.closest("#sheets, #btn-sheets, #confirm, #backup, #restore, #undo-toast")) closeSheets();
+      if (document.getElementById("ov-menu") && document.getElementById("ov-menu").classList.contains("open") && !t.closest("#ov-menu, .ov-more")) closeOvMenu();
       if (state.deskSel && !t.closest(".desk-item, #desk-tools, #undo-toast")) { state.deskSel = null; renderDesk(); }
     }, true);
 
@@ -7315,6 +7824,8 @@
     }
     function closeBackup() { bkState.token++; bkEl.classList.remove("show"); }
     byId("bk-save").addEventListener("click", openBackup);
+    byId("sheet-bk-save").addEventListener("click", openBackup);
+
     byId("backup-close").addEventListener("click", closeBackup);
     byId("backup-trash").addEventListener("change", bkBuildNow);
     byId("backup-dl").addEventListener("click", function () {
@@ -7384,6 +7895,8 @@
       });
     }
     byId("bk-load").addEventListener("click", function () { byId("restore-file").click(); });
+    byId("sheet-bk-load").addEventListener("click", function () { byId("restore-file").click(); });
+
     byId("restore-file").addEventListener("change", function () {
       var f = this.files && this.files[0];
       this.value = "";
@@ -7412,21 +7925,26 @@
     buildDevOnce();
     if (typeof warmPencilPipeline === "function") warmPencilPipeline();
 
-    var wantDev = false;
+    var wantDev = false, wantDraw = false;
     try {
-      var q = new URLSearchParams(location.search).get("dev");
-      wantDev = q === "1" || q === "true" || q === "yes";
+      var q = new URLSearchParams(location.search);
+      var devQ = q.get("dev");
+      wantDev = devQ === "1" || devQ === "true" || devQ === "yes";
+      var drawQ = q.get("draw");
+      wantDraw = drawQ === "1" || drawQ === "true" || drawQ === "yes";
     } catch (err) {}
 
     Promise.all([loadSheets().catch(function () { if (!state.sheetId) state.sheetId = uid("s"); }), loadParams(), loadGenerator(), loadDesk(), loadUi()]).then(function () {
       state.ready = true;
       if (wantDev) openDev();
       syncGenUI();
+      if (!wantDev && !wantDraw && typeof showOverview === "function") showOverview();
       if (typeof schedulePencilWarm === "function") schedulePencilWarm();
     }).catch(function () {
       state.ready = true;
       if (wantDev) openDev();
       syncGenUI();
+      if (!wantDev && !wantDraw && typeof showOverview === "function") showOverview();
       if (typeof schedulePencilWarm === "function") schedulePencilWarm();
     });
 
@@ -8238,6 +8756,11 @@
       sheets: function () { return state.sheetMeta.map(function (m) { return { id: m.id, name: m.name, trashedAt: m.trashedAt, clearedFrom: m.clearedFrom, hasThumb: !!m.thumb }; }); },
       newSheet: newSheet,
       switchSheet: switchSheet,
+      showOverview: showOverview,
+      hideOverview: hideOverview,
+      enterSheet: enterSheet,
+      overviewOpen: isOverviewOpen,
+      lastEditedId: lastEditedId,
       renameSheet: renameSheet,
       trashSheet: trashSheet,
       restoreSheet: restoreSheet,
