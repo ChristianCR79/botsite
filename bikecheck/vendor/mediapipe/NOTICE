@@ -1,0 +1,18 @@
+MediaPipe Tasks Vision 1.2.3
+Copyright 2023-2026 Google LLC
+
+The files in this directory are from the npm package @mediapipe/tasks-vision@1.2.3
+and are licensed under the Apache License, Version 2.0. See LICENSE.
+
+vision_bundle.mjs is that package's build with one local change: the built-in
+usage logger no longer opens a network request. Its flush method discards
+queued events and does not call https://odml.pa.googleapis.com. Pose inference
+stays on the device.
+
+Only the non-module Wasm build is included (vision_wasm_internal.js and
+vision_wasm_internal.wasm). Files keep the names FilesetResolver expects.
+
+Model
+pose_landmarker_full.task, float16, model version 1
+Source: https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task
+Licensed under the Apache License, Version 2.0.

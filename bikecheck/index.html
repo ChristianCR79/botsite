@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fffaef">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Bikefit Check. Haltung auf dem Mountainbike, ausgewertet auf diesem Gerät. Kein Upload.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bike-Technik">
+  <title>Bike-Technik</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23fffaef' width='32' height='32'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fdc300'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./css/app.css">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("bikecheck-theme");
+        var theme = stored || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        if (theme === "dark") document.documentElement.setAttribute("data-theme", "dark");
+        var color = document.querySelector('meta[name="theme-color"]');
+        if (color) color.setAttribute("content", theme === "dark" ? "#000000" : "#fffaef");
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <p class="brand">C3</p>
+      <button type="button" class="ghost" id="theme" aria-pressed="false">Dunkel</button>
+    </header>
+
+    <main>
+      <section id="home">
+        <h1>Bike-Technik</h1>
+        <p>Vier Module für die Haltung auf dem Mountainbike. Die Auswertung läuft auf diesem Gerät.</p>
+        <div class="modules">
+          <button type="button" class="module" id="open-bikefit">
+            <strong>Bikefit Check</strong>
+            <span>Rad auf der Rolle, seitliche Aufnahme</span>
+          </button>
+          <button type="button" class="module" disabled>
+            <strong>Bunny Hop</strong>
+            <span class="soon">kommt bald</span>
+          </button>
+          <button type="button" class="module" disabled>
+            <strong>Manual</strong>
+            <span class="soon">kommt bald</span>
+          </button>
+          <button type="button" class="module" disabled>
+            <strong>Wheelie</strong>
+            <span class="soon">kommt bald</span>
+          </button>
+        </div>
+        <p class="foot">Kein Upload. Keine Anmeldung. Keine Daten verlassen das Gerät.</p>
+      </section>
+
+      <section id="fit" hidden>
+        <button type="button" class="secondary back" id="back">Zu den Modulen</button>
+        <h1>Bikefit Check</h1>
+        <p>Seitenansicht, Kamera etwa auf Hüfthöhe. Das Rad steht auf der Rolle.</p>
+        <p>Helm, weite Kleidung und Gegenlicht können die Erkennung verschlechtern. 10–20 Sekunden reichen.</p>
+
+        <label class="file-label" for="file">Video auswählen</label>
+        <input class="file-input" id="file" type="file" accept="video/*,.mov,.mp4,.m4v,.webm">
+        <p class="file-name" id="file-name"></p>
+        <p>Das Video bleibt auf diesem Gerät. In Safari auf dem iPhone gehen auch .mov-Dateien.</p>
+
+        <fieldset>
+          <legend>Abtastrate</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="fps" value="8" checked> 8 Bilder/s</label>
+            <label class="choice"><input type="radio" name="fps" value="15"> 15 Bilder/s</label>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button type="button" class="primary" id="analyze" disabled>Analysieren</button>
+          <button type="button" class="secondary" id="cancel" hidden>Abbrechen</button>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+        <div id="progress" hidden>
+          <p id="status" role="status"></p>
+          <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+        </div>
+
+        <div class="stage" id="stage" hidden>
+          <video id="video" playsinline webkit-playsinline muted preload="auto"></video>
+          <canvas id="canvas"></canvas>
+        </div>
+        <div id="transport" hidden>
+          <div class="transport">
+            <button type="button" class="secondary" id="play">Abspielen</button>
+            <span class="time" id="time">0:00 / 0:00</span>
+          </div>
+          <label class="scrub">
+            <span class="file-input">Position</span>
+            <input id="scrub" type="range" min="0" max="0" step="0.01" value="0">
+          </label>
+        </div>
+
+        <section id="results" hidden>
+          <h2>Messprotokoll</h2>
+          <p class="note" id="disclaimer">Richtwerte sind eine Orientierung, keine Diagnose.</p>
+          <p id="side-line"></p>
+          <p id="frame-line" class="meta"></p>
+          <div id="metrics"></div>
+          <h2>Kniewinkel</h2>
+          <p class="chart-caption">Türkises Band: Richtbereich der Streckung unten, 140–150°.</p>
+          <div id="chart" class="chart"></div>
+          <button type="button" class="secondary" id="copy">Messwerte als Text kopieren</button>
+          <p id="copy-status" role="status"></p>
+        </section>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
