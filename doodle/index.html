@@ -11,8 +11,8 @@
   <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
-  <!-- Build 2026.12.02-t88 -->
-  <meta name="block-build" content="2026.12.02-t88">
+  <!-- Build 2026.12.02-t89 -->
+  <meta name="block-build" content="2026.12.02-t89">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20fill%3D%22%231c1c1e%22%20width%3D%2264%22%20height%3D%2264%22%2F%3E%3Cg%20transform%3D%22translate%2832%2C32%29%20rotate%28-2%29%22%3E%3Crect%20x%3D%22-20.94%22%20y%3D%22-14.81%22%20width%3D%2241.88%22%20height%3D%2229.62%22%20rx%3D%221%22%20fill%3D%22%23f3efe4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22.5%2035C25.63%2031.56%2031.25%2030.94%2035%2034.06C38.13%2036.56%2042.5%2033.13%2044.5%2031.25%22%20fill%3D%22none%22%20stroke%3D%22%232a2622%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
@@ -1780,7 +1780,7 @@
         <path d="M15 7h4v4"/><path d="M19 11c-2.2-3.3-5.5-5-9-5A8 8 0 1 0 11 21.9"/>
       </svg>
     </button>
-    <button type="button" class="mini" id="btn-clear" title="Blatt leeren" aria-label="Blatt leeren">
+    <button type="button" class="mini" id="btn-clear" title="Block leeren" aria-label="Block leeren">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 13h8l1-13"/>
       </svg>
@@ -1815,7 +1815,7 @@
     <header class="ov-head">
       <div>
         <h1>Block</h1>
-        <p class="ov-sub">Deine Blätter</p>
+        <p class="ov-sub">Deine Blöcke</p>
       </div>
       <div class="ov-actions">
         <button type="button" id="bk-save">Alles sichern</button>
@@ -1831,7 +1831,7 @@
       </div>
     </div>
   </section>
-  <div id="ov-menu" class="pop-dark" role="menu" aria-label="Blatt">
+  <div id="ov-menu" class="pop-dark" role="menu" aria-label="Block">
     <button type="button" data-act="rename">Umbenennen</button>
     <button type="button" data-act="delete" class="danger">Löschen</button>
   </div>
@@ -1847,7 +1847,7 @@
   </div>
   <div id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-msg">
     <div class="box">
-      <p id="confirm-msg">Das Blatt leeren? Der alte Inhalt bleibt im Papierkorb.</p>
+      <p id="confirm-msg">Den Block leeren? Der alte Inhalt bleibt im Papierkorb.</p>
       <div class="actions">
         <button type="button" id="confirm-no">Abbrechen</button>
         <button type="button" id="confirm-yes">Leeren</button>
@@ -1857,7 +1857,7 @@
   <div id="backup" class="modal" role="dialog" aria-modal="true" aria-labelledby="backup-title">
     <div class="box">
       <h3 id="backup-title">Alles sichern</h3>
-      <p>Eine Datei mit allen Blättern, dem Tisch und den Einstellungen. Ohne API-Key. Auf dem iPad: „In Dateien sichern“ und iCloud Drive wählen.</p>
+      <p>Eine Datei mit allen Blöcken, dem Tisch und den Einstellungen. Ohne API-Key. Auf dem iPad: „In Dateien sichern“ und iCloud Drive wählen.</p>
       <p class="sum" id="backup-state" style="color:var(--fg)">Wird erstellt …</p>
       <label class="opt"><input type="checkbox" id="backup-trash"> Papierkorb mitsichern</label>
       <div class="stack">
@@ -1871,7 +1871,7 @@
     <div class="box">
       <h3 id="restore-title">Sicherung laden</h3>
       <p class="sum" id="restore-sum">Datei wird geprüft …</p>
-      <p class="note" id="restore-note" hidden>Zusammenführen fügt nur Fehlendes hinzu und lässt alles Vorhandene unberührt. Ersetzen tauscht Blätter, Tisch und Einstellungen aus.</p>
+      <p class="note" id="restore-note" hidden>Zusammenführen fügt nur Fehlendes hinzu und lässt alles Vorhandene unberührt. Ersetzen tauscht Blöcke, Tisch und Einstellungen aus.</p>
       <div class="stack">
         <button type="button" id="restore-merge" class="primary" disabled>Zusammenführen</button>
         <button type="button" id="restore-replace" class="danger" disabled>Alles ersetzen …</button>
@@ -1923,10 +1923,10 @@
     <button type="button" id="desk-grid">Hilfslinien: aus</button>
     <p class="hint">Alles auf dem Tisch bleibt beim Export draußen. Zum Zeichnen aufs Blatt ziehen.</p>
   </div>
-  <aside id="sheets" class="pop-dark" aria-label="Blätter">
-    <header><h2>Blätter</h2><button type="button" id="sheets-close" aria-label="Schließen">&times;</button></header>
+  <aside id="sheets" class="pop-dark" aria-label="Blöcke">
+    <header><h2>Blöcke</h2><button type="button" id="sheets-close" aria-label="Schließen">&times;</button></header>
     <div id="sheets-list"></div>
-    <footer><button type="button" id="sheet-new" class="primary">Neues Blatt</button><button type="button" id="sheet-bk-save" class="sub">Alles sichern</button><button type="button" id="sheet-bk-load" class="sub">Sicherung laden</button></footer>
+    <footer><button type="button" id="sheet-new" class="primary">Neuer Block</button><button type="button" id="sheet-bk-save" class="sub">Alles sichern</button><button type="button" id="sheet-bk-load" class="sub">Sicherung laden</button></footer>
   </aside>
   <input type="file" id="desk-photo" accept="image/*" multiple hidden>
   <input type="file" id="desk-anyfile" multiple hidden>
@@ -2208,7 +2208,7 @@
     }
     installManifest();
 
-    var BUILD = "2026.12.02-t88";
+    var BUILD = "2026.12.02-t89";
     function installServiceWorker() {
       var buildEl = document.getElementById("app-build");
       if (buildEl) buildEl.textContent = "Build " + BUILD;
@@ -5584,7 +5584,7 @@
       confirmEl.classList.add("show");
     }
     function askClear() {
-      askConfirm("Das Blatt leeren? Der alte Inhalt bleibt " + TRASH_DAYS + " Tage im Papierkorb und lässt sich zurückholen.", "Leeren", safeClear);
+      askConfirm("Den Block leeren? Der alte Inhalt bleibt " + TRASH_DAYS + " Tage im Papierkorb und lässt sich zurückholen.", "Leeren", safeClear);
     }
     document.getElementById("btn-clear").addEventListener("click", askClear);
     document.getElementById("btn-clear").addEventListener("pointerdown", function (e) {
@@ -6064,7 +6064,7 @@
 
     // ---------- Blätter, Papierkorb, Tisch ----------
     state.sheetId = null;
-    state.sheetName = "Blatt 1";
+    state.sheetName = "Block 1";
     state.sheetCreated = Date.now();
     state.sheetMeta = [];
     state.desk = [];
@@ -6166,10 +6166,10 @@
     function nextSheetName() {
       var max = 0;
       state.sheetMeta.forEach(function (m) {
-        var r = /^Blatt (\d+)$/.exec(m.name || "");
+        var r = /^(?:Blatt|Block) (\d+)$/.exec(m.name || "");
         if (r) max = Math.max(max, parseInt(r[1], 10));
       });
-      return "Blatt " + (max + 1);
+      return "Block " + (max + 1);
     }
 
     function detachOverlays() {
@@ -6222,7 +6222,8 @@
     function migrateLegacy() {
       return readLegacy().then(function (old) {
         var now = Date.now();
-        var rec = { id: uid("s"), name: "Blatt 1", createdAt: now, updatedAt: now, trashedAt: 0, blob: old.blob, thumb: null, overlays: old.overlays, migrated: !!old.blob };
+        var had = !!(old.blob || old.overlays);
+        var rec = { id: uid("s"), name: had ? "Blatt 1" : nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: old.blob, thumb: null, overlays: old.overlays, migrated: !!old.blob };
         return dbPut("sheets", rec).then(function () { return rec; });
       });
     }
@@ -6261,7 +6262,7 @@
         if (typeof invalidateLiftedInk === "function") invalidateLiftedInk();
         replayAll();
         state.sheetId = rec.id;
-        state.sheetName = rec.name || "Blatt";
+        state.sheetName = rec.name == null ? "Block" : String(rec.name);
         state.sheetCreated = rec.createdAt || Date.now();
         state.rev++;
         state.exportCache = null;
@@ -6313,9 +6314,9 @@
     function switchSheet(id) {
       if (id === state.sheetId) return Promise.resolve();
       return flushSave().then(function () { return dbGet("sheets", id); }).then(function (rec) {
-        if (!rec) throw new Error("Blatt nicht gefunden");
+        if (!rec) throw new Error("Block nicht gefunden");
         return showSheetRecord(rec).then(function () { resetView(); toast("„" + rec.name + "“"); });
-      }).catch(function (err) { toast((err && err.message) || "Blatt konnte nicht geladen werden"); });
+      }).catch(function (err) { toast((err && err.message) || "Block konnte nicht geladen werden"); });
     }
 
     function newSheet() {
@@ -6325,7 +6326,7 @@
         return dbPut("sheets", rec).then(function () {
           upsertMeta(rec);
           return showSheetRecord(rec);
-        }).then(function () { resetView(); toast("Neues Blatt: " + rec.name); return rec.id; });
+        }).then(function () { resetView(); toast("Neuer Block: " + rec.name); return rec.id; });
       });
     }
 
@@ -6386,7 +6387,7 @@
         snap.thumb = r[1];
         return dbPut("sheets", snap);
       }).then(function () { upsertMeta(snap); return snap; });
-      showUndo("Blatt geleert", "Rückgängig", function () {
+      showUndo("Block geleert", "Rückgängig", function () {
         saved.then(function () { return restoreCleared(snap); }).catch(function () { toast("Wiederherstellen fehlgeschlagen"); });
       });
       return saved;
@@ -6409,7 +6410,7 @@
       }).then(function () {
         updateUndoButtons();
         scheduleSave();
-        toast("Blatt wiederhergestellt");
+        toast("Block wiederhergestellt");
         return purgeSheet(snap.id);
       });
     }
@@ -6451,7 +6452,7 @@
     }
     function sheetTitle(m) {
       var n = String((m && m.name) || "").trim();
-      return n || fmtTime((m && (m.updatedAt || m.createdAt)) || 0) || "Blatt";
+      return n || fmtTime((m && (m.updatedAt || m.createdAt)) || 0) || "Block";
     }
     function thumbUrl(m) {
       if (!m.thumb) return "";
@@ -6624,8 +6625,8 @@
       if (!overviewGrid) return;
       if (nameDialog && nameDialog.classList.contains("open")) return;
       var recent = lastEditedId();
-      var html = '<div class="ov-tile ov-new-wrap"><button type="button" class="ov-new" id="ov-new" data-act="new" aria-label="Neues Blatt">';
-      html += '<span class="ov-frame"><span class="ov-plus" aria-hidden="true">' + ICON_PLUS + '</span><span class="ov-new-label">Neues Blatt</span></span>';
+      var html = '<div class="ov-tile ov-new-wrap"><button type="button" class="ov-new" id="ov-new" data-act="new" aria-label="Neuer Block">';
+      html += '<span class="ov-frame"><span class="ov-plus" aria-hidden="true">' + ICON_PLUS + '</span><span class="ov-new-label">Neuer Block</span></span>';
       html += '</button></div>';
       liveSheets().slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }).forEach(function (m) {
         html += ovTileHtml(m, {});
@@ -7403,7 +7404,7 @@
     // Liegt im Blatt-Element, damit Zoom und Drehung mitgehen. Niemals im Export.
     var stackEl = document.createElement("div");
     stackEl.id = "stack";
-    stackEl.setAttribute("aria-label", "Andere Blätter");
+    stackEl.setAttribute("aria-label", "Andere Blöcke");
     sheet.insertBefore(stackEl, sheet.firstChild);
     var stackBase = document.createElement("i");
     stackBase.className = "stack-base";
@@ -7422,7 +7423,7 @@
           el.className = "stack-layer";
           el.setAttribute("type", "button");
           el.setAttribute("data-id", p.id);
-          el.setAttribute("aria-label", "Zu einem anderen Blatt wechseln");
+          el.setAttribute("aria-label", "Zu einem anderen Block wechseln");
           var u = thumbUrl(p.meta);
           el.style.backgroundImage = u ? "url(" + u + ")" : "none";
           el.style.backgroundColor = STACK_CREAMS[stackHash(p.id) % STACK_CREAMS.length];
@@ -7609,11 +7610,11 @@
       var seen = Object.create(null);
       h.sheets.forEach(function (s) {
         var id = s && bkId(s.id);
-        if (!id || seen[id]) throw bkFail("Sicherung beschädigt (Blatt-ID)");
+        if (!id || seen[id]) throw bkFail("Sicherung beschädigt (Block-ID)");
         seen[id] = 1;
         var items = Array.isArray(s.overlays) ? s.overlays.slice(0, 50) : [];
         out.sheets.push({
-          id: id, name: bkStr(s.name, 60) || "Blatt", createdAt: bkNum(s.createdAt, 0, 0, 4e12), updatedAt: bkNum(s.updatedAt, 0, 0, 4e12),
+          id: id, name: bkStr(s.name, 60) || "Block", createdAt: bkNum(s.createdAt, 0, 0, 4e12), updatedAt: bkNum(s.updatedAt, 0, 0, 4e12),
           trashedAt: bkNum(s.trashedAt, 0, 0, 4e12), clearedFrom: bkId(s.clearedFrom),
           blob: bkRef(s.blob, dataLen), thumb: bkRef(s.thumb, dataLen),
           overlays: items.filter(function (o) { return o && typeof o === "object"; }).map(function (o) {
@@ -7661,7 +7662,7 @@
         chain = chain.then(function () {
           return p.file.slice(p.base + s.blob.o, p.base + s.blob.o + 8).arrayBuffer().then(function (b) {
             var u = new Uint8Array(b), sig = [137, 80, 78, 71, 13, 10, 26, 10];
-            for (var i = 0; i < 8; i++) if (u[i] !== sig[i]) throw bkFail("Sicherung beschädigt (Blatt „" + s.name + "“ ist kein Bild)");
+            for (var i = 0; i < 8; i++) if (u[i] !== sig[i]) throw bkFail("Sicherung beschädigt (Block „" + s.name + "“ ist kein Bild)");
           });
         });
       });
@@ -7734,7 +7735,7 @@
             }
           });
           h.sheets.forEach(function (s) {
-            chain = chain.then(function () { return dbPut("sheets", bkSheetRecord(p, s, s.id, s.name)); }).then(function () { res.sheets++; tick("Blätter"); });
+            chain = chain.then(function () { return dbPut("sheets", bkSheetRecord(p, s, s.id, s.name)); }).then(function () { res.sheets++; tick("Blöcke"); });
           });
           chain = chain.then(function () { return dbOp("desk", "readwrite", function (st) { return st.clear(); }); });
           h.desk.forEach(function (d) {
@@ -7768,10 +7769,10 @@
             var cur = byId[s.id], id = s.id, name = s.name;
             var same = cur ? sameSheetContent(cur, p, s) : Promise.resolve(false);
             return same.then(function (isSame) {
-              if (cur && isSame) { res.skipped++; tick("Blätter"); return; }
+              if (cur && isSame) { res.skipped++; tick("Blöcke"); return; }
               if (cur) { id = uid("s"); name = (s.name + " (Sicherung)").slice(0, 60); res.copies++; }
               var rec = bkSheetRecord(p, s, id, name);
-              return dbPut("sheets", rec).then(function () { upsertMeta(rec); res.sheets++; tick("Blätter"); });
+              return dbPut("sheets", rec).then(function () { upsertMeta(rec); res.sheets++; tick("Blöcke"); });
             });
           });
         });
@@ -7807,7 +7808,7 @@
         bkState.blob = r.blob;
         bkState.name = "Block-Sicherung-" + dateStamp() + ".doodle";
         var hd = r.header;
-        byId("backup-state").textContent = hd.sheets.length + " Blätter · " + hd.desk.length + " Tischobjekte · " + fmtSize(r.size);
+        byId("backup-state").textContent = hd.sheets.length + " " + (hd.sheets.length === 1 ? "Block" : "Blöcke") + " · " + hd.desk.length + " Tischobjekte · " + fmtSize(r.size);
         byId("backup-share").disabled = false;
         byId("backup-dl").disabled = false;
       }).catch(function (err) {
@@ -7862,7 +7863,7 @@
         var h = p.header;
         var trash = h.sheets.filter(function (s) { return s.trashedAt; }).length;
         var when = h.createdAt ? new Date(h.createdAt).toLocaleString("de-DE", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "unbekannt";
-        rsSet("Sicherung vom " + when + "\n" + h.sheets.length + " Blätter" + (trash ? " (davon " + trash + " im Papierkorb)" : "") + " · " + h.desk.length + " Tischobjekte · " + fmtSize(file.size));
+        rsSet("Sicherung vom " + when + "\n" + h.sheets.length + " " + (h.sheets.length === 1 ? "Block" : "Blöcke") + (trash ? " (davon " + trash + " im Papierkorb)" : "") + " · " + h.desk.length + " Tischobjekte · " + fmtSize(file.size));
         byId("restore-note").hidden = false;
         rsButtons(true);
       }).catch(function (err) {
@@ -7884,7 +7885,7 @@
         byId("restore-cancel").disabled = false;
         rsEl.classList.remove("show");
         rsState.parsed = null;
-        var msg = mode === "replace" ? "Sicherung geladen" : (r.sheets + " Blätter, " + r.desk + " Tischobjekte hinzugefügt" + (r.skipped ? " · " + r.skipped + " schon vorhanden" : ""));
+        var msg = mode === "replace" ? "Sicherung geladen" : (r.sheets + " " + (r.sheets === 1 ? "Block" : "Blöcke") + ", " + r.desk + " Tischobjekte hinzugefügt" + (r.skipped ? " · " + r.skipped + " schon vorhanden" : ""));
         toast(msg);
         return r;
       }).catch(function (err) {
@@ -7910,7 +7911,7 @@
       var host = "";
       try { host = p.header.settings.endpoint ? " Generator-Adresse: " + new URL(p.header.settings.endpoint).host + "." : ""; } catch (e) {}
       rsEl.classList.remove("show");
-      askConfirm("Alles ersetzen? Die aktuellen Blätter kommen in den Papierkorb (" + TRASH_DAYS + " Tage), der Tisch wird durch den Tisch der Sicherung ersetzt, Einstellungen werden übernommen." + host + " Ein API-Key bleibt unverändert.", "Ersetzen", function () {
+      askConfirm("Alles ersetzen? Die aktuellen Blöcke kommen in den Papierkorb (" + TRASH_DAYS + " Tage), der Tisch wird durch den Tisch der Sicherung ersetzt, Einstellungen werden übernommen." + host + " Ein API-Key bleibt unverändert.", "Ersetzen", function () {
         rsState.parsed = p;
         runImport("replace").catch(noop);
       });
