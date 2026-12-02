@@ -7,7 +7,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Block">
-  <meta name="theme-color" content="#c4bbb0">
+  <meta name="theme-color" content="#e6e7ea" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#151618" media="(prefers-color-scheme: dark)">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%23f3efe4' width='64' height='64' rx='12'/%3E%3Cpath stroke='%232a2622' stroke-width='4' stroke-linecap='round' fill='none' d='M16 44l28-28'/%3E%3C/svg%3E">
@@ -805,6 +806,336 @@
     #gen-pop button:disabled { opacity: 0.45; }
     #gen-pop .gen-cost { opacity: 0.7; font-size: 11.5px; margin: 0 0 8px; }
     #gen-pop .gen-cost[hidden], #gen-pop button[hidden] { display: none; }
+
+    /* ============ Politur: ruhige, moderne Optik (nur Darstellung) ============ */
+    :root {
+      color-scheme: light dark;
+      --desk: #e6e7ea;
+      --dot: rgba(24, 28, 36, 0.11);
+      --fg: #1d1d1f;
+      --fg2: rgba(29, 29, 31, 0.6);
+      --glass: rgba(255, 255, 255, 0.8);
+      --glass-solid: rgba(255, 255, 255, 0.92);
+      --hair: rgba(0, 0, 0, 0.09);
+      --btn: rgba(0, 0, 0, 0.055);
+      --btn-hover: rgba(0, 0, 0, 0.09);
+      --field: rgba(0, 0, 0, 0.05);
+      --on-bg: #1d1d1f;
+      --on-fg: #ffffff;
+      --accent: #2f6fed;
+      --accent-soft: rgba(47, 111, 237, 0.13);
+      --danger: #c2382b;
+      --card: #ffffff;
+      --shadow-pop: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 2px 6px rgba(15, 20, 30, 0.06), 0 12px 36px rgba(15, 20, 30, 0.14);
+      --shadow-sheet:
+        0 0 0 0.5px rgba(20, 24, 32, 0.10),
+        0 1px 2px rgba(20, 24, 32, 0.05),
+        0 4px 8px rgba(20, 24, 32, 0.05),
+        0 14px 28px rgba(20, 24, 32, 0.07),
+        0 32px 64px rgba(20, 24, 32, 0.08);
+      --shadow-item: 0 0 0 0.5px rgba(20, 24, 32, 0.10), 0 1px 2px rgba(20, 24, 32, 0.06), 0 6px 16px rgba(20, 24, 32, 0.10);
+      --shadow-item-up: 0 0 0 0.5px rgba(20, 24, 32, 0.10), 0 2px 4px rgba(20, 24, 32, 0.08), 0 16px 36px rgba(20, 24, 32, 0.20);
+      --bar: var(--glass);
+      --r-s: 8px;
+      --r-m: 12px;
+      --r-l: 16px;
+      --r-xl: 24px;
+      --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --desk: #151618;
+        --dot: rgba(255, 255, 255, 0.075);
+        --fg: #f5f5f7;
+        --fg2: rgba(245, 245, 247, 0.62);
+        --glass: rgba(44, 45, 49, 0.78);
+        --glass-solid: rgba(40, 41, 45, 0.94);
+        --hair: rgba(255, 255, 255, 0.11);
+        --btn: rgba(255, 255, 255, 0.08);
+        --btn-hover: rgba(255, 255, 255, 0.13);
+        --field: rgba(255, 255, 255, 0.07);
+        --on-bg: #f5f5f7;
+        --on-fg: #1d1d1f;
+        --accent: #6ea0ff;
+        --accent-soft: rgba(110, 160, 255, 0.2);
+        --danger: #ff8d7e;
+        --card: #2b2c30;
+        --shadow-pop: 0 0 0 0.5px rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.3), 0 12px 36px rgba(0, 0, 0, 0.45);
+        --shadow-sheet:
+          0 0 0 0.5px rgba(255, 255, 255, 0.10),
+          0 1px 2px rgba(0, 0, 0, 0.3),
+          0 6px 12px rgba(0, 0, 0, 0.3),
+          0 20px 40px rgba(0, 0, 0, 0.35),
+          0 40px 80px rgba(0, 0, 0, 0.35);
+        --shadow-item: 0 0 0 0.5px rgba(255, 255, 255, 0.10), 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.4);
+        --shadow-item-up: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 2px 4px rgba(0, 0, 0, 0.4), 0 16px 36px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    html, body {
+      background: var(--desk);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      letter-spacing: -0.006em;
+    }
+    #desk {
+      background-color: var(--desk);
+      background-image: radial-gradient(circle at center, var(--dot) 0.9px, transparent 1.3px);
+      background-size: 24px 24px;
+    }
+    #bind { display: none; }
+    #sheet { border-radius: 4px; box-shadow: var(--shadow-sheet); }
+    #paper { border-radius: 4px; }
+    #guide { border-radius: 4px; }
+    #sheet.drop-target { box-shadow: 0 0 0 3px var(--accent), var(--shadow-sheet); }
+    #cursor { border-color: rgba(30, 30, 34, 0.5); background: rgba(255, 255, 255, 0.1); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); }
+
+    /* gemeinsame Glas-Flächen */
+    #bar, .pop-dark, #gen-pop, #dev {
+      background: var(--glass);
+      color: var(--fg);
+      border: 0.5px solid var(--hair);
+      -webkit-backdrop-filter: saturate(160%) blur(20px);
+      backdrop-filter: saturate(160%) blur(20px);
+      box-shadow: var(--shadow-pop);
+    }
+    button { font-family: inherit; }
+
+    /* Werkzeugleiste */
+    #bar {
+      gap: 4px;
+      padding: 6px;
+      border-radius: var(--r-xl);
+      max-width: calc(100vw - 16px - var(--safe-l) - var(--safe-r));
+      bottom: calc(16px + var(--safe-b));
+    }
+    #bar button {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      color: var(--fg);
+      transition: background-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.16s var(--ease), opacity 0.16s;
+    }
+    #bar button.mini {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      color: var(--fg2);
+    }
+    #bar button svg { width: 24px; height: 24px; }
+    #bar button.mini svg { width: 22px; height: 22px; }
+    #bar button#btn-gen svg { width: 24px; height: 24px; }
+    #btn-pencil svg { translate: 0.5px -0.5px; }
+    #btn-gen svg { translate: -0.5px 0; }
+    @media (hover: hover) {
+      #bar button:hover:not(:disabled):not(.on) { background: var(--btn); color: var(--fg); }
+    }
+    #bar button.on {
+      background: var(--on-bg);
+      color: var(--on-fg);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+    #bar button:disabled { opacity: 0.3; }
+    #bar button:active:not(:disabled) { transform: scale(0.95); }
+    #bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    #bar .sep { height: 24px; background: var(--hair); margin: 0 4px; }
+
+    /* Bestätigen */
+    #confirm { background: rgba(10, 12, 16, 0.32); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+    #confirm .box {
+      background: var(--glass-solid);
+      color: var(--fg);
+      border: 0.5px solid var(--hair);
+      border-radius: 20px;
+      padding: 24px 24px 16px;
+      width: min(380px, 100%);
+      box-shadow: var(--shadow-pop);
+    }
+    #confirm p { font-size: 17px; line-height: 1.38; font-weight: 600; letter-spacing: -0.014em; margin-bottom: 20px; }
+    #confirm .actions { gap: 8px; }
+    #confirm button {
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: var(--r-m);
+      font: 600 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      color: var(--fg);
+      background: var(--btn);
+      transition: background-color 0.16s var(--ease), transform 0.16s var(--ease);
+    }
+    #confirm button:active { transform: scale(0.97); }
+    #confirm #confirm-yes { background: var(--on-bg); color: var(--on-fg); }
+
+    /* Hinweise */
+    #toast {
+      top: calc(16px + var(--safe-t));
+      background: var(--glass-solid);
+      color: var(--fg);
+      border: 0.5px solid var(--hair);
+      -webkit-backdrop-filter: saturate(160%) blur(20px);
+      backdrop-filter: saturate(160%) blur(20px);
+      box-shadow: var(--shadow-pop);
+      font-size: 14px;
+      font-weight: 550;
+      padding: 10px 18px;
+      translate: 0 -6px;
+      transition: opacity 0.2s var(--ease), translate 0.2s var(--ease);
+    }
+    #toast.show { translate: 0 0; }
+    #undo-toast {
+      top: calc(64px + var(--safe-t));
+      padding: 4px 4px 4px 18px;
+      gap: 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 550;
+    }
+    #undo-toast button { min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--on-bg); color: var(--on-fg); }
+
+    /* Popover, Tischmenü, Objektleiste */
+    .pop-dark { border-radius: var(--r-l); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+    .pop-dark button {
+      min-height: 44px;
+      border-radius: var(--r-m);
+      padding: 0 14px;
+      font: 550 14px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: var(--btn);
+      color: var(--fg);
+      transition: background-color 0.16s var(--ease), transform 0.16s var(--ease), opacity 0.16s;
+    }
+    @media (hover: hover) { .pop-dark button:hover:not(:disabled):not(.primary) { background: var(--btn-hover); } }
+    .pop-dark button:active:not(:disabled) { transform: scale(0.97); }
+    .pop-dark button.primary { background: var(--on-bg); color: var(--on-fg); }
+    #desk-tools { padding: 6px; gap: 6px; border-radius: 18px; }
+    #desk-tools button { text-align: center; white-space: nowrap; }
+    #desk-menu { width: 248px; padding: 8px; gap: 4px; border-radius: 20px; }
+    #desk-menu .hint { margin: 6px 6px 4px; font-size: 12px; color: var(--fg2); opacity: 1; }
+
+    /* Blätter */
+    #sheets { border-radius: 20px; width: min(360px, calc(100vw - 24px)); }
+    #sheets header { padding: 14px 12px 6px 18px; }
+    #sheets h2 { font-size: 17px; font-weight: 650; letter-spacing: -0.016em; }
+    #sheets header button { width: 44px; height: 44px; border-radius: 999px; font-size: 22px; background: transparent; color: var(--fg2); min-height: 44px; padding: 0; }
+    #sheets-list { padding: 4px 10px 8px; }
+    #sheets .group { color: var(--fg2); opacity: 1; font-size: 11px; letter-spacing: 0.07em; margin: 14px 8px 6px; }
+    .sheet-row { border-radius: 14px; padding: 4px; margin-bottom: 2px; transition: background-color 0.16s var(--ease); }
+    .sheet-row.current { background: var(--accent-soft); }
+    .sheet-row .sheet-open { background: transparent; min-height: 56px; gap: 12px; padding: 2px 4px; text-align: left; font-family: inherit; }
+    .sheet-row .thumb { width: 72px; height: 51px; border-radius: 6px; box-shadow: 0 0 0 0.5px rgba(20, 24, 32, 0.18), 0 1px 2px rgba(20, 24, 32, 0.08); }
+    .sheet-row .nm { font-size: 15px; font-weight: 600; letter-spacing: -0.012em; }
+    .sheet-row .dt { font-size: 12px; color: var(--fg2); opacity: 1; font-weight: 450; }
+    .sheet-row .act { width: 44px; height: 44px; min-height: 44px; padding: 0; background: transparent; color: var(--fg2); border-radius: 999px; }
+    .sheet-row .act.txt { width: auto; padding: 0 12px; font-size: 13px; background: var(--btn); color: var(--fg); border-radius: var(--r-m); }
+    .sheet-row .act svg { width: 20px; height: 20px; }
+    @media (hover: hover) { .sheet-row .act:hover:not(.txt) { background: var(--btn) !important; color: var(--fg); } }
+    .sheet-row input { background: var(--field); color: var(--fg); border: 1px solid var(--accent); border-radius: 10px; padding: 9px 10px; font-size: 16px; outline: none; }
+    #sheets footer { border-top: 0.5px solid var(--hair); padding: 10px 12px 12px; }
+    #sheets footer button { min-height: 48px; }
+
+    /* Generator */
+    #gen-pop { width: min(324px, calc(100vw - 20px)); border-radius: 20px; padding: 12px; }
+    #gen-pop .gen-styles { gap: 8px; margin-bottom: 10px; }
+    #gen-pop .gen-styles button {
+      min-height: 44px;
+      border-radius: var(--r-m);
+      padding: 0 10px;
+      font: 550 13px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: var(--btn);
+      color: var(--fg);
+      transition: background-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.16s var(--ease);
+    }
+    #gen-pop .gen-styles button:active { transform: scale(0.97); }
+    #gen-pop .gen-styles button.on { background: var(--on-bg); color: var(--on-fg); }
+    #gen-prompt {
+      border: 0.5px solid var(--hair);
+      background: var(--field);
+      color: var(--fg);
+      border-radius: var(--r-m);
+      padding: 0 12px;
+      min-height: 44px;
+      font: 16px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      margin-bottom: 10px;
+      outline: none;
+      transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+    }
+    #gen-prompt::placeholder { color: var(--fg2); }
+    #gen-prompt:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    #gen-pop .gen-actions { gap: 8px; }
+    #gen-pop .gen-actions button,
+    #gen-pop .gen-hold {
+      min-height: 44px;
+      border-radius: var(--r-m);
+      padding: 0 14px;
+      font: 600 14px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: var(--btn);
+      color: var(--fg);
+      transition: background-color 0.16s var(--ease), transform 0.16s var(--ease), opacity 0.16s;
+    }
+    #gen-pop .gen-actions button:active:not(:disabled), #gen-pop .gen-hold:active { transform: scale(0.97); }
+    #gen-pop .gen-actions button.primary { background: var(--on-bg); color: var(--on-fg); }
+    #gen-pop .gen-hint { color: var(--fg2); opacity: 1; font-size: 13px; line-height: 1.4; }
+    #gen-pop .gen-cost { color: var(--fg2); opacity: 1; font-size: 12px; margin: 0 0 10px 2px; }
+    #gen-pop .gen-wait-head strong { font-size: 15px; font-weight: 650; letter-spacing: -0.012em; }
+    #gen-pop .gen-steps { color: var(--fg2); opacity: 1; font-size: 13px; }
+    #gen-pop .gen-error { color: var(--danger); font-size: 13px; }
+    .gen-spin { border-color: rgba(120, 124, 132, 0.28); border-top-color: var(--accent); }
+    .gen-box { border: 1.5px dashed var(--accent); border-radius: 4px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55); background: transparent; }
+    .gen-box.selected { border-color: var(--accent); border-style: solid; }
+    .gen-box.waiting { border-style: solid; border-color: var(--accent); }
+    .gen-box.preview { border-color: var(--accent); border-style: solid; box-shadow: 0 6px 24px rgba(20, 24, 32, 0.14); }
+    .gen-box.preview.compare { box-shadow: none; }
+    .gen-box .gen-wait-label { color: var(--fg); font-weight: 550; }
+    .gen-handle {
+      width: 14px; height: 14px; margin: -7px 0 0 -7px;
+      background: #fff; border: 2px solid var(--accent); border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(20, 24, 32, 0.25);
+    }
+    .gen-handle::after { content: ""; position: absolute; inset: -10px; }
+
+    /* Tisch-Objekte */
+    .desk-item {
+      background: var(--card);
+      border-radius: var(--r-s);
+      box-shadow: var(--shadow-item);
+      transition: box-shadow 0.18s var(--ease), outline-color 0.18s var(--ease);
+      outline: 2px solid transparent;
+      outline-offset: 3px;
+    }
+    .desk-item img { border-radius: var(--r-s); }
+    .desk-item.selected { outline-color: var(--accent); }
+    .desk-item.lifted { box-shadow: var(--shadow-item-up); }
+    .desk-item.file { border: 0.5px solid var(--hair); }
+    .desk-card { gap: 8px; padding: 12px 10px; color: var(--fg); font: 600 12.5px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; letter-spacing: -0.008em; }
+    .desk-card svg { width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: var(--btn); opacity: 1; color: var(--fg2); box-sizing: border-box; }
+    .desk-card .ext { font-size: 10px; font-weight: 650; letter-spacing: 0.08em; opacity: 1; color: var(--fg2); background: var(--btn); border-radius: 999px; padding: 2px 7px; }
+    .desk-badge { left: 8px; bottom: 8px; background: rgba(20, 22, 26, 0.72); color: #fff; border-radius: 999px; padding: 3px 7px; font-size: 9.5px; font-weight: 650; }
+    .desk-resize::after { left: 8px; top: 8px; width: 14px; height: 14px; border: 2px solid var(--accent); border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(20, 24, 32, 0.25); }
+
+    /* Entwicklermenü im gleichen Stil */
+    #dev { border-radius: 20px; }
+    #dev h2 { font-weight: 650; }
+    #dev-close { background: var(--btn); color: var(--fg); }
+    #dev-preview-wrap { border: 0.5px solid var(--hair); }
+    #dev .row input[type="range"] { accent-color: var(--accent); }
+    #dev .dev-gen input { background: var(--field); color: var(--fg); border: 0.5px solid var(--hair); }
+    #dev footer { border-top: 0.5px solid var(--hair); }
+    #dev footer button, #dev-import-box button { background: var(--btn); color: var(--fg); font-family: inherit; }
+    #dev footer button.primary, #dev-import-box .primary { background: var(--on-bg); color: var(--on-fg); }
+    #dev-import-box { background: rgba(10, 12, 16, 0.32); }
+    #dev-import-box .box { background: var(--glass-solid); color: var(--fg); border: 0.5px solid var(--hair); border-radius: 20px; }
+    #dev-import-box textarea { background: var(--field); color: var(--fg); border: 0.5px solid var(--hair); }
+
+    /* Bewegung: kurz und leise */
+    @keyframes pop-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes box-in { from { opacity: 0; scale: 0.97; } to { opacity: 1; scale: 1; } }
+    #gen-pop.open, #desk-menu.open, #sheets.open, #desk-tools.open, #undo-toast.show, #dev.open { animation: pop-in 0.18s var(--ease); }
+    #confirm.show, #dev-import-box.open { animation: fade-in 0.16s ease-out; }
+    #confirm.show .box { animation: box-in 0.2s var(--ease); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+      .gen-spin { animation: gen-spin 2s linear infinite !important; }
+    }
   </style>
 
 </head>
@@ -820,19 +1151,19 @@
   <div id="cursor" aria-hidden="true"></div>
   <nav id="bar" aria-label="Werkzeuge">
     <button type="button" id="btn-pencil" class="on" title="Bleistift (B)" aria-label="Bleistift" aria-pressed="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M14.5 4.5l5 5L8 21H3v-5L14.5 4.5z"/>
         <path d="M12.5 6.5l5 5"/>
       </svg>
     </button>
     <button type="button" id="btn-eraser" title="Radiergummi (E)" aria-label="Radiergummi" aria-pressed="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M18.5 8.5l-6-6-9 9 6 6 9-9z"/>
         <path d="M6.5 14.5L13 21h8"/>
       </svg>
     </button>
     <button type="button" id="btn-gen" title="Generieren (G)" aria-label="Generieren" aria-pressed="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 20l9.5-9.5"/>
         <path d="M14.5 9.5l3-1 1-3 1 3 3 1-3 1-1 3-1-3-3-1z"/>
         <path d="M8.5 4.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4z"/>
@@ -840,33 +1171,33 @@
     </button>
     <span class="sep"></span>
     <button type="button" class="mini" id="btn-undo" title="Rückgängig" aria-label="Rückgängig" disabled>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M9 7H5v4"/><path d="M5 11c2.2-3.3 5.5-5 9-5a8 8 0 1 1-1 15.9"/>
       </svg>
     </button>
     <button type="button" class="mini" id="btn-redo" title="Wiederholen" aria-label="Wiederholen" disabled>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M15 7h4v4"/><path d="M19 11c-2.2-3.3-5.5-5-9-5A8 8 0 1 0 11 21.9"/>
       </svg>
     </button>
     <button type="button" class="mini" id="btn-clear" title="Blatt leeren" aria-label="Blatt leeren">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 13h8l1-13"/>
       </svg>
     </button>
     <button type="button" class="mini" id="btn-export" title="Teilen / als PNG sichern (nur das Blatt)" aria-label="Teilen oder als PNG sichern">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/>
       </svg>
     </button>
     <span class="sep"></span>
     <button type="button" class="mini" id="btn-desk" title="Tisch: Bilder und Dateien ablegen" aria-label="Tisch" aria-expanded="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="6" width="13" height="13" rx="1.5"/><path d="M8 3h11.5A1.5 1.5 0 0 1 21 4.5V16"/><path d="M3 16l4-4 3 3 2-2 4 4"/>
       </svg>
     </button>
     <button type="button" class="mini" id="btn-sheets" title="Blätter" aria-label="Blätter" aria-expanded="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 8h13v12H4z"/><path d="M7 5h13v12"/>
       </svg>
     </button>
@@ -1105,8 +1436,8 @@
         name: "Block",
         short_name: "Block",
         display: "standalone",
-        background_color: "#c4bbb0",
-        theme_color: "#c4bbb0",
+        background_color: "#e6e7ea",
+        theme_color: "#e6e7ea",
         start_url: ".",
         orientation: "any"
       };
@@ -4117,8 +4448,8 @@
     });
 
     // ----- Sheet list panel -----
-    var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5l5 5L8 21H3v-5L14.5 4.5z"/></svg>';
-    var ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 13h8l1-13"/></svg>';
+    var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5l5 5L8 21H3v-5L14.5 4.5z"/></svg>';
+    var ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 13h8l1-13"/></svg>';
     function fmtTime(ts) {
       if (!ts) return "";
       var d = new Date(ts), now = new Date();
@@ -4447,7 +4778,7 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
     }
 
-    var ICON_FILE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
+    var ICON_FILE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
     function scheduleRenderDesk() {
       if (deskRaf) return;
       deskRaf = requestAnimationFrame(function () { deskRaf = 0; renderDesk(); });
