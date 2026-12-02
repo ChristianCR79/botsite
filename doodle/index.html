@@ -7,8 +7,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Block">
-  <meta name="theme-color" content="#e6e7ea" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#151618" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#e6e7ea">
+  <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%23f3efe4' width='64' height='64' rx='12'/%3E%3Cpath stroke='%232a2622' stroke-width='4' stroke-linecap='round' fill='none' d='M16 44l28-28'/%3E%3C/svg%3E">
@@ -809,7 +809,7 @@
 
     /* ============ Politur: ruhige, moderne Optik (nur Darstellung) ============ */
     :root {
-      color-scheme: light dark;
+      color-scheme: light;
       --desk: #e6e7ea;
       --dot: rgba(24, 28, 36, 0.11);
       --fg: #1d1d1f;
@@ -842,36 +842,6 @@
       --r-xl: 24px;
       --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --desk: #151618;
-        --dot: rgba(255, 255, 255, 0.075);
-        --fg: #f5f5f7;
-        --fg2: rgba(245, 245, 247, 0.62);
-        --glass: rgba(44, 45, 49, 0.78);
-        --glass-solid: rgba(40, 41, 45, 0.94);
-        --hair: rgba(255, 255, 255, 0.11);
-        --btn: rgba(255, 255, 255, 0.08);
-        --btn-hover: rgba(255, 255, 255, 0.13);
-        --field: rgba(255, 255, 255, 0.07);
-        --on-bg: #f5f5f7;
-        --on-fg: #1d1d1f;
-        --accent: #6ea0ff;
-        --accent-soft: rgba(110, 160, 255, 0.2);
-        --danger: #ff8d7e;
-        --card: #2b2c30;
-        --shadow-pop: 0 0 0 0.5px rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.3), 0 12px 36px rgba(0, 0, 0, 0.45);
-        --shadow-sheet:
-          0 0 0 0.5px rgba(255, 255, 255, 0.10),
-          0 1px 2px rgba(0, 0, 0, 0.3),
-          0 6px 12px rgba(0, 0, 0, 0.3),
-          0 20px 40px rgba(0, 0, 0, 0.35),
-          0 40px 80px rgba(0, 0, 0, 0.35);
-        --shadow-item: 0 0 0 0.5px rgba(255, 255, 255, 0.10), 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.4);
-        --shadow-item-up: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 2px 4px rgba(0, 0, 0, 0.4), 0 16px 36px rgba(0, 0, 0, 0.55);
-      }
-    }
-
     html, body {
       background: var(--desk);
       color: var(--fg);
@@ -1136,6 +1106,116 @@
       *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
       .gen-spin { animation: gen-spin 2s linear infinite !important; }
     }
+
+    /* ============ v4: immer helles Licht, Blattstapel, Drehen, Sicherung ============ */
+    :root { color-scheme: light; }
+    html, body { color-scheme: light; }
+    #sheet { box-shadow: none; }
+    #sheet.drop-target { box-shadow: none; }
+    #stack { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+    #stack .stack-layer, #stack .stack-more, #stack .stack-base {
+      position: absolute; inset: 0; display: block; border-radius: 4px;
+    }
+    #stack .stack-base { pointer-events: none; box-shadow: var(--shadow-sheet); }
+    #sheet.drop-target #stack .stack-base { box-shadow: 0 0 0 3px var(--accent), var(--shadow-sheet); }
+    #stack .stack-layer, #stack .stack-more {
+      pointer-events: auto;
+      touch-action: manipulation;
+      appearance: none; -webkit-appearance: none;
+      border: 0; padding: 0; margin: 0;
+      background: #f7f3ea;
+      background-size: cover;
+      background-position: center;
+      box-shadow: 0 0 0 0.5px rgba(20, 24, 32, 0.16), 0 1px 4px rgba(20, 24, 32, 0.12);
+      color: #3a3630;
+      cursor: pointer;
+      font: inherit;
+    }
+    #stack .stack-more { background: #efeae0; }
+    #stack .stack-layer:active, #stack .stack-more:active { filter: brightness(0.97); }
+    #stack .stack-label {
+      position: absolute; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font: 600 11px/1.15 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      letter-spacing: 0.01em;
+      color: #2f2c28;
+      box-sizing: border-box;
+    }
+    #stack.dir-right .stack-label {
+      top: 0; right: 0; bottom: 0; width: 52px;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      padding: 10px 0;
+      background: linear-gradient(to left, rgba(247, 243, 234, 0.04), rgba(247, 243, 234, 0.92) 28%);
+    }
+    #stack.dir-down .stack-label {
+      left: 0; right: 0; bottom: 0; height: 52px;
+      padding: 0 12px;
+      background: linear-gradient(to top, rgba(247, 243, 234, 0.04), rgba(247, 243, 234, 0.92) 28%);
+    }
+    #stack .stack-more .stack-label { font-size: 13px; font-weight: 650; letter-spacing: 0.02em; }
+
+    #btn-compass {
+      position: fixed;
+      top: calc(14px + var(--safe-t));
+      right: calc(14px + var(--safe-r));
+      z-index: 14;
+      width: 48px; height: 48px;
+      padding: 0; border: 0.5px solid var(--hair); border-radius: 50%;
+      display: none; place-items: center;
+      background: var(--glass);
+      -webkit-backdrop-filter: saturate(160%) blur(20px);
+      backdrop-filter: saturate(160%) blur(20px);
+      box-shadow: var(--shadow-pop);
+      color: var(--fg);
+      touch-action: manipulation;
+    }
+    #btn-compass.show { display: grid; animation: fade-in 0.16s ease-out; }
+    #btn-compass:active { transform: scale(0.95); }
+    #btn-compass svg { width: 28px; height: 28px; display: block; }
+    #compass-needle { transform-origin: 50% 50%; transform-box: view-box; }
+
+    .modal {
+      position: fixed; inset: 0; z-index: 22; display: none; align-items: center; justify-content: center;
+      padding: 24px; touch-action: manipulation;
+      background: rgba(10, 12, 16, 0.32);
+      -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    }
+    .modal.show { display: flex; animation: fade-in 0.16s ease-out; }
+    .modal .box {
+      width: min(400px, 100%);
+      max-height: 100%; overflow: auto;
+      background: var(--glass-solid); color: var(--fg);
+      border: 0.5px solid var(--hair); border-radius: 20px;
+      padding: 22px 22px 18px; box-shadow: var(--shadow-pop);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    }
+    .modal.show .box { animation: box-in 0.2s var(--ease); }
+    .modal h3 { margin: 0 0 6px; font-size: 18px; font-weight: 650; letter-spacing: -0.014em; }
+    .modal p { margin: 0 0 12px; font-size: 14px; line-height: 1.42; color: var(--fg2); }
+    .modal .sum { margin: 0 0 14px; font-size: 14.5px; line-height: 1.45; color: var(--fg); font-weight: 550; white-space: pre-line; }
+    .modal .sum.err { color: var(--danger); }
+    .modal .opt { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--fg); }
+    .modal .opt input { width: 20px; height: 20px; accent-color: var(--accent); }
+    .modal .stack { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .modal button {
+      min-height: 46px; padding: 0 16px; border: 0; border-radius: var(--r-m);
+      font: 600 15px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      color: var(--fg); background: var(--btn); text-align: center;
+      transition: background-color 0.16s var(--ease), transform 0.16s var(--ease), opacity 0.16s;
+    }
+    .modal button:active:not(:disabled) { transform: scale(0.98); }
+    .modal button:disabled { opacity: 0.4; }
+    .modal button[hidden] { display: none; }
+    .modal button.primary { background: var(--on-bg); color: var(--on-fg); }
+    .modal button.danger { color: var(--danger); }
+    .modal .note { font-size: 12px; margin: 10px 2px 0; }
+
+    #sheets footer { flex-wrap: wrap; }
+    #sheets footer #sheet-new { flex: 1 1 100%; }
+    #sheets footer .sub { flex: 1 1 0; min-width: 0; font-size: 13px; }
+    #desk-tools #desk-save[hidden] { display: none; }
   </style>
 
 </head>
@@ -1149,6 +1229,13 @@
     </div>
   </div>
   <div id="cursor" aria-hidden="true"></div>
+  <button type="button" id="btn-compass" title="Drehung zurücksetzen" aria-label="Drehung zurücksetzen">
+    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="14" cy="14" r="11.5" opacity="0.4"/>
+      <g id="compass-needle"><path d="M14 4.5l3.4 9.5h-6.8z" fill="#c2382b" stroke="none"/><path d="M14 23.5l-3.4-9.5h6.8z" fill="currentColor" stroke="none" opacity="0.45"/></g>
+      <circle cx="14" cy="14" r="1.3" fill="var(--glass-solid)" stroke="none"/>
+    </svg>
+  </button>
   <nav id="bar" aria-label="Werkzeuge">
     <button type="button" id="btn-pencil" class="on" title="Bleistift (B)" aria-label="Bleistift" aria-pressed="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1211,11 +1298,38 @@
       </div>
     </div>
   </div>
+  <div id="backup" class="modal" role="dialog" aria-modal="true" aria-labelledby="backup-title">
+    <div class="box">
+      <h3 id="backup-title">Alles sichern</h3>
+      <p>Eine Datei mit allen Blättern, dem Tisch und den Einstellungen. Ohne API-Key. Auf dem iPad: „In Dateien sichern“ und iCloud Drive wählen.</p>
+      <p class="sum" id="backup-state" style="color:var(--fg)">Wird erstellt …</p>
+      <label class="opt"><input type="checkbox" id="backup-trash"> Papierkorb mitsichern</label>
+      <div class="stack">
+        <button type="button" id="backup-share" class="primary" disabled>Sichern (Dateien / iCloud)</button>
+        <button type="button" id="backup-dl" disabled>Als Datei laden</button>
+        <button type="button" id="backup-close">Schließen</button>
+      </div>
+    </div>
+  </div>
+  <div id="restore" class="modal" role="dialog" aria-modal="true" aria-labelledby="restore-title">
+    <div class="box">
+      <h3 id="restore-title">Sicherung laden</h3>
+      <p class="sum" id="restore-sum">Datei wird geprüft …</p>
+      <p class="note" id="restore-note" hidden>Zusammenführen fügt nur Fehlendes hinzu und lässt alles Vorhandene unberührt. Ersetzen tauscht Blätter, Tisch und Einstellungen aus.</p>
+      <div class="stack">
+        <button type="button" id="restore-merge" class="primary" disabled>Zusammenführen</button>
+        <button type="button" id="restore-replace" class="danger" disabled>Alles ersetzen …</button>
+        <button type="button" id="restore-cancel">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="restore-file" hidden>
   <div id="toast" role="status"></div>
   <div id="undo-toast" class="pop-dark" role="status"><span id="undo-msg"></span><button type="button" id="undo-btn" class="primary">Rückgängig</button></div>
   <div id="desk-tools" class="pop-dark" role="toolbar" aria-label="Tisch-Objekt">
     <button type="button" id="desk-place" class="primary">Aufs Blatt</button>
     <button type="button" id="desk-open">Öffnen</button>
+    <button type="button" id="desk-save">Sichern</button>
     <button type="button" id="desk-remove">Entfernen</button>
   </div>
   <div id="desk-menu" class="pop-dark" role="menu" aria-label="Tisch">
@@ -1229,7 +1343,7 @@
   <aside id="sheets" class="pop-dark" aria-label="Blätter">
     <header><h2>Blätter</h2><button type="button" id="sheets-close" aria-label="Schließen">&times;</button></header>
     <div id="sheets-list"></div>
-    <footer><button type="button" id="sheet-new" class="primary">Neues Blatt</button></footer>
+    <footer><button type="button" id="sheet-new" class="primary">Neues Blatt</button><button type="button" id="bk-save" class="sub">Alles sichern</button><button type="button" id="bk-load" class="sub">Sicherung laden</button></footer>
   </aside>
   <input type="file" id="desk-photo" accept="image/*" multiple hidden>
   <input type="file" id="desk-anyfile" multiple hidden>
@@ -1427,7 +1541,7 @@
       lastPenAt: 0
     };
 
-    var view = { scale: 1, panX: 0, panY: 0, sheetW: 0, sheetH: 0, baseLeft: 0, baseTop: 0 };
+    var view = { scale: 1, rot: 0, panX: 0, panY: 0, sheetW: 0, sheetH: 0, baseLeft: 0, baseTop: 0 };
 
     function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
@@ -1499,20 +1613,14 @@
       return { x: x, y: y, w: x2 - x, h: y2 - y };
     }
     function visiblePaperRect() {
-      var r = sheet.getBoundingClientRect();
-      var left = Math.max(r.left, 0);
-      var top = Math.max(r.top, 0);
-      var right = Math.min(r.right, window.innerWidth);
-      var bottom = Math.min(r.bottom, window.innerHeight);
-      if (right <= left || bottom <= top) return { x: 0, y: 0, w: PAPER_W, h: PAPER_H };
-      var p0 = screenToPaper(left, top);
-      var p1 = screenToPaper(right, bottom);
-      return clipRectToPaper({
-        x: Math.min(p0.x, p1.x) - 4,
-        y: Math.min(p0.y, p1.y) - 4,
-        w: Math.abs(p1.x - p0.x) + 8,
-        h: Math.abs(p1.y - p0.y) + 8
-      }) || { x: 0, y: 0, w: PAPER_W, h: PAPER_H };
+      // Bildschirm-Ausschnitt -> Blatt-Rechteck (bei Drehung die umschließende Box der vier Ecken)
+      var W = window.innerWidth, H = window.innerHeight;
+      var pts = [screenToPaper(0, 0), screenToPaper(W, 0), screenToPaper(0, H), screenToPaper(W, H)];
+      var l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+      pts.forEach(function (p) { l = Math.min(l, p.x); t = Math.min(t, p.y); r = Math.max(r, p.x); b = Math.max(b, p.y); });
+      var sb = sheetBounds();
+      if (sb.right <= 0 || sb.bottom <= 0 || sb.left >= W || sb.top >= H) return { x: 0, y: 0, w: PAPER_W, h: PAPER_H };
+      return clipRectToPaper({ x: l - 4, y: t - 4, w: (r - l) + 8, h: (b - t) + 8 }) || { x: 0, y: 0, w: PAPER_W, h: PAPER_H };
     }
     function pointDirtyRect(p) {
       var flat = 1 - clamp((p.altitude || Math.PI / 2) / (Math.PI / 2), 0, 1);
@@ -1548,6 +1656,22 @@
       scheduleSave();
     }
 
+    var STACK_MAX = 8;
+    var STACK_STRIP = 52;
+    var STACK_DEPTH = 6;
+    function stackDir() { return window.innerWidth >= window.innerHeight ? "right" : "down"; }
+    function stackStripCount() {
+      if (typeof liveSheets !== "function") return 0;
+      var n = Math.max(0, liveSheets().length - 1);
+      if (n <= 0) return 0;
+      return n > STACK_MAX ? STACK_MAX : n;
+    }
+    function stackPad() {
+      var n = stackStripCount(), dir = stackDir();
+      var prim = n * STACK_STRIP, dep = n ? Math.min(28, STACK_DEPTH * n) : 0;
+      return dir === "right" ? { dir: dir, x: prim, y: dep, n: n } : { dir: dir, x: dep, y: prim, n: n };
+    }
+
     function layout() {
       var barH = bar.getBoundingClientRect().height || 64;
       var cs = getComputedStyle(document.documentElement);
@@ -1559,21 +1683,79 @@
       var sr = inset("--safe-r") || 0;
       var st = inset("--safe-t") || 0;
       var sb = inset("--safe-b") || 0;
+      var pad = stackPad();
       var left = 22 + sl;
-      var right = 22 + sr;
+      var right0 = 22 + sr;
       var top = 22 + st;
-      var bottom = 22 + sb + barH + 8;
-      var availW = Math.max(80, window.innerWidth - left - right);
-      var availH = Math.max(80, window.innerHeight - top - bottom);
+      var bottom0 = 22 + sb + barH + 8;
+      var availW = Math.max(80, window.innerWidth - left - right0);
+      var availH = Math.max(80, window.innerHeight - top - bottom0);
       var aspect = ASPECT_W / ASPECT_H;
-      var w = availW;
+      var fitW = Math.max(80, availW - pad.x);
+      var fitH = Math.max(80, availH - pad.y);
+      var w = fitW;
       var h = w / aspect;
-      if (h > availH) { h = availH; w = h * aspect; }
+      if (h > fitH) { h = fitH; w = h * aspect; }
       view.sheetW = w;
       view.sheetH = h;
-      view.baseLeft = left + (availW - w) / 2;
-      view.baseTop = top + (availH - h) / 2;
+      // Blatt + Stapel als Gruppe zentrieren
+      view.baseLeft = left + (availW - (w + pad.x)) / 2;
+      view.baseTop = top + (availH - (h + pad.y)) / 2;
       applyView();
+      if (typeof syncStack === "function") {
+        state._inLayout = true;
+        syncStack();
+        state._inLayout = false;
+      }
+    }
+
+    function normAngle(a) {
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a <= -Math.PI) a += Math.PI * 2;
+      return a;
+    }
+    var SNAP_DEG = 5;
+    function snapRot(r) {
+      var q = Math.PI / 2, t = Math.round(r / q) * q;
+      return Math.abs(r - t) < SNAP_DEG * Math.PI / 180 ? t : r;
+    }
+    // Ansichts-Transformation: Blatt-Mitte + Drehung + Zoom. Alles Bildschirm<->Blatt läuft hierüber.
+    function viewXform() {
+      return {
+        cx: view.baseLeft + view.panX + view.sheetW / 2,
+        cy: view.baseTop + view.panY + view.sheetH / 2,
+        k: view.sheetW > 0 ? (view.sheetW / PAPER_W) * view.scale : 0,
+        c: Math.cos(view.rot), sn: Math.sin(view.rot)
+      };
+    }
+    function paperToScreen(x, y) {
+      var T = viewXform();
+      var lx = (x - PAPER_W / 2) * T.k, ly = (y - PAPER_H / 2) * T.k;
+      return { x: T.cx + lx * T.c - ly * T.sn, y: T.cy + lx * T.sn + ly * T.c };
+    }
+    function screenToPaper(clientX, clientY) {
+      var T = viewXform();
+      if (!(T.k > 0)) return { x: 0, y: 0 };
+      var dx = clientX - T.cx, dy = clientY - T.cy;
+      return { x: (dx * T.c + dy * T.sn) / T.k + PAPER_W / 2, y: (-dx * T.sn + dy * T.c) / T.k + PAPER_H / 2 };
+    }
+    // Bildschirm-Bounding-Box eines (gedrehten) Blatt-Rechtecks
+    function paperRectBounds(r) {
+      var pts = [paperToScreen(r.x, r.y), paperToScreen(r.x + r.w, r.y), paperToScreen(r.x, r.y + r.h), paperToScreen(r.x + r.w, r.y + r.h)];
+      var l = Infinity, t = Infinity, rr = -Infinity, b = -Infinity;
+      pts.forEach(function (p) { l = Math.min(l, p.x); t = Math.min(t, p.y); rr = Math.max(rr, p.x); b = Math.max(b, p.y); });
+      return { left: l, top: t, right: rr, bottom: b };
+    }
+    function paperRectBox(r) {
+      var c = paperToScreen(r.x + r.w / 2, r.y + r.h / 2), k = viewXform().k;
+      return { cx: c.x, cy: c.y, w: Math.abs(r.w) * k, h: Math.abs(r.h) * k };
+    }
+    function rotCss() { return view.rot ? "rotate(" + view.rot + "rad)" : ""; }
+    // Bildschirm-Verschiebung -> Blatt-Verschiebung (inverse Drehung, Zoom)
+    function screenDeltaToPaper(dx, dy) {
+      var T = viewXform();
+      if (!(T.k > 0)) return { x: 0, y: 0 };
+      return { x: (dx * T.c + dy * T.sn) / T.k, y: (-dx * T.sn + dy * T.c) / T.k };
     }
 
     function applyView() {
@@ -1581,18 +1763,27 @@
       sheet.style.height = view.sheetH + "px";
       sheet.style.left = (view.baseLeft + view.panX) + "px";
       sheet.style.top = (view.baseTop + view.panY) + "px";
-      sheet.style.transform = "scale(" + view.scale + ")";
+      sheet.style.transform = (view.rot ? "rotate(" + view.rot + "rad) " : "") + "scale(" + view.scale + ")";
       sheet.style.transformOrigin = "center center";
+      if (compassEl) {
+        var rotated = Math.abs(view.rot) > 0.0005;
+        compassEl.classList.toggle("show", rotated);
+        compassNeedle.style.transform = "rotate(" + view.rot + "rad)";
+      }
       if (typeof syncGenUI === "function") syncGenUI();
       if (state.desk && typeof renderDesk === "function") renderDesk();
     }
 
     function resetView() {
+      cancelRotAnim();
       view.scale = clamp(1, zoomMin(), zoomMax());
+      view.rot = 0;
       view.panX = 0;
       view.panY = 0;
       applyView();
     }
+
+    function sheetBounds() { return paperRectBounds({ x: 0, y: 0, w: PAPER_W, h: PAPER_H }); }
 
     function clampPan() {
       view.scale = clamp(view.scale, zoomMin(), zoomMax());
@@ -1603,8 +1794,7 @@
         applyView();
         return;
       }
-      applyView();
-      var rect = sheet.getBoundingClientRect();
+      var rect = sheetBounds();
       var margin = 64;
       var dx = 0, dy = 0;
       if (rect.left > window.innerWidth - margin) dx = window.innerWidth - margin - rect.left;
@@ -1615,34 +1805,47 @@
       if (dx || dy) {
         view.panX += dx;
         view.panY += dy;
-        applyView();
       }
-    }
-
-    function screenToPaper(clientX, clientY) {
-      var rect = sheet.getBoundingClientRect();
-      if (rect.width < 1 || rect.height < 1) return { x: 0, y: 0 };
-      return {
-        x: (clientX - rect.left) / rect.width * PAPER_W,
-        y: (clientY - rect.top) / rect.height * PAPER_H
-      };
+      applyView();
     }
 
     function zoomAt(sx, sy, newScale) {
       var p = screenToPaper(sx, sy);
       view.scale = clamp(newScale, zoomMin(), zoomMax());
-      applyView();
-      var rect = sheet.getBoundingClientRect();
-      var nx = rect.left + (p.x / PAPER_W) * rect.width;
-      var ny = rect.top + (p.y / PAPER_H) * rect.height;
-      view.panX += sx - nx;
-      view.panY += sy - ny;
+      var q = paperToScreen(p.x, p.y);
+      view.panX += sx - q.x;
+      view.panY += sy - q.y;
       clampPan();
     }
 
     function paperToScreenRadius(rPaper) {
-      var rect = sheet.getBoundingClientRect();
-      return rPaper * (rect.width / PAPER_W);
+      return rPaper * viewXform().k;
+    }
+
+    // Kompass: Drehung sanft zurücksetzen (um die Bildmitte)
+    function cancelRotAnim() { if (state.rotAnim) { cancelAnimationFrame(state.rotAnim); state.rotAnim = 0; } }
+    function animateResetRot() {
+      cancelRotAnim();
+      if (Math.abs(view.rot) < 1e-4) { view.rot = 0; applyView(); return; }
+      var V = viewportFree();
+      var ax = (V.left + V.right) / 2, ay = (V.top + V.bottom) / 2;
+      var p = screenToPaper(ax, ay);
+      var from = normAngle(view.rot);
+      var reduce = false;
+      try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+      var t0 = performance.now(), dur = reduce ? 0 : 220;
+      function step(now) {
+        var t = dur ? Math.min(1, (now - t0) / dur) : 1;
+        var e = 1 - Math.pow(1 - t, 3);
+        view.rot = t >= 1 ? 0 : from * (1 - e);
+        var q = paperToScreen(p.x, p.y);
+        view.panX += ax - q.x;
+        view.panY += ay - q.y;
+        clampPan();
+        if (t < 1) state.rotAnim = requestAnimationFrame(step);
+        else state.rotAnim = 0;
+      }
+      state.rotAnim = requestAnimationFrame(step);
     }
 
     function showEraserCursor(clientX, clientY) {
@@ -1760,7 +1963,7 @@
       }
       var pt = {
         x: pos.x, y: pos.y, pressure: pressure, rawPressure: rawPress,
-        altitude: tilt.altitude, azimuth: tilt.azimuth,
+        altitude: tilt.altitude, azimuth: view.rot ? tilt.azimuth - view.rot : tilt.azimuth,
         tiltX: tilt.tiltX, tiltY: tilt.tiltY, t: t,
         velocity: velocity, velForWidth: Math.max(velocity, VEL_FLOOR)
       };
@@ -2277,14 +2480,21 @@
       if (state.gestureLocked === src) state.gestureLocked = null;
     }
 
-    function applyPinchFromStart(start, midX, midY, newScale) {
-      view.scale = start.scale;
-      view.panX = start.panX;
-      view.panY = start.panY;
-      applyView();
-      zoomAt(start.midX, start.midY, newScale);
-      view.panX += midX - start.midX;
-      view.panY += midY - start.midY;
+    var ROT_DEAD = 4 * Math.PI / 180;
+    // Zwei-Finger-Geste: Zoom + Verschieben + Drehen um die Mitte der Finger.
+    // g.ax/ay = Blattpunkt unter der Fingermitte beim Start; er bleibt unter den Fingern.
+    function gestureRot(g, accum) {
+      if (Math.abs(accum) > ROT_DEAD) g.rotating = true;
+      if (!g.rotating) return g.rot0;
+      var eff = accum > 0 ? Math.max(0, accum - ROT_DEAD) : Math.min(0, accum + ROT_DEAD);
+      return normAngle(snapRot(g.rot0 + eff));
+    }
+    function applyGesture(g, midX, midY, newScale, accum) {
+      view.scale = newScale;
+      view.rot = gestureRot(g, accum);
+      var q = paperToScreen(g.ax, g.ay);
+      view.panX += midX - q.x;
+      view.panY += midY - q.y;
       clampPan();
     }
 
@@ -2292,12 +2502,17 @@
       if (state.deskDrag) cancelDeskDrag();
       if (!lockGesture("touch")) return;
       cancelDrawing();
+      cancelStackTap();
+      cancelRotAnim();
       var midX = (x0 + x1) / 2;
       var midY = (y0 + y1) / 2;
+      var p = screenToPaper(midX, midY);
       state.gesture = {
         dist: Math.hypot(x0 - x1, y0 - y1) || 1,
         midX: midX, midY: midY,
-        scale: view.scale, panX: view.panX, panY: view.panY,
+        ax: p.x, ay: p.y,
+        scale: view.scale, rot0: view.rot,
+        ang: Math.atan2(y1 - y0, x1 - x0), accum: 0, rotating: false,
         t0: performance.now(), moved: false
       };
     }
@@ -2308,9 +2523,12 @@
       var midX = (x0 + x1) / 2;
       var midY = (y0 + y1) / 2;
       var dist = Math.hypot(x0 - x1, y0 - y1) || 1;
-      if (Math.abs(dist - g.dist) > 8 || Math.hypot(midX - g.midX, midY - g.midY) > 8) g.moved = true;
+      var ang = Math.atan2(y1 - y0, x1 - x0);
+      g.accum += normAngle(ang - g.ang);
+      g.ang = ang;
+      if (Math.abs(dist - g.dist) > 8 || Math.hypot(midX - g.midX, midY - g.midY) > 8 || Math.abs(g.accum) > ROT_DEAD) g.moved = true;
       var newScale = clamp(g.scale * (dist / g.dist), zoomMin(), zoomMax());
-      applyPinchFromStart(g, midX, midY, newScale);
+      applyGesture(g, midX, midY, newScale, g.accum);
     }
 
     function endTwoFingerGesture() {
@@ -2338,6 +2556,7 @@
       endTwoFingerGesture();
     }
 
+    // Safari (Mac-Trackpad / ältere iPads): gesturechange liefert scale und rotation (Grad)
     function onSafariGestureStart(e) {
       if (inChrome(e)) return;
       e.preventDefault();
@@ -2345,9 +2564,11 @@
       if (!lockGesture("safari")) return;
       if (state.deskDrag) cancelDeskDrag();
       cancelDrawing();
+      cancelStackTap();
+      cancelRotAnim();
+      var p = screenToPaper(e.clientX, e.clientY);
       state.safariGesture = {
-        scale: view.scale, panX: view.panX, panY: view.panY,
-        midX: e.clientX, midY: e.clientY,
+        scale: view.scale, rot0: view.rot, ax: p.x, ay: p.y, rotating: false,
         t0: performance.now()
       };
     }
@@ -2357,7 +2578,8 @@
       var g = state.safariGesture;
       if (!g || typeof e.scale !== "number" || state.gestureLocked !== "safari") return;
       var newScale = clamp(g.scale * e.scale, zoomMin(), zoomMax());
-      applyPinchFromStart(g, e.clientX, e.clientY, newScale);
+      var accum = (typeof e.rotation === "number" && isFinite(e.rotation) ? e.rotation : 0) * Math.PI / 180;
+      applyGesture(g, e.clientX, e.clientY, newScale, accum);
     }
 
     function onSafariGestureEnd(e) {
@@ -2394,9 +2616,24 @@
       if (e.pointerType === "pen") state.lastPenAt = performance.now();
       if (inChrome(e)) return;
       if (e.target && e.target.closest && e.target.closest(".desk-item")) return;
+      var onStack = e.target && e.target.closest && e.target.closest("#stack .stack-layer, #stack .stack-more");
+      if (onStack) {
+        // Stift auf einem Streifen: nichts tun (kein Wechsel, kein Zeichnen)
+        if (e.pointerType === "pen") { e.preventDefault(); return; }
+        state.pointers[e.pointerId] = { x: e.clientX, y: e.clientY, type: e.pointerType, t: performance.now() };
+        if (e.pointerType === "touch" && touchCount() >= 2) {
+          cancelStackTap();
+          if (state.genDrag) endGenPointer(e);
+          beginGesture();
+          return;
+        }
+        beginStackTap(e, onStack);
+        return;
+      }
       state.pointers[e.pointerId] = { x: e.clientX, y: e.clientY, type: e.pointerType, t: performance.now() };
       if (e.pointerType === "touch") {
         if (touchCount() >= 2) {
+          cancelStackTap();
           if (state.genDrag) endGenPointer(e);
           beginGesture();
           return;
@@ -2575,7 +2812,7 @@
     });
 
     function inChrome(e) {
-      return !!(e.target && e.target.closest && e.target.closest("#bar, #confirm, #dev, #dev-import-box, #gen-pop, .gen-box, #sheets, #desk-menu, #desk-tools, #undo-toast"));
+      return !!(e.target && e.target.closest && e.target.closest("#bar, #confirm, #backup, #restore, #btn-compass, #dev, #dev-import-box, #gen-pop, .gen-box, #sheets, #desk-menu, #desk-tools, #undo-toast"));
     }
 
     function onWheel(e) {
@@ -2666,10 +2903,6 @@
     state.genDrag = null;
     state.genCompareTimer = 0;
 
-    function paperToScreen(x, y) {
-      var r = sheet.getBoundingClientRect();
-      return { x: r.left + (x / PAPER_W) * r.width, y: r.top + (y / PAPER_H) * r.height };
-    }
     function clampRect(r) {
       var x = r.x, y = r.y, w = r.w, h = r.h;
       if (w < 0) { x += w; w = -w; }
@@ -2743,13 +2976,12 @@
         el.classList.toggle("waiting", o.status === "waiting");
         el.classList.toggle("preview", o.status === "preview");
         el.classList.toggle("compare", !!o._compare);
-        var a = paperToScreen(o.x, o.y);
-        var b = paperToScreen(o.x + o.w, o.y + o.h);
-        var left = Math.min(a.x, b.x), top = Math.min(a.y, b.y);
-        el.style.left = left + "px";
-        el.style.top = top + "px";
-        el.style.width = Math.abs(b.x - a.x) + "px";
-        el.style.height = Math.abs(b.y - a.y) + "px";
+        var bx = paperRectBox(o);
+        el.style.left = (bx.cx - bx.w / 2) + "px";
+        el.style.top = (bx.cy - bx.h / 2) + "px";
+        el.style.width = bx.w + "px";
+        el.style.height = bx.h + "px";
+        el.style.transform = rotCss();
         var img = el.querySelector("img.gen-img");
         if (o.status === "preview" && o.img) {
           if (!img) {
@@ -2829,10 +3061,8 @@
         else { errEl.hidden = true; errEl.textContent = ""; }
       }
       genPop.classList.add("open");
-      var a = paperToScreen(ov.x, ov.y);
-      var b = paperToScreen(ov.x + ov.w, ov.y + ov.h);
-      var left = Math.min(a.x, b.x), top = Math.min(a.y, b.y);
-      var right = Math.max(a.x, b.x), bottom = Math.max(a.y, b.y);
+      var gb = paperRectBounds(ov);
+      var left = gb.left, top = gb.top, right = gb.right, bottom = gb.bottom;
       var pw = genPop.offsetWidth || 292, ph = genPop.offsetHeight || 180;
       var barH = (bar.getBoundingClientRect().height || 64) + 12;
       var x = left;
@@ -2895,9 +3125,8 @@
       if (!ov) return;
       var dx = (e.clientX - d.startX);
       var dy = (e.clientY - d.startY);
-      var rect = sheet.getBoundingClientRect();
-      var sx = PAPER_W / rect.width, sy = PAPER_H / rect.height;
-      var px = dx * sx, py = dy * sy;
+      var dp = screenDeltaToPaper(dx, dy);
+      var px = dp.x, py = dp.y;
       if (Math.hypot(dx, dy) > 7) {
         d.moved = true;
         if (state.genCompareTimer) { clearTimeout(state.genCompareTimer); state.genCompareTimer = 0; }
@@ -4044,7 +4273,7 @@
     });
 
     function persist() {
-      if (state.drawing) return Promise.resolve(0);
+      if (state.drawing || state.busy) return Promise.resolve(0);
       if (!state.sheetId) return Promise.resolve(0);
       var rev = state.rev;
       var rec = {
@@ -4172,11 +4401,13 @@
         if (m.thumb !== n.thumb && sheetThumbUrls[rec.id]) { URL.revokeObjectURL(sheetThumbUrls[rec.id]); delete sheetThumbUrls[rec.id]; }
         Object.keys(n).forEach(function (k) { m[k] = n[k]; });
       } else state.sheetMeta.push(n);
+      syncStack();
       renderSheets();
     }
     function dropMeta(id) {
       state.sheetMeta = state.sheetMeta.filter(function (m) { return m.id !== id; });
       if (sheetThumbUrls[id]) { URL.revokeObjectURL(sheetThumbUrls[id]); delete sheetThumbUrls[id]; }
+      syncStack();
       renderSheets();
     }
     function liveSheets() {
@@ -4290,12 +4521,14 @@
         syncGenUI();
         dbPut("settings", rec.id, "currentSheet").catch(noop);
         renderSheets();
+        if (typeof syncStack === "function") syncStack();
+        if (typeof layout === "function") layout();
         if (!rec.thumb || (keepStrokes && state.strokes.length)) scheduleSave();
         return rec;
       });
     }
 
-    function loadSheets() {
+    function loadSheets(fresh) {
       return dbAll("sheets").then(function (all) {
         all = all || [];
         if (!all.length) return migrateLegacy().then(function (rec) { return [rec]; });
@@ -4303,6 +4536,7 @@
       }).then(function (all) {
         all = purgeTrash(all);
         state.sheetMeta = all.map(metaOf);
+        syncStack();
         return dbGet("settings", "currentSheet").catch(function () { return null; }).then(function (cur) {
           var live = all.filter(function (r) { return !r.trashedAt; });
           var pick = null;
@@ -4312,9 +4546,9 @@
             var now = Date.now();
             pick = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null };
             state.sheetMeta.push(metaOf(pick));
-            return dbPut("sheets", pick).then(function () { return showSheetRecord(pick, true); });
+            return dbPut("sheets", pick).then(function () { return showSheetRecord(pick, !fresh); });
           }
-          return showSheetRecord(pick, true);
+          return showSheetRecord(pick, !fresh);
         });
       });
     }
@@ -4551,10 +4785,8 @@
 
     // ----- Desk (Tisch) -----
     function sheetScreenRect() {
-      var w = view.sheetW * view.scale, h = view.sheetH * view.scale;
-      var l = view.baseLeft + view.panX + (view.sheetW - w) / 2;
-      var t = view.baseTop + view.panY + (view.sheetH - h) / 2;
-      return { left: l, top: t, width: w, height: h, right: l + w, bottom: t + h, k: w / PAPER_W };
+      var b = sheetBounds(), k = viewXform().k;
+      return { left: b.left, top: b.top, width: b.right - b.left, height: b.bottom - b.top, right: b.right, bottom: b.bottom, k: k };
     }
     function deskById(id) {
       for (var i = 0; i < state.desk.length; i++) if (state.desk[i].id === id) return state.desk[i];
@@ -4616,8 +4848,8 @@
         return true;
       }
       function visible(c) {
-        var l = R.left + c.x * k, t = R.top + c.y * k;
-        return l >= V.left && t >= V.top && l + c.w * k <= V.right && t + c.h * k <= V.bottom;
+        var bb = paperRectBounds(c);
+        return bb.left >= V.left && bb.top >= V.top && bb.right <= V.right && bb.bottom <= V.bottom;
       }
       var sizes = [1, 0.75, 0.55];
       var firstFree = null;
@@ -4685,7 +4917,7 @@
           w = opts.rect.w * f; h = opts.rect.h * f;
         }
         if (opts.at) {
-          var px = (opts.at.x - R.left) / k, py = (opts.at.y - R.top) / k;
+          var pp = screenToPaper(opts.at.x, opts.at.y), px = pp.x, py = pp.y;
           it.x = px - w / 2; it.y = py - h / 2; it.w = w; it.h = h;
         } else {
           var spot = findDeskSpot(w, h);
@@ -4819,10 +5051,12 @@
           deskItemsEl.appendChild(el);
         }
         used[id] = true;
-        el.style.left = (R.left + it.x * k) + "px";
-        el.style.top = (R.top + it.y * k) + "px";
-        el.style.width = Math.max(8, it.w * k) + "px";
-        el.style.height = Math.max(8, it.h * k) + "px";
+        var db = paperRectBox(it);
+        el.style.left = (db.cx - Math.max(8, db.w) / 2) + "px";
+        el.style.top = (db.cy - Math.max(8, db.h) / 2) + "px";
+        el.style.width = Math.max(8, db.w) + "px";
+        el.style.height = Math.max(8, db.h) + "px";
+        el.style.transform = rotCss();
         el.style.zIndex = String(it.z || 1);
         el.classList.toggle("selected", state.deskSel === it.id);
         el.classList.toggle("lifted", !!(state.deskDrag && state.deskDrag.id === it.id && state.deskDrag.moved));
@@ -4836,8 +5070,8 @@
       document.getElementById("desk-place").hidden = !deskImageBlob(it);
       document.getElementById("desk-open").hidden = it.kind === "image";
       deskTools.classList.add("open");
-      var R = sheetScreenRect(), k = R.k;
-      var l = R.left + it.x * k, t = R.top + it.y * k, w = it.w * k, h = it.h * k;
+      var ib = paperRectBounds(it);
+      var l = ib.left, t = ib.top, w = ib.right - ib.left, h = ib.bottom - ib.top;
       var tw = deskTools.offsetWidth || 220, th = deskTools.offsetHeight || 44;
       var V = viewportFree();
       var x = clamp(l + w / 2 - tw / 2, 8, window.innerWidth - tw - 8);
@@ -4854,8 +5088,8 @@
       return false;
     }
     function overSheet(x, y) {
-      var R = sheetScreenRect();
-      return x >= R.left && x <= R.right && y >= R.top && y <= R.bottom;
+      var p = screenToPaper(x, y);
+      return p.x >= 0 && p.x <= PAPER_W && p.y >= 0 && p.y <= PAPER_H;
     }
 
     function onDeskDown(e) {
@@ -4891,12 +5125,14 @@
       if (!d.moved) { d.moved = true; deskItemsEl.classList.add("dragging"); }
       var k = d.k || sheetScreenRect().k;
       if (d.mode === "move") {
-        it.x = d.orig.x + dx / k;
-        it.y = d.orig.y + dy / k;
+        var dpd = screenDeltaToPaper(dx, dy);
+        it.x = d.orig.x + dpd.x;
+        it.y = d.orig.y + dpd.y;
         sheet.classList.toggle("drop-target", overSheet(e.clientX, e.clientY) && !!deskImageBlob(it));
       } else {
         var ws = d.orig.w * k, hs = d.orig.h * k;
-        var f = Math.max((ws + dx) / ws, (hs + dy) / hs);
+        var dpr = screenDeltaToPaper(dx, dy);
+        var f = Math.max((ws + dpr.x * k) / ws, (hs + dpr.y * k) / hs);
         var minF = Math.max(40 / ws, 40 / hs);
         f = Math.max(f, minF);
         it.w = d.orig.w * f;
@@ -4975,14 +5211,18 @@
       var V = viewportFree();
       var availW = V.right - V.left, availH = V.bottom - V.top;
       var k1 = view.sheetW / PAPER_W;
-      var s = Math.min(availW / ((maxX - minX) * k1), availH / ((maxY - minY) * k1));
+      var ac = Math.abs(Math.cos(view.rot)), as = Math.abs(Math.sin(view.rot));
+      var bw = maxX - minX, bh = maxY - minY;
+      var ew = bw * ac + bh * as, eh = bw * as + bh * ac;
+      var s = Math.min(availW / (ew * k1), availH / (eh * k1));
       s = clamp(s, zoomMin(), Math.max(1, zoomMin()));
       view.scale = s;
-      var k = k1 * s;
       var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
       var tx = V.left + availW / 2, ty = V.top + availH / 2;
-      view.panX = tx - cx * k - view.baseLeft - view.sheetW * (1 - s) / 2;
-      view.panY = ty - cy * k - view.baseTop - view.sheetH * (1 - s) / 2;
+      view.panX = 0; view.panY = 0;
+      var q = paperToScreen(cx, cy);
+      view.panX = tx - q.x;
+      view.panY = ty - q.y;
       applyView();
     }
 
@@ -5055,7 +5295,7 @@
       var t = e.target;
       if (!t || !t.closest) return;
       if (deskMenu.classList.contains("open") && !t.closest("#desk-menu, #btn-desk")) closeDeskMenu();
-      if (sheetsEl.classList.contains("open") && !t.closest("#sheets, #btn-sheets, #confirm, #undo-toast")) closeSheets();
+      if (sheetsEl.classList.contains("open") && !t.closest("#sheets, #btn-sheets, #confirm, #backup, #restore, #undo-toast")) closeSheets();
       if (state.deskSel && !t.closest(".desk-item, #desk-tools, #undo-toast")) { state.deskSel = null; renderDesk(); }
     }, true);
 
@@ -5115,6 +5355,546 @@
     });
     window.addEventListener("online", function () { syncGenUI(); });
 
+    // ---------- Stapel, Kompass, Sicherung ----------
+    state.busy = false;
+    state.rotAnim = 0;
+    var compassEl = document.getElementById("btn-compass");
+    var compassNeedle = document.getElementById("compass-needle");
+    compassEl.addEventListener("click", function () { animateResetRot(); });
+
+    // Blattstapel: andere Blätter schauen weit genug heraus, dass man sie mit dem Finger antippen kann.
+    // Liegt im Blatt-Element, damit Zoom und Drehung mitgehen. Niemals im Export.
+    var stackEl = document.createElement("div");
+    stackEl.id = "stack";
+    stackEl.setAttribute("aria-label", "Andere Blätter");
+    sheet.insertBefore(stackEl, sheet.firstChild);
+    var stackBase = document.createElement("i");
+    stackBase.className = "stack-base";
+    stackEl.appendChild(stackBase);
+    var stackSig = "";
+    var stackTap = null;
+    function stackOthers() {
+      return liveSheets().filter(function (m) { return m.id !== state.sheetId; })
+        .sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    }
+    function stackOffset(i, dir) {
+      var prim = (i + 1) * STACK_STRIP, dep = Math.min(28, (i + 1) * STACK_DEPTH);
+      return dir === "right" ? "translate(" + prim + "px, " + dep + "px)" : "translate(" + dep + "px, " + prim + "px)";
+    }
+    function fillStackLayer(el, m, i, dir, more) {
+      el.className = more ? "stack-more" : "stack-layer";
+      el.setAttribute("type", "button");
+      el.setAttribute("data-id", more ? "" : m.id);
+      if (more) el.setAttribute("data-more", String(more));
+      else el.removeAttribute("data-more");
+      el.style.transform = stackOffset(i, dir);
+      el.style.zIndex = String(-1 - i);
+      var label = el.querySelector(".stack-label");
+      if (!label) { label = document.createElement("span"); label.className = "stack-label"; el.appendChild(label); }
+      if (more) {
+        el.style.backgroundImage = "none";
+        el.setAttribute("aria-label", more + " weitere Blätter öffnen");
+        label.textContent = "+" + more;
+      } else {
+        var u = thumbUrl(m);
+        el.style.backgroundImage = u ? "url(" + u + ")" : "none";
+        el.style.backgroundColor = "#f7f3ea";
+        el.setAttribute("aria-label", "Zu „" + (m.name || "Blatt") + "“ wechseln");
+        label.textContent = m.name || "Blatt";
+      }
+    }
+    function syncStack() {
+      if (!stackEl || typeof liveSheets !== "function") return;
+      var dir = stackDir();
+      var others = stackOthers();
+      var more = 0, show = others;
+      if (others.length > STACK_MAX) { show = others.slice(0, STACK_MAX - 1); more = others.length - show.length; }
+      var ids = show.map(function (m) { return m.id + ":" + (m.name || "") + ":" + (m.thumb ? "1" : "0"); }).join("|") + (more ? "|+" + more : "");
+      var sig = dir + "#" + ids;
+      stackEl.classList.toggle("dir-right", dir === "right");
+      stackEl.classList.toggle("dir-down", dir === "down");
+      if (sig === stackSig) {
+        // Offsets neu setzen (Richtung/Breite bleibt, Transform bleibt gleich)
+        return;
+      }
+      stackSig = sig;
+      Array.prototype.slice.call(stackEl.querySelectorAll(".stack-layer, .stack-more")).forEach(function (el) { el.remove(); });
+      var layers = [];
+      show.forEach(function (m, i) {
+        var el = document.createElement("button");
+        fillStackLayer(el, m, i, dir, 0);
+        layers.push(el);
+      });
+      if (more) {
+        var extra = document.createElement("button");
+        fillStackLayer(extra, null, show.length, dir, more);
+        layers.push(extra);
+      }
+      // weit hinten zuerst einfügen, damit die nächsten Streifen oben liegen
+      for (var i = layers.length - 1; i >= 0; i--) stackEl.insertBefore(layers[i], stackBase);
+      var n = layers.length;
+      if (n !== state._stackN) {
+        state._stackN = n;
+        if (!state._inLayout) layout();
+      }
+    }
+    function cancelStackTap() { stackTap = null; }
+    function beginStackTap(e, el) {
+      stackTap = { pointerId: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, t: performance.now(), el: el };
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    function endStackTap(e) {
+      var t = stackTap;
+      if (!t || (e && t.pointerId !== e.pointerId)) return;
+      stackTap = null;
+      if (!t.el || !e) return;
+      if (state.gesture || state.gestureLocked) return;
+      if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) return;
+      if (performance.now() - t.t > 700) return;
+      if (t.type === "pen") return;
+      var more = t.el.classList.contains("stack-more");
+      var id = t.el.getAttribute("data-id");
+      if (more) { openSheets(); return; }
+      if (id) switchSheet(id);
+    }
+    stackEl.addEventListener("pointerup", endStackTap);
+    stackEl.addEventListener("pointercancel", function () { cancelStackTap(); });
+    window.addEventListener("pointerup", endStackTap);
+    window.addEventListener("pointercancel", function (e) {
+      if (stackTap && (!e || e.pointerId === stackTap.pointerId)) cancelStackTap();
+    });
+
+    function byId(id) { return document.getElementById(id); }
+    function pad2(n) { return (n < 10 ? "0" : "") + n; }
+    function dateStamp(d) { d = d || new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+    function fmtSize(n) {
+      if (n >= 1048576) return (n / 1048576).toFixed(n >= 10485760 ? 0 : 1) + " MB";
+      return Math.max(1, Math.round(n / 1024)) + " KB";
+    }
+    function extFromMime(m) {
+      m = String(m || "").toLowerCase();
+      var map = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif", "image/bmp": "bmp", "application/pdf": "pdf", "text/plain": "txt" };
+      return map[m] || "";
+    }
+    function shareFileOrDownload(file, title) {
+      var data = { files: [file], title: title || file.name };
+      var can = false;
+      try { can = !!navigator.share && (!navigator.canShare || navigator.canShare(data)); } catch (e) { can = false; }
+      if (can) {
+        return navigator.share(data).then(function () { return "share"; }).catch(function (err) {
+          if (err && err.name === "AbortError") return "cancel";
+          downloadBlob(file, file.name);
+          toast("Als Datei gesichert");
+          return "download";
+        });
+      }
+      downloadBlob(file, file.name);
+      toast("Als Datei gesichert");
+      return Promise.resolve("download");
+    }
+
+    // --- Einzelne Tisch-Datei zurücksichern ---
+    function saveDeskItemToFile(it) {
+      var name = String(it.name || "Datei").replace(/[\\\/:*?"<>|]+/g, "").trim() || "Datei";
+      var mime = it.mime || (it.blob && it.blob.type) || "application/octet-stream";
+      if (!/\.[a-z0-9]{1,6}$/i.test(name)) {
+        var ex = extFromMime(mime);
+        if (ex) name += "." + ex;
+      }
+      var file;
+      try { file = new File([it.blob], name, { type: mime }); } catch (e) { downloadBlob(it.blob, name); return Promise.resolve("download"); }
+      return shareFileOrDownload(file, name);
+    }
+    byId("desk-save").addEventListener("click", function () {
+      var it = deskById(state.deskSel);
+      if (it) saveDeskItemToFile(it);
+    });
+
+    // --- Format: "BLKDOODL" + uint32 LE Kopfzeilen-Länge + JSON-Kopf + Binärdaten (Blobs unverändert, kein Base64) ---
+    var BK_MAGIC = "BLKDOODL";
+    var BK_FORMAT = "block-doodle-backup";
+    var BK_MAX_HEADER = 48 * 1024 * 1024;
+    var BK_MAX_FILE = 4 * 1024 * 1024 * 1024;
+    var bkState = { blob: null, name: "", token: 0 };
+    var rsState = { parsed: null, busy: false };
+
+    function bkFail(msg) { var e = new Error(msg); e.bk = true; return e; }
+
+    function buildBackup(opts) {
+      opts = opts || {};
+      return flushSave().then(function () { return Promise.all([dbAll("sheets"), dbAll("desk")]); }).then(function (r) {
+        var sheets = (r[0] || []).filter(function (s) { return opts.trash || !s.trashedAt; })
+          .sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+        var desk = (r[1] || []).slice().sort(function (a, b) { return (a.z || 0) - (b.z || 0); });
+        var parts = [], offset = 0;
+        function ref(b) {
+          if (!b || !b.size) return null;
+          var o = offset;
+          parts.push(b);
+          offset += b.size;
+          return { o: o, l: b.size, t: String(b.type || "") };
+        }
+        var header = {
+          format: BK_FORMAT, version: 1, app: "Block", createdAt: Date.now(), includesTrash: !!opts.trash,
+          sheets: [], desk: [],
+          // bewusst KEIN apiKey: nur die Adresse des Generators
+          settings: { params: snapshotParams(), endpoint: String((state.generator && state.generator.endpoint) || ""), grid: !!state.ui.grid, currentSheet: state.sheetId || "" }
+        };
+        sheets.forEach(function (s) {
+          var items = (s.overlays && s.overlays.items) || [];
+          header.sheets.push({
+            id: s.id, name: s.name, createdAt: s.createdAt || 0, updatedAt: s.updatedAt || 0, trashedAt: s.trashedAt || 0, clearedFrom: s.clearedFrom || "",
+            blob: ref(s.blob), thumb: ref(s.thumb),
+            overlays: items.map(function (it) {
+              return { id: it.id, status: it.status, x: it.x, y: it.y, w: it.w, h: it.h, style: it.style || "", prompt: it.prompt || "", aspect: it.aspect || "", source: it.source || "",
+                image: ref(it.image), sketch: ref(it.sketch) };
+            })
+          });
+        });
+        desk.forEach(function (d) {
+          header.desk.push({ id: d.id, kind: d.kind, name: d.name, mime: d.mime || "", size: d.size || 0, x: d.x, y: d.y, w: d.w, h: d.h, z: d.z || 0,
+            aspect: d.aspect || 0, createdAt: d.createdAt || 0, src: d.src || "", blob: ref(d.blob), thumb: ref(d.thumb) });
+        });
+        header.dataLength = offset;
+        var head = new TextEncoder().encode(JSON.stringify(header));
+        var prefix = new Uint8Array(12);
+        for (var i = 0; i < 8; i++) prefix[i] = BK_MAGIC.charCodeAt(i);
+        new DataView(prefix.buffer).setUint32(8, head.length, true);
+        var blob = new Blob([prefix, head].concat(parts), { type: "application/octet-stream" });
+        return { blob: blob, header: header, size: blob.size };
+      });
+    }
+
+    function parseBackup(file) {
+      if (!file || typeof file.size !== "number" || typeof file.slice !== "function") return Promise.reject(bkFail("Keine Datei gewählt"));
+      if (file.size < 24) return Promise.reject(bkFail("Die Datei ist zu klein für eine Sicherung"));
+      if (file.size > BK_MAX_FILE) return Promise.reject(bkFail("Die Datei ist zu groß (über 4 GB)"));
+      return file.slice(0, 12).arrayBuffer().then(function (buf) {
+        var u = new Uint8Array(buf), magic = "";
+        for (var i = 0; i < 8; i++) magic += String.fromCharCode(u[i]);
+        if (magic !== BK_MAGIC) throw bkFail("Das ist keine Block-Sicherung (.doodle)");
+        var hlen = new DataView(buf).getUint32(8, true);
+        if (hlen < 2 || hlen > BK_MAX_HEADER || 12 + hlen > file.size) throw bkFail("Sicherung beschädigt (Kopfzeile)");
+        return file.slice(12, 12 + hlen).arrayBuffer().then(function (hb) {
+          var raw;
+          try { raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(hb)); } catch (e) { throw bkFail("Sicherung beschädigt (Kopfzeile unlesbar)"); }
+          var p = { file: file, base: 12 + hlen, header: bkValidate(raw, file.size - 12 - hlen) };
+          return bkCheckSheets(p).then(function () { return p; });
+        });
+      });
+    }
+
+    function bkStr(v, max) { return typeof v === "string" ? v.slice(0, max) : ""; }
+    function bkNum(v, def, lo, hi) { v = Number(v); return isFinite(v) ? clamp(v, lo, hi) : def; }
+    function bkId(v) { v = bkStr(v, 80); return /^[A-Za-z0-9_-]{1,80}$/.test(v) ? v : ""; }
+    function bkMime(v) { v = bkStr(v, 100); return /^[A-Za-z0-9.+-]+\/[A-Za-z0-9.+-]+$/.test(v) ? v : ""; }
+    function bkRef(r, dataLen) {
+      if (r === null || r === undefined) return null;
+      if (typeof r !== "object" || !Number.isInteger(r.o) || !Number.isInteger(r.l) || r.o < 0 || r.l < 0 || r.o + r.l > dataLen) throw bkFail("Sicherung beschädigt (Verweis außerhalb der Datei)");
+      return r.l ? { o: r.o, l: r.l, t: bkMime(r.t) } : null;
+    }
+    function bkValidate(h, dataLen) {
+      if (!h || typeof h !== "object" || h.format !== BK_FORMAT) throw bkFail("Das ist keine Block-Sicherung");
+      if (!Number.isInteger(h.version) || h.version < 1) throw bkFail("Unbekannte Version der Sicherung");
+      if (h.version > 1) throw bkFail("Die Sicherung stammt von einer neueren Version der App");
+      if (h.dataLength !== dataLen) throw bkFail("Die Sicherung ist unvollständig oder beschädigt (Größe passt nicht)");
+      if (!Array.isArray(h.sheets) || !Array.isArray(h.desk)) throw bkFail("Sicherung beschädigt (Inhalt fehlt)");
+      if (h.sheets.length > 1000 || h.desk.length > 3000) throw bkFail("Sicherung hat unplausibel viele Einträge");
+      var out = { version: 1, createdAt: bkNum(h.createdAt, 0, 0, 4e12), includesTrash: !!h.includesTrash, sheets: [], desk: [], settings: {} };
+      var seen = Object.create(null);
+      h.sheets.forEach(function (s) {
+        var id = s && bkId(s.id);
+        if (!id || seen[id]) throw bkFail("Sicherung beschädigt (Blatt-ID)");
+        seen[id] = 1;
+        var items = Array.isArray(s.overlays) ? s.overlays.slice(0, 50) : [];
+        out.sheets.push({
+          id: id, name: bkStr(s.name, 60) || "Blatt", createdAt: bkNum(s.createdAt, 0, 0, 4e12), updatedAt: bkNum(s.updatedAt, 0, 0, 4e12),
+          trashedAt: bkNum(s.trashedAt, 0, 0, 4e12), clearedFrom: bkId(s.clearedFrom),
+          blob: bkRef(s.blob, dataLen), thumb: bkRef(s.thumb, dataLen),
+          overlays: items.filter(function (o) { return o && typeof o === "object"; }).map(function (o) {
+            return { id: bkId(o.id) || "", status: o.status === "preview" ? "preview" : "waiting",
+              x: bkNum(o.x, 0, -1e6, 1e6), y: bkNum(o.y, 0, -1e6, 1e6), w: bkNum(o.w, 100, 1, 1e6), h: bkNum(o.h, 100, 1, 1e6),
+              style: bkStr(o.style, 40), prompt: bkStr(o.prompt, 400), aspect: bkStr(o.aspect, 20), source: bkStr(o.source, 20),
+              image: bkRef(o.image, dataLen), sketch: bkRef(o.sketch, dataLen) };
+          })
+        });
+      });
+      var seenD = Object.create(null);
+      h.desk.forEach(function (d) {
+        var id = d && bkId(d.id);
+        if (!id || seenD[id]) throw bkFail("Sicherung beschädigt (Tisch-ID)");
+        seenD[id] = 1;
+        var blob = bkRef(d.blob, dataLen);
+        if (!blob) return;
+        out.desk.push({ id: id, kind: d.kind === "image" ? "image" : "file", name: bkStr(d.name, 200) || "Datei", mime: bkMime(d.mime), size: bkNum(d.size, blob.l, 0, 1e12),
+          x: bkNum(d.x, 0, -1e7, 1e7), y: bkNum(d.y, 0, -1e7, 1e7), w: bkNum(d.w, 200, 8, 1e6), h: bkNum(d.h, 200, 8, 1e6), z: bkNum(d.z, 1, 0, 1e9),
+          aspect: bkNum(d.aspect, 0, 0, 1e4), createdAt: bkNum(d.createdAt, 0, 0, 4e12), src: bkStr(d.src, 20), blob: blob, thumb: bkRef(d.thumb, dataLen) });
+      });
+      var st = h.settings && typeof h.settings === "object" ? h.settings : {};
+      var ep = bkStr(st.endpoint, 500).trim();
+      out.settings = {
+        params: st.params && typeof st.params === "object" ? st.params : null,
+        endpoint: /^https:\/\/[^\s]+$/i.test(ep) ? ep : "",
+        grid: !!st.grid,
+        currentSheet: bkId(st.currentSheet)
+      };
+      return out;
+    }
+    function bkCheckSheets(p) {
+      var chain = Promise.resolve();
+      p.header.sheets.forEach(function (s) {
+        if (!s.blob) return;
+        chain = chain.then(function () {
+          return p.file.slice(p.base + s.blob.o, p.base + s.blob.o + 8).arrayBuffer().then(function (b) {
+            var u = new Uint8Array(b), sig = [137, 80, 78, 71, 13, 10, 26, 10];
+            for (var i = 0; i < 8; i++) if (u[i] !== sig[i]) throw bkFail("Sicherung beschädigt (Blatt „" + s.name + "“ ist kein Bild)");
+          });
+        });
+      });
+      return chain;
+    }
+    function bkSlice(p, ref) { return ref ? p.file.slice(p.base + ref.o, p.base + ref.o + ref.l, ref.t) : null; }
+    function bkSheetRecord(p, s, id, name) {
+      var cutoff = Date.now() - (TRASH_DAYS - 1) * 86400000;
+      return {
+        id: id, name: name, createdAt: s.createdAt || Date.now(), updatedAt: s.updatedAt || Date.now(),
+        trashedAt: s.trashedAt ? Math.max(s.trashedAt, cutoff) : 0, clearedFrom: s.clearedFrom || "",
+        blob: bkSlice(p, s.blob), thumb: bkSlice(p, s.thumb),
+        overlays: s.overlays.length ? { version: 1, items: s.overlays.map(function (o) {
+          return { id: o.id || ("g" + (genId++)), status: o.image ? o.status : "waiting", x: o.x, y: o.y, w: o.w, h: o.h, style: o.style, prompt: o.prompt, aspect: o.aspect, source: o.source,
+            image: bkSlice(p, o.image), sketch: bkSlice(p, o.sketch) };
+        }) } : null
+      };
+    }
+    function bkDeskRecord(p, d, z) {
+      return { id: d.id, kind: d.kind, name: d.name, mime: d.mime, size: d.size, blob: bkSlice(p, d.blob), thumb: bkSlice(p, d.thumb),
+        x: d.x, y: d.y, w: d.w, h: d.h, z: z, aspect: d.aspect, createdAt: d.createdAt || Date.now(), src: d.src || "import" };
+    }
+    function resetDeskMemory() {
+      state.desk.forEach(function (d) { if (d.url) { try { URL.revokeObjectURL(d.url); } catch (e) {} } });
+      state.desk = [];
+      state.deskSel = null;
+      state.deskDrag = null;
+      deskItemsEl.textContent = "";
+    }
+
+    function digestBlob(b) {
+      return b.arrayBuffer().then(function (buf) { return crypto.subtle.digest("SHA-256", buf); }).then(function (d) {
+        var u = new Uint8Array(d), s = "";
+        for (var i = 0; i < u.length; i++) s += (u[i] < 16 ? "0" : "") + u[i].toString(16);
+        return s;
+      });
+    }
+    // gleiches Blatt (gleiche ID, gleicher Inhalt)? Dann beim Zusammenführen überspringen.
+    function sameSheetContent(cur, p, s) {
+      var a = cur.blob || null, b = bkSlice(p, s.blob);
+      var ovA = (cur.overlays && cur.overlays.items) ? cur.overlays.items.length : 0;
+      if (ovA !== s.overlays.length) return Promise.resolve(false);
+      if (!a && !b) return Promise.resolve(true);
+      if (!a || !b || a.size !== b.size) return Promise.resolve(false);
+      if (!(window.crypto && crypto.subtle)) return Promise.resolve(false);
+      return Promise.all([digestBlob(a), digestBlob(b)]).then(function (h) { return h[0] === h[1]; }).catch(function () { return false; });
+    }
+
+    // mode: "merge" | "replace"
+    function importBackup(p, mode, progress) {
+      progress = progress || noop;
+      var h = p.header, res = { sheets: 0, skipped: 0, copies: 0, desk: 0 };
+      var total = h.sheets.length + h.desk.length, done = 0;
+      function tick(msg) { done++; progress(msg + " (" + done + "/" + total + ")"); }
+      return flushSave().then(function () { return dbAll("sheets"); }).then(function (existing) {
+        existing = existing || [];
+        var byId = Object.create(null);
+        existing.forEach(function (r) { byId[r.id] = r; });
+        var chain = Promise.resolve();
+        if (mode === "replace") {
+          state.busy = true;
+          var inBackup = Object.create(null);
+          h.sheets.forEach(function (s) { inBackup[s.id] = 1; });
+          existing.forEach(function (r) {
+            if (!r.trashedAt && !inBackup[r.id]) {
+              chain = chain.then(function () { r.trashedAt = Date.now(); return dbPut("sheets", r); });
+            }
+          });
+          h.sheets.forEach(function (s) {
+            chain = chain.then(function () { return dbPut("sheets", bkSheetRecord(p, s, s.id, s.name)); }).then(function () { res.sheets++; tick("Blätter"); });
+          });
+          chain = chain.then(function () { return dbOp("desk", "readwrite", function (st) { return st.clear(); }); });
+          h.desk.forEach(function (d) {
+            chain = chain.then(function () { return dbPut("desk", bkDeskRecord(p, d, d.z)); }).then(function () { res.desk++; tick("Tisch"); });
+          });
+          chain = chain.then(function () {
+            var st = h.settings, jobs = [];
+            if (st.params) { applyParams({ version: 1, params: st.params }); jobs.push(saveParams().catch(noop)); }
+            if (st.endpoint) { state.generator.endpoint = st.endpoint; jobs.push(saveGenerator()); }
+            jobs.push(dbPut("settings", { grid: !!st.grid }, "ui").catch(noop));
+            var cur = null;
+            h.sheets.forEach(function (s) { if (s.id === st.currentSheet && !s.trashedAt) cur = s.id; });
+            if (cur) jobs.push(dbPut("settings", cur, "currentSheet").catch(noop));
+            return Promise.all(jobs);
+          }).then(function () {
+            resetDeskMemory();
+            state.ui.grid = !!h.settings.grid;
+            guideEl.classList.toggle("show", state.ui.grid);
+            return loadDesk();
+          }).then(function () { return loadSheets(true); }).then(function () {
+            resetView();
+            state.busy = false;
+            syncStack();
+            return res;
+          }).catch(function (err) { state.busy = false; throw err; });
+          return chain;
+        }
+        // Zusammenführen: nur Fehlendes hinzufügen, Vorhandenes bleibt
+        h.sheets.forEach(function (s) {
+          chain = chain.then(function () {
+            var cur = byId[s.id], id = s.id, name = s.name;
+            var same = cur ? sameSheetContent(cur, p, s) : Promise.resolve(false);
+            return same.then(function (isSame) {
+              if (cur && isSame) { res.skipped++; tick("Blätter"); return; }
+              if (cur) { id = uid("s"); name = (s.name + " (Sicherung)").slice(0, 60); res.copies++; }
+              var rec = bkSheetRecord(p, s, id, name);
+              return dbPut("sheets", rec).then(function () { upsertMeta(rec); res.sheets++; tick("Blätter"); });
+            });
+          });
+        });
+        var have = Object.create(null);
+        state.desk.forEach(function (d) { have[d.id] = 1; });
+        h.desk.forEach(function (d) {
+          chain = chain.then(function () {
+            if (have[d.id]) { res.skipped++; tick("Tisch"); return; }
+            var rec = bkDeskRecord(p, d, ++deskZ);
+            return dbPut("desk", rec).then(function () {
+              rec.url = null;
+              attachUrl(rec);
+              state.desk.push(rec);
+              res.desk++;
+              tick("Tisch");
+            });
+          });
+        });
+        return chain.then(function () { renderDesk(); syncStack(); return res; });
+      });
+    }
+
+    // --- Oberfläche ---
+    var bkEl = byId("backup"), rsEl = byId("restore");
+    function bkBuildNow() {
+      var token = ++bkState.token;
+      bkState.blob = null;
+      byId("backup-state").textContent = "Wird erstellt …";
+      byId("backup-share").disabled = true;
+      byId("backup-dl").disabled = true;
+      buildBackup({ trash: byId("backup-trash").checked }).then(function (r) {
+        if (token !== bkState.token) return;
+        bkState.blob = r.blob;
+        bkState.name = "Block-Sicherung-" + dateStamp() + ".doodle";
+        var hd = r.header;
+        byId("backup-state").textContent = hd.sheets.length + " Blätter · " + hd.desk.length + " Tischobjekte · " + fmtSize(r.size);
+        byId("backup-share").disabled = false;
+        byId("backup-dl").disabled = false;
+      }).catch(function (err) {
+        if (token !== bkState.token) return;
+        byId("backup-state").textContent = "Sicherung fehlgeschlagen: " + ((err && err.message) || "unbekannter Fehler");
+      });
+    }
+    function openBackup() {
+      byId("backup-trash").checked = false;
+      byId("backup-share").hidden = !navigator.share;
+      byId("backup-dl").classList.toggle("primary", !navigator.share);
+      bkEl.classList.add("show");
+      bkBuildNow();
+    }
+    function closeBackup() { bkState.token++; bkEl.classList.remove("show"); }
+    byId("bk-save").addEventListener("click", openBackup);
+    byId("backup-close").addEventListener("click", closeBackup);
+    byId("backup-trash").addEventListener("change", bkBuildNow);
+    byId("backup-dl").addEventListener("click", function () {
+      if (!bkState.blob) return;
+      downloadBlob(bkState.blob, bkState.name);
+      toast("Sicherung geladen: " + bkState.name);
+    });
+    byId("backup-share").addEventListener("click", function () {
+      if (!bkState.blob) return;
+      // synchron im Tippen: so bleibt die Berechtigung zum Teilen erhalten
+      var file = new File([bkState.blob], bkState.name, { type: "application/octet-stream" });
+      shareFileOrDownload(file, "Block Sicherung").then(function (r) {
+        if (r === "share") { toast("Sicherung geteilt"); closeBackup(); }
+      });
+    });
+
+    function rsSet(text, err) {
+      var el = byId("restore-sum");
+      el.textContent = text;
+      el.classList.toggle("err", !!err);
+    }
+    function rsButtons(enabled) {
+      byId("restore-merge").disabled = !enabled;
+      byId("restore-replace").disabled = !enabled;
+    }
+    function openRestore(file) {
+      rsState.parsed = null;
+      rsButtons(false);
+      byId("restore-note").hidden = true;
+      rsSet("Datei wird geprüft …");
+      rsEl.classList.add("show");
+      parseBackup(file).then(function (p) {
+        rsState.parsed = p;
+        var h = p.header;
+        var trash = h.sheets.filter(function (s) { return s.trashedAt; }).length;
+        var when = h.createdAt ? new Date(h.createdAt).toLocaleString("de-DE", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "unbekannt";
+        rsSet("Sicherung vom " + when + "\n" + h.sheets.length + " Blätter" + (trash ? " (davon " + trash + " im Papierkorb)" : "") + " · " + h.desk.length + " Tischobjekte · " + fmtSize(file.size));
+        byId("restore-note").hidden = false;
+        rsButtons(true);
+      }).catch(function (err) {
+        rsSet((err && err.bk) ? err.message : "Die Datei konnte nicht gelesen werden", true);
+      });
+    }
+    function closeRestore() { if (rsState.busy) return; rsEl.classList.remove("show"); rsState.parsed = null; }
+    function runImport(mode) {
+      var p = rsState.parsed;
+      if (!p || rsState.busy) return Promise.resolve();
+      rsState.busy = true;
+      rsButtons(false);
+      byId("restore-cancel").disabled = true;
+      rsEl.classList.add("show");
+      byId("restore-note").hidden = true;
+      rsSet("Wird geladen …");
+      return importBackup(p, mode, function (msg) { rsSet(msg); }).then(function (r) {
+        rsState.busy = false;
+        byId("restore-cancel").disabled = false;
+        rsEl.classList.remove("show");
+        rsState.parsed = null;
+        var msg = mode === "replace" ? "Sicherung geladen" : (r.sheets + " Blätter, " + r.desk + " Tischobjekte hinzugefügt" + (r.skipped ? " · " + r.skipped + " schon vorhanden" : ""));
+        toast(msg);
+        return r;
+      }).catch(function (err) {
+        rsState.busy = false;
+        byId("restore-cancel").disabled = false;
+        rsSet("Laden fehlgeschlagen: " + ((err && err.message) || "unbekannter Fehler"), true);
+        throw err;
+      });
+    }
+    byId("bk-load").addEventListener("click", function () { byId("restore-file").click(); });
+    byId("restore-file").addEventListener("change", function () {
+      var f = this.files && this.files[0];
+      this.value = "";
+      if (f) openRestore(f);
+    });
+    byId("restore-cancel").addEventListener("click", closeRestore);
+    byId("restore-merge").addEventListener("click", function () { runImport("merge").catch(noop); });
+    byId("restore-replace").addEventListener("click", function () {
+      var p = rsState.parsed;
+      if (!p) return;
+      var host = "";
+      try { host = p.header.settings.endpoint ? " Generator-Adresse: " + new URL(p.header.settings.endpoint).host + "." : ""; } catch (e) {}
+      rsEl.classList.remove("show");
+      askConfirm("Alles ersetzen? Die aktuellen Blätter kommen in den Papierkorb (" + TRASH_DAYS + " Tage), der Tisch wird durch den Tisch der Sicherung ersetzt, Einstellungen werden übernommen." + host + " Ein API-Key bleibt unverändert.", "Ersetzen", function () {
+        rsState.parsed = p;
+        runImport("replace").catch(noop);
+      });
+    });
+
     fillPaper(paperCtx);
     fillPaper(committedCtx);
     fillPaper(baseCtx);
@@ -5154,7 +5934,7 @@
       resetView: resetView,
       zoomAt: zoomAt,
       get strokeCount() { return state.strokes.length; },
-      get view() { return { scale: view.scale, panX: view.panX, panY: view.panY, sheetW: view.sheetW, sheetH: view.sheetH }; },
+      get view() { return { scale: view.scale, rot: view.rot, panX: view.panX, panY: view.panY, sheetW: view.sheetW, sheetH: view.sheetH }; },
       screenToPaper: screenToPaper,
       ready: function () { return state.ready; },
       livePointCount: function () { return (state.drawing && state.drawing.stroke) ? state.drawing.stroke.points.length : 0; },
@@ -5210,7 +5990,30 @@
       get grid() { return !!state.ui.grid; },
       exportBlob: function () { return flattenPromise(); },
       exportSheet: exportSheet,
-      sheetScreenRect: sheetScreenRect
+      sheetScreenRect: sheetScreenRect,
+      paperToScreen: paperToScreen,
+      rotateBy: function (rad, ax, ay) {
+        var p = screenToPaper(ax, ay);
+        view.rot = normAngle(snapRot(view.rot + rad));
+        var q = paperToScreen(p.x, p.y);
+        view.panX += ax - q.x; view.panY += ay - q.y;
+        clampPan();
+      },
+      resetRotation: animateResetRot,
+      get stackLayers() { return stackEl.querySelectorAll(".stack-layer").length; },
+      get stackMore() { var el = stackEl.querySelector(".stack-more"); return el ? parseInt(el.getAttribute("data-more") || "0", 10) : 0; },
+      get stackDir() { return stackDir(); },
+      stackInfo: function () {
+        return Array.prototype.map.call(stackEl.querySelectorAll(".stack-layer, .stack-more"), function (el) {
+          var lab = el.querySelector(".stack-label");
+          var r = (lab || el).getBoundingClientRect();
+          return { id: el.getAttribute("data-id") || "", more: el.classList.contains("stack-more") ? parseInt(el.getAttribute("data-more") || "0", 10) : 0, name: lab ? lab.textContent : "", x: r.left, y: r.top, w: r.width, h: r.height };
+        });
+      },
+      buildBackup: function (opts) { return buildBackup(opts).then(function (r) { return r.blob; }); },
+      parseBackup: parseBackup,
+      importBackup: function (file, mode) { return parseBackup(file).then(function (p) { return importBackup(p, mode); }); },
+      get busy() { return !!state.busy; }
     };
   })();
   </script>
