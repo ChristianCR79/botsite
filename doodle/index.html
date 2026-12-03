@@ -11,8 +11,8 @@
   <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
-  <!-- Build 2026.12.03-t91 -->
-  <meta name="block-build" content="2026.12.03-t91">
+  <!-- Build 2026.12.03-t92 -->
+  <meta name="block-build" content="2026.12.03-t92">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20fill%3D%22%231c1c1e%22%20width%3D%2264%22%20height%3D%2264%22%2F%3E%3Cg%20transform%3D%22translate%2832%2C32%29%20rotate%28-2%29%22%3E%3Crect%20x%3D%22-20.94%22%20y%3D%22-14.81%22%20width%3D%2241.88%22%20height%3D%2229.62%22%20rx%3D%221%22%20fill%3D%22%23f3efe4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22.5%2035C25.63%2031.56%2031.25%2030.94%2035%2034.06C38.13%2036.56%2042.5%2033.13%2044.5%2031.25%22%20fill%3D%22none%22%20stroke%3D%22%232a2622%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
@@ -838,6 +838,10 @@
     #undo-toast.show { display: flex; }
     #undo-toast button { border-radius: 999px; padding: 7px 12px; text-align: center; }
     #gen-pop button:disabled { opacity: 0.45; }
+    #gen-pop, #gen-pop button, .gen-box, .gen-box * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    #gen-pop input { -webkit-user-select: text; user-select: text; }
+    #gen-pop.drag-hide { visibility: hidden; }
+    #gen-compare { touch-action: none; }
     #gen-pop .gen-cost { opacity: 0.7; font-size: 11.5px; margin: 0 0 8px; }
     #gen-pop .gen-cost[hidden], #gen-pop button[hidden] { display: none; }
 
@@ -1416,7 +1420,20 @@
       font: inherit;
       transform-origin: center center;
     }
-    #stack .stack-layer:active { filter: brightness(0.97); }
+    #stack .stack-layer { pointer-events: none; }
+    #stack .stack-tab {
+      position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+      pointer-events: auto; touch-action: manipulation; cursor: pointer;
+      -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    #stack .stack-tab::after {
+      content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+      border-radius: 7px 7px 7px 7px; background: var(--tab, #d98c73);
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.85), 0 1px 4px rgba(20,24,32,0.22);
+      transition: transform 0.12s ease;
+    }
+    #stack .stack-tab:active::after { transform: scale(0.88); }
+    #stack .stack-tab[hidden] { display: none; }
 
     #btn-compass {
       position: fixed;
@@ -1968,7 +1985,7 @@
           <button type="button" data-style="character3d">3D-Charakter</button>
           <button type="button" data-style="watercolor">Aquarell</button>
         </div>
-        <input type="text" id="gen-prompt" maxlength="200" placeholder="Optional: z. B. Abendlicht, Blick nach links" enterkeyhint="done" />
+        <input type="text" id="gen-prompt" maxlength="200" placeholder="Optional: z. B. Abendlicht, Blick nach links" enterkeyhint="done" inputmode="text" autocomplete="off" autocorrect="off" readonly />
         <p class="gen-hint gen-cost" id="gen-cost" hidden>Kosten: ca. $0.04–0.08 pro Bild (Schätzung)</p>
         <p class="gen-error" id="gen-sel-error" hidden></p>
         <div class="gen-actions">
@@ -2209,7 +2226,7 @@
     }
     installManifest();
 
-    var BUILD = "2026.12.03-t91";
+    var BUILD = "2026.12.03-t92";
     function installServiceWorker() {
       var buildEl = document.getElementById("app-build");
       if (buildEl) buildEl.textContent = "Build " + BUILD;
@@ -2603,6 +2620,49 @@
       var best = 0, i, stride = Math.max(1, Math.floor(cands.length / 50));
       for (i = 0; i < cands.length; i += stride) best = Math.max(best, radius(cands[i]) * 2);
       return best;
+    }
+    // t92: each pile sheet is switched only via a small coloured corner tab (palm / back of the hand on the pile does nothing).
+    // Tab = the free (exposed) finger-sized spot closest to one of the sheet's corners.
+    var STACK_TAB_COLORS = ["#d98c73", "#8fb08c", "#d6b15e", "#86a1c4", "#b991b4", "#79b0ab"];
+    function stackToLocal(x, y, p, w, h) {
+      var dx = x - (w / 2 + p.tx), dy = y - (h / 2 + p.ty), c = Math.cos(p.rot), sn = Math.sin(p.rot);
+      return { x: w / 2 + dx * c + dy * sn, y: h / 2 - dx * sn + dy * c };
+    }
+    function stackTabPoint(p, poses, w, h) {
+      var hit = stackExposedPoint(p, poses, w, h);
+      if (!hit) return null;
+      var cands = [hit], b = stackRectBounds(p, w, h), x, y, step = 6;
+      for (y = b.top; y <= b.bottom; y += step) {
+        for (x = b.left; x <= b.right; x += step) {
+          if (stackPointExposed(x, y, p, poses, w, h)) cands.push({ x: x, y: y });
+        }
+      }
+      function radius(pt) {
+        var lo = 0, hi = 40, mid, a, ok;
+        while (hi - lo > 0.8) {
+          mid = (lo + hi) / 2; ok = true;
+          for (a = 0; a < 12 && ok; a++) {
+            if (!stackPointExposed(pt.x + Math.cos(a * Math.PI / 6) * mid, pt.y + Math.sin(a * Math.PI / 6) * mid, p, poses, w, h)) ok = false;
+          }
+          if (ok) lo = mid; else hi = mid;
+        }
+        return lo;
+      }
+      var best = null, bestR = -1, i, stride = Math.max(1, Math.floor(cands.length / 160)), scored = [];
+      for (i = 0; i < cands.length; i += stride) {
+        var r = radius(cands[i]); scored.push({ pt: cands[i], r: r });
+        if (r > bestR) { bestR = r; best = cands[i]; }
+      }
+      var need = Math.min(22, bestR * 0.95), pick = null, pickD = 1e9;
+      scored.forEach(function (c) {
+        if (c.r < need) return;
+        var l = stackToLocal(c.pt.x, c.pt.y, p, w, h);
+        var d = Math.min(Math.hypot(l.x, l.y), Math.hypot(w - l.x, l.y), Math.hypot(l.x, h - l.y), Math.hypot(w - l.x, h - l.y));
+        if (d < pickD) { pickD = d; pick = c.pt; }
+      });
+      pick = pick || best;
+      var loc = stackToLocal(pick.x, pick.y, p, w, h);
+      return { x: pick.x, y: pick.y, lx: loc.x, ly: loc.y };
     }
     function stackLocalToScreen(lx, ly) {
       return paperToScreen(lx / (view.sheetW || 1) * PAPER_W, ly / (view.sheetH || 1) * PAPER_H);
@@ -4214,10 +4274,14 @@
     }
     function onDown(e) {
       if (e.pointerType === "pen") state.lastPenAt = performance.now();
+      // t92: a hold/drag whose pointer is gone (lost pointerup on iOS) must never block the next touch or the pen
+      if (state.genDrag && state.genDrag.pointerId !== e.pointerId && !state.pointers[state.genDrag.pointerId]) resetGenInteraction("stale");
+      else if (e.pointerType === "pen" && (state.genDrag || anyCompare()) && !(state.genDrag && state.genDrag.pointerId === e.pointerId)) resetGenInteraction("pen");
       if (inChrome(e)) return;
       if (e.pointerType === "pen" || e.pointerType === "mouse") { try { healPenState(e); } catch (err) { healNote("heal-error:" + (err && err.message)); } }
       if (e.target && e.target.closest && e.target.closest(".desk-item")) return;
-      var onStack = e.target && e.target.closest && e.target.closest("#stack .stack-layer");
+      var onTab = e.target && e.target.closest && e.target.closest("#stack .stack-tab");
+      var onStack = onTab ? onTab.closest(".stack-layer") : null;
       // Zoomed in (hires overlay) the real #paper is visibility:hidden and not hit-testable, so a pile strip that lies
       // BEHIND the sheet answers the hit-test instead (before t90: pen dead + finger tap switched the block). A point that is
       // inside the paper is paper, whatever element the hit-test returned.
@@ -4676,6 +4740,8 @@
 
     function positionGenPop() {
       var ov = selectedOverlay();
+      if (genPop.classList.contains("drag-hide") && ov && state.genDrag) return;
+      if (!ov || ov.status !== "select") blurGenFields();
       if (!ov || (state.tool !== "gen" && ov.status === "select")) {
         genPop.classList.remove("open");
         document.getElementById("gen-root").setAttribute("aria-hidden", state.overlays.length ? "false" : "true");
@@ -4842,6 +4908,11 @@
       syncGenUI();
     }
 
+    var genSyncRaf = 0;
+    function scheduleGenSync() {
+      if (genSyncRaf) return;
+      genSyncRaf = requestAnimationFrame(function () { genSyncRaf = 0; syncGenUI(); });
+    }
     function moveGenPointer(e) {
       var d = state.genDrag;
       if (!d || d.pointerId !== e.pointerId) return;
@@ -4857,7 +4928,7 @@
         if (ov._compare && d.mode === "compare") { ov._compare = false; }
         if (!ov._dragging && (d.mode === "move" || d.mode === "resize" || d.mode === "rotate")) {
           ov._dragging = true;
-          rebuildUnder();
+          genPop.classList.add("drag-hide");   // t92: the blurred popup does not chase the finger (backdrop-filter per frame = jank on iPad)
           replayAll();
         }
       }
@@ -4885,7 +4956,7 @@
         var ppr = screenToPaper(e.clientX, e.clientY);
         var cxr = o.x + o.w / 2, cyr = o.y + o.h / 2;
         ov.rot = (o.rot || 0) + (Math.atan2(ppr.y - cyr, ppr.x - cxr) - d.startAng);
-        syncGenUI();
+        scheduleGenSync();
         return;
       } else {
         var rot = o.rot || 0;
@@ -4908,7 +4979,7 @@
           ov.x = (o.x + o.w / 2) - nw / 2;
           ov.y = (o.y + o.h / 2) - nh / 2;
           ov.w = nw; ov.h = nh;
-          syncGenUI();
+          scheduleGenSync();
           return;
         }
         if (h.indexOf("w") >= 0) x1 = o.x + px;
@@ -4922,7 +4993,7 @@
         if (h.indexOf("n") >= 0) r.y = Math.min(y1, y2) > 0 ? (y2 - r.h) : r.y;
       }
       ov.x = r.x; ov.y = r.y; ov.w = r.w; ov.h = r.h;
-      syncGenUI();
+      scheduleGenSync();
     }
 
     function endGenPointer(e) {
@@ -4935,11 +5006,14 @@
         if (ov.w < MIN_GEN || ov.h < MIN_GEN) {
           removeOverlay(ov);
           ov = null;
-          toast("Markierung zu klein");
+          if (d.moved) toast("Markierung zu klein");
         }
       }
-      var returning = ov && d.mode === "move" && d.moved && canReturnToDesk(ov) && e && !overSheet(e.clientX, e.clientY);
+      var returning = ov && d.mode === "move" && d.moved && canReturnToDesk(ov) && e && typeof e.clientX === "number" && !overSheet(e.clientX, e.clientY);
+      var wasDragging = !!(ov && ov._dragging);
+      if (genSyncRaf) { cancelAnimationFrame(genSyncRaf); genSyncRaf = 0; }
       if (ov) ov._dragging = false;
+      genPop.classList.remove("drag-hide");
       state.genDrag = null;
       sheet.classList.remove("drop-target");
       try { desk.releasePointerCapture(d.pointerId); } catch (err) {}
@@ -4965,13 +5039,25 @@
           pushOv({ action: "transform", id: ov.id, from: from, to: to });
         }
       }
-      if (ov) { rebuildUnder(); replayAll(); }
-      else syncGenUI();
+      // t92: a tap / hold-to-compare on an object changes no pixels -> no full re-render of every stroke (was ~0.1-1 s on iPad per tap)
+      if (ov && (d.moved || wasDragging)) replayAll();
+      syncGenUI();
       if (ov && (d.mode === "move" || d.mode === "resize" || d.mode === "rotate") && (ov.status === "waiting" || ov.status === "preview" || ov.status === "object")) {
         scheduleSave();
       }
     }
 
+    // t92: whatever ends a hold/drag (lost capture, iOS long-press callout, app switch, a second pointer, the pen) must end it.
+    function resetGenInteraction(why) {
+      if (state.genDrag) {
+        var id = state.genDrag.pointerId;
+        endGenPointer({ pointerId: id, type: "reset" });
+      }
+      if (state.genCompareTimer) { clearTimeout(state.genCompareTimer); state.genCompareTimer = 0; }
+      var any = false;
+      state.overlays.forEach(function (o) { if (o._compare) { o._compare = false; any = true; } });
+      if (any) syncGenUI();
+    }
     function cropSketch(ov) {
       return new Promise(function (resolve, reject) {
         var r = clampRect(ov);
@@ -5109,6 +5195,7 @@
     }
 
     function offerSketch(ov, mode) {
+      if (mode === "auto") return Promise.resolve("none");   // t92: no automatic share/copy anymore
       if (!ov.sketchBlob) return Promise.resolve("none");
       var file = new File([ov.sketchBlob], "skizze-" + (ov.style || "gen") + ".png", { type: "image/png" });
       if (mode === "download") { downloadBlob(ov.sketchBlob, file.name); toast("Skizze gesichert"); return Promise.resolve("download"); }
@@ -5119,6 +5206,7 @@
             return "copy";
           });
           if (mode === "copy") return p.catch(function () { downloadBlob(ov.sketchBlob, file.name); toast("Skizze gesichert"); return "download"; });
+          p.catch(noop);
         } else if (mode === "copy") {
           downloadBlob(ov.sketchBlob, file.name);
           toast("Skizze gesichert");
@@ -5158,6 +5246,7 @@
     function beginGenerate(ov) {
       if (!ov || ov._submitting || ov.status !== "select") return Promise.resolve();
       ov.prompt = document.getElementById("gen-prompt").value || ov.prompt || "";
+      blurGenFields();
       if (hasGeneratorEndpoint() && navigator.onLine === false) {
         ov.selError = OFFLINE_MSG;
         syncGenUI();
@@ -5176,7 +5265,7 @@
         ov.status = "waiting";
         syncGenUI();
         scheduleSave();
-        offerSketch(ov, "auto");
+        // t92: never open the iOS share sheet / clipboard on its own (only the explicit buttons "Skizze teilen/Kopieren/Sichern")
         if (hasGeneratorEndpoint()) {
           ov.busy = true;
           syncGenUI();
@@ -5199,12 +5288,40 @@
       });
     }
 
+    // t92: decode before inserting and keep the on-screen bitmap at most ~2048 px, so dragging/comparing stays smooth.
+    // The original blob stays untouched (saved, exported, put on the desk).
+    var DISPLAY_MAX = 2048;
+    function blobToDisplayImage(blob) {
+      return blobToImage(blob).then(function (img) {
+        var dec = (typeof img.decode === "function") ? img.decode().catch(noop) : Promise.resolve();
+        return dec.then(function () {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, long = Math.max(w, h);
+          if (!long || long <= DISPLAY_MAX) return img;
+          var k = DISPLAY_MAX / long, c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+          var g = c.getContext("2d");
+          if (!g) return img;
+          g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+          g.drawImage(img, 0, 0, c.width, c.height);
+          return new Promise(function (res) {
+            c.toBlob(function (sb) {
+              releaseCanvas(c);
+              if (!sb) { res(img); return; }
+              blobToImage(sb).then(function (small) {
+                var d2 = (typeof small.decode === "function") ? small.decode().catch(noop) : Promise.resolve();
+                return d2.then(function () { try { URL.revokeObjectURL(img.src); } catch (e) {} res(small); });
+              }, function () { res(img); });
+            }, "image/png");
+          });
+        });
+      });
+    }
     function importImageInto(ov, blob, source) {
       if (!blob || !String(blob.type || "").match(/^image\//) && blob.size < 8) {
         // allow missing type if it's a blob with data
         if (!blob || !blob.size) return Promise.reject(new Error("Kein Bild"));
       }
-      return blobToImage(blob).then(function (img) {
+      return blobToDisplayImage(blob).then(function (img) {
         ov.imageBlob = blob;
         ov.img = img;
         ov.status = "preview";
@@ -5212,6 +5329,8 @@
         ov.error = "";
         ov.source = source || "import";
         state.genSelected = ov.id;
+        blurGenFields();
+        leaveGenTool();
         syncGenUI();
         scheduleSave();
         toast("Bild eingesetzt");
@@ -5222,8 +5341,24 @@
       // Fertig: keep the image as a persistent object, just deselect.
       if (!ov) return;
       if (ov.status === "select") return;
+      resetGenInteraction("accept");
       state.genSelected = null;
+      blurGenFields();
+      leaveGenTool();
       syncGenUI();
+    }
+    // t92: after a result (or Fertig) the pencil draws again right away instead of starting a new marking
+    function leaveGenTool() {
+      if (state.tool !== "gen") return;
+      if (state.overlays.some(function (o) { return o.status === "select"; })) return;
+      var t = state.toolBeforeGen;
+      setTool(t === "marker" || t === "eraser" ? t : "pencil");
+    }
+    function blurGenFields() {
+      var a = document.activeElement;
+      if (a && a.id === "gen-prompt") { try { a.blur(); } catch (e) {} }
+      var gp = document.getElementById("gen-prompt");
+      if (gp && document.activeElement !== gp) gp.readOnly = true;
     }
     function snapshotOverlay(ov) {
       if (!ov) return null;
@@ -5432,7 +5567,7 @@
               if (overlayById(ov.id)) ov.id = "g" + (genId++);
               var p = Promise.resolve();
               if (ov.imageBlob) {
-                p = blobToImage(ov.imageBlob).then(function (img) { ov.img = img; ov.status = "preview"; }).catch(function () { ov.status = "waiting"; });
+                p = blobToDisplayImage(ov.imageBlob).then(function (img) { ov.img = img; ov.status = "preview"; }).catch(function () { ov.status = "waiting"; });
               }
               return p.then(function () { state.overlays.push(ov); });
             });
@@ -5575,7 +5710,6 @@
         return;
       }
       syncGenUI();
-      offerSketch(ov, "auto");
       scheduleSave();
     });
     document.getElementById("gen-discard").addEventListener("click", function () {
@@ -5594,13 +5728,45 @@
       ov._compare = !!on;
       syncGenUI();
     }
-    document.getElementById("gen-compare").addEventListener("pointerdown", function (e) {
-      e.preventDefault();
-      setCompare(true);
+    // t92: the prompt field is readonly until it is tapped itself, so Apple Pencil strokes / Scribble next to the popup
+    // never focus it (that was the small floating iPad keyboard); leaving it makes it readonly again.
+    (function bindGenPrompt() {
+      var f = document.getElementById("gen-prompt");
+      f.addEventListener("pointerdown", function () { f.readOnly = false; });
+      f.addEventListener("blur", function () { f.readOnly = true; });
+      f.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); f.blur(); } });
+    })();
+    (function bindCompareHold() {
+      var btn = document.getElementById("gen-compare"), holdId = null;
+      function off() { if (holdId === null && !anyCompare()) return; holdId = null; setCompareAll(false); }
+      btn.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        holdId = e.pointerId;
+        try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+        setCompare(true);
+      });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { btn.addEventListener(n, off); });
+      btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      // the release may land anywhere (finger slid off, popup moved): any pointer end on the page ends the comparison
+      window.addEventListener("pointerup", function (e) { if (holdId === null || e.pointerId === holdId) off(); }, true);
+      window.addEventListener("pointercancel", off, true);
+      window.addEventListener("blur", function () { off(); resetGenInteraction("blur"); });
+      document.addEventListener("visibilitychange", function () { if (document.hidden) { off(); resetGenInteraction("hidden"); } });
+    })();
+    function anyCompare() { return state.overlays.some(function (o) { return !!o._compare; }); }
+    function setCompareAll(on) {
+      var ch = false;
+      state.overlays.forEach(function (o) { if (!!o._compare !== !!on) { o._compare = !!on; ch = true; } });
+      if (ch) syncGenUI();
+    }
+    // long-press on the object itself: iOS may cancel the pointer (callout / system gesture) -> lostpointercapture
+    genBoxes.addEventListener("lostpointercapture", function (e) {
+      if (state.genDrag && state.genDrag.pointerId === e.pointerId) endGenPointer(e);
     });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) {
-      document.getElementById("gen-compare").addEventListener(n, function () { setCompare(false); });
+    desk.addEventListener("lostpointercapture", function (e) {
+      if (state.genDrag && state.genDrag.pointerId === e.pointerId && !state.pointers[e.pointerId]) endGenPointer(e);
     });
+    genBoxes.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     genFile.addEventListener("change", function () {
       var f = this.files && this.files[0];
       this.value = "";
@@ -5610,6 +5776,7 @@
       if (!e.target.closest(".gen-box")) return;
       if (e.pointerType === "pen" && (state.tool === "pencil" || state.tool === "marker" || state.tool === "eraser")) {
         e.stopPropagation();
+        if (state.genDrag || anyCompare()) resetGenInteraction("pen");
         beginInkPointer(e);
         return;
       }
@@ -5675,6 +5842,8 @@
     });
 
     function setTool(tool) {
+      if (tool === "gen" && state.tool !== "gen") state.toolBeforeGen = state.tool;
+      if (tool !== "gen") blurGenFields();
       state.tool = tool;
       document.getElementById("btn-pencil").classList.toggle("on", tool === "pencil");
       document.getElementById("btn-marker").classList.toggle("on", tool === "marker");
@@ -6420,7 +6589,7 @@
         };
         var p = Promise.resolve();
         if (ov.imageBlob) {
-          p = blobToImage(ov.imageBlob).then(function (img) { ov.img = img; ov.status = "preview"; }).catch(function () { ov.status = "waiting"; });
+          p = blobToDisplayImage(ov.imageBlob).then(function (img) { ov.img = img; ov.status = "preview"; }).catch(function () { ov.status = "waiting"; });
         }
         return p.then(function () { return ov; });
       });
@@ -7695,6 +7864,7 @@
       if (ids !== stackSig) {
         stackSig = ids;
         Array.prototype.slice.call(stackEl.querySelectorAll(".stack-layer")).forEach(function (el) { el.remove(); });
+        var tabUsed = {};
         var layers = poses.map(function (p) {
           var el = document.createElement("button");
           el.className = "stack-layer";
@@ -7704,6 +7874,14 @@
           var u = thumbUrl(p.meta);
           el.style.backgroundImage = u ? "url(" + u + ")" : "none";
           el.style.backgroundColor = STACK_CREAMS[stackHash(p.id) % STACK_CREAMS.length];
+          var tab = document.createElement("span");
+          tab.className = "stack-tab";
+          tab.setAttribute("data-id", p.id);
+          var ci = stackHash(p.id + "tab") % STACK_TAB_COLORS.length, k = 0;
+          while (tabUsed[ci] && k++ < STACK_TAB_COLORS.length) ci = (ci + 1) % STACK_TAB_COLORS.length;
+          tabUsed[ci] = 1;
+          tab.style.setProperty("--tab", STACK_TAB_COLORS[ci]);
+          el.appendChild(tab);
           return el;
         });
         // hinten zuerst, oben drauf das jüngste
@@ -7714,6 +7892,14 @@
         if (!el) return;
         el.style.transform = stackCss(p);
         el.style.zIndex = String(-1 - p.i);
+        var w = view.sheetW || 0, h = view.sheetH || 0, key = [w, h, p.tx.toFixed(1), p.ty.toFixed(1), p.rot.toFixed(4), ids].join("|");
+        var tab = el.querySelector(".stack-tab");
+        if (tab && w && h && el._tabKey !== key) {
+          el._tabKey = key;
+          var tp = stackTabPoint(p, poses, w, h);
+          if (tp) { tab.hidden = false; tab.style.left = tp.lx.toFixed(1) + "px"; tab.style.top = tp.ly.toFixed(1) + "px"; el._tabPt = tp; }
+          else { tab.hidden = true; el._tabPt = null; }
+        }
       });
       if (poses.length !== state._stackN) {
         state._stackN = poses.length;
@@ -7722,6 +7908,8 @@
     }
     function cancelStackTap() { stackTap = null; }
     function beginStackTap(e, el) {
+      // a palm / the back of the hand reports a big contact: never a tab tap
+      if (e.pointerType === "touch" && ((e.width || 0) > 60 || (e.height || 0) > 60)) { stackTap = null; return; }
       stackTap = { pointerId: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, t: performance.now(), el: el };
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
     }
@@ -8714,7 +8902,8 @@
       } else if (!searchStatus.textContent) {
         searchStatus.textContent = "Ein Suchbegriff, dann Bilder auf den Tisch ziehen.";
       }
-      setTimeout(function () { try { searchQ.focus(); } catch (e) {} }, 30);
+      // t92: on touch devices no automatic focus (it pops the iPad keyboard); a tap into the field opens it
+      if (!(navigator.maxTouchPoints > 0)) setTimeout(function () { try { searchQ.focus(); } catch (e) {} }, 30);
     }
     function closeImageSearch() {
       searchEl.classList.remove("open");
@@ -8963,6 +9152,7 @@
       panBy: function (dx, dy) { view.panX += dx; view.panY += dy; clampPan(); applyView(); },
       zoomAt: zoomAt,
       get strokeCount() { return state.strokes.length; },
+      genDebug: function () { return { drag: state.genDrag ? { mode: state.genDrag.mode, moved: state.genDrag.moved, id: state.genDrag.pointerId } : null, timer: !!state.genCompareTimer, compare: anyCompare() }; },
       get view() { return { scale: view.scale, rot: view.rot, panX: view.panX, panY: view.panY, sheetW: view.sheetW, sheetH: view.sheetH }; },
       screenToPaper: screenToPaper,
       ready: function () { return state.ready; },
@@ -9125,13 +9315,16 @@
       stackInfo: function () {
         var w = view.sheetW, h = view.sheetH, poses = stackPoses();
         return poses.map(function (p) {
-          var hit = stackExposedPoint(p, poses, w, h);
-          var scr = hit ? stackLocalToScreen(hit.x, hit.y) : null;
           var el = stackEl.querySelector('.stack-layer[data-id="' + p.id + '"]');
+          var tabEl = el && el.querySelector(".stack-tab"), scr = null;
+          if (tabEl && !tabEl.hidden) { var tr = tabEl.getBoundingClientRect(); scr = { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2 }; }
+          var hit = stackExposedPoint(p, poses, w, h);
+          var edge = hit ? stackLocalToScreen(hit.x, hit.y) : null;
           return {
             id: p.id, tx: p.tx, ty: p.ty, rot: p.rot, ang: p.ang, dist: p.dist, css: stackCss(p),
             peek: stackPeekSpan(p, poses, w, h),
             hitX: scr ? scr.x : null, hitY: scr ? scr.y : null,
+            edgeX: edge ? edge.x : null, edgeY: edge ? edge.y : null,
             text: el ? String(el.textContent || "").trim() : "",
             hasLabel: !!(el && el.querySelector(".stack-label"))
           };
