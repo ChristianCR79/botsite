@@ -11,8 +11,8 @@
   <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
-  <!-- Build 2026.12.03-t92 -->
-  <meta name="block-build" content="2026.12.03-t92">
+  <!-- Build 2026.12.03-t93 -->
+  <meta name="block-build" content="2026.12.03-t93">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20fill%3D%22%231c1c1e%22%20width%3D%2264%22%20height%3D%2264%22%2F%3E%3Cg%20transform%3D%22translate%2832%2C32%29%20rotate%28-2%29%22%3E%3Crect%20x%3D%22-20.94%22%20y%3D%22-14.81%22%20width%3D%2241.88%22%20height%3D%2229.62%22%20rx%3D%221%22%20fill%3D%22%23f3efe4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22.5%2035C25.63%2031.56%2031.25%2030.94%2035%2034.06C38.13%2036.56%2042.5%2033.13%2044.5%2031.25%22%20fill%3D%22none%22%20stroke%3D%22%232a2622%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
@@ -1411,29 +1411,14 @@
       touch-action: manipulation;
       appearance: none; -webkit-appearance: none;
       border: 0; padding: 0; margin: 0;
-      background: #f7f3ea;
-      background-size: cover;
-      background-position: center;
-      box-shadow: 0 0 0 0.5px rgba(20, 24, 32, 0.14), 0 2px 6px rgba(20, 24, 32, 0.10), 0 8px 22px rgba(20, 24, 32, 0.08);
+      background: #f2eee3;
+      box-shadow: 0 0 0 0.5px rgba(20, 24, 32, 0.18), 0 1px 3px rgba(20, 24, 32, 0.16);
       color: #3a3630;
       cursor: pointer;
       font: inherit;
       transform-origin: center center;
-    }
-    #stack .stack-layer { pointer-events: none; }
-    #stack .stack-tab {
-      position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
-      pointer-events: auto; touch-action: manipulation; cursor: pointer;
       -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
     }
-    #stack .stack-tab::after {
-      content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
-      border-radius: 7px 7px 7px 7px; background: var(--tab, #d98c73);
-      box-shadow: 0 0 0 2px rgba(255,255,255,0.85), 0 1px 4px rgba(20,24,32,0.22);
-      transition: transform 0.12s ease;
-    }
-    #stack .stack-tab:active::after { transform: scale(0.88); }
-    #stack .stack-tab[hidden] { display: none; }
 
     #btn-compass {
       position: fixed;
@@ -2226,7 +2211,7 @@
     }
     installManifest();
 
-    var BUILD = "2026.12.03-t92";
+    var BUILD = "2026.12.03-t93";
     function installServiceWorker() {
       var buildEl = document.getElementById("app-build");
       if (buildEl) buildEl.textContent = "Build " + BUILD;
@@ -2488,66 +2473,28 @@
       scheduleSave();
     }
 
-    var STACK_MAX = 5;
-    // Unregelmäßige Himmelsrichtungen für den Stapel (Grad); fest, damit der Haufen ruhig bleibt.
-    var STACK_SLOTS = [18, 67, 108, 155, 204, 248, 291, 338];
-    var STACK_CREAMS = ["#f8f4eb", "#f3eee3", "#f6f1e6", "#efe9dd", "#f5f0e5"];
+    // t93: first version of the pile (backup index.before-tapstack.html, t69-era): at most 3 other sheets, only slightly
+    // offset / turned behind the active one.
+    var STACK_MAX = 3;
+    var STACK_T = [[6, 5, 0.5], [-7, 9, -0.9], [10, 13, 1.3]];   // px, px, degrees (nearest sheet first)
+    var STACK_CREAMS = ["#faf8f2", "#f2eee3", "#ebe7da"];
     function stackHash(str) {
       var h = 2166136261, s = String(str || ""), i;
       for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
       return h >>> 0;
     }
-    function stackUnit(id, salt) { return (stackHash(String(id) + ":" + salt) % 100000) / 100000; }
     function stackOthers() {
       if (typeof liveSheets !== "function") return [];
       return liveSheets().filter(function (m) { return m.id !== state.sheetId; })
         .sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
     }
     function stackShowList() { return stackOthers().slice(0, STACK_MAX); }
-    // Lage eines Blattes: nur aus seiner ID (und dem Platz, den es in dieser Menge bekommt). Deterministisch.
-    function stackAngDiff(a, b) {
-      var d = Math.abs(a - b) % 360;
-      return d > 180 ? 360 - d : d;
-    }
     function stackPoses() {
-      var show = stackShowList(), n = show.length;
-      if (!n) return [];
-      var used = [];
-      return show.map(function (m, idx) {
-        var id = m.id, pref = stackHash(id) % STACK_SLOTS.length, best = pref, bestScore = -1e9, s, score, u;
-        for (s = 0; s < STACK_SLOTS.length; s++) {
-          if (used.indexOf(s) >= 0) continue;
-          score = 180;
-          for (u = 0; u < used.length; u++) score = Math.min(score, stackAngDiff(STACK_SLOTS[s], STACK_SLOTS[used[u]]));
-          if (s === pref) score += 10;
-          if (score > bestScore) { bestScore = score; best = s; }
-        }
-        used.push(best);
-        var ang = STACK_SLOTS[best] * Math.PI / 180;
-        ang += (stackUnit(id, "jit") - 0.5) * 12 * Math.PI / 180;
-        var dist = 74 + idx * 10 + stackUnit(id, "dist") * 16;
-        var rot = (2 + stackUnit(id, "rot") * 4) * (stackUnit(id, "sign") < 0.5 ? -1 : 1) * Math.PI / 180;
-        return { id: id, i: idx, meta: m, ang: ang, dist: dist, tx: Math.cos(ang) * dist, ty: Math.sin(ang) * dist, rot: rot };
+      return stackShowList().map(function (m, idx) {
+        var t = STACK_T[idx % STACK_T.length];
+        return { id: m.id, i: idx, meta: m, ang: Math.atan2(t[1], t[0]), dist: Math.hypot(t[0], t[1]), tx: t[0], ty: t[1], rot: t[2] * Math.PI / 180 };
       });
     }
-    function stackResolvePeeks(poses, w, h) {
-      if (!w || !h) return poses;
-      poses.forEach(function (p) {
-        var n = 0;
-        while (n < 12 && stackPeekSpan(p, poses, w, h) < 44) {
-          p.dist += 16;
-          p.tx = Math.cos(p.ang) * p.dist;
-          p.ty = Math.sin(p.ang) * p.dist;
-          n++;
-        }
-      });
-      return poses;
-    }
-    var _stackPosesRaw = stackPoses;
-    stackPoses = function () {
-      var w = view.sheetW || 0, h = view.sheetH || 0;
-      return stackResolvePeeks(_stackPosesRaw(), w, h);
-    };
     function stackCss(p) {
       return "translate(" + p.tx.toFixed(2) + "px, " + p.ty.toFixed(2) + "px) rotate(" + (p.rot * 180 / Math.PI).toFixed(3) + "deg)";
     }
@@ -2576,93 +2523,43 @@
       for (var i = 0; i < poses.length; i++) if (poses[i].i < p.i && stackInPose(x, y, poses[i], w, h)) return false;
       return true;
     }
+    // exposed point with the most free room around it (debug / tests only): the middle of the visible sliver
     function stackExposedPoint(p, poses, w, h) {
-      var dx = Math.cos(p.ang), dy = Math.sin(p.ang);
-      var tEdge = Math.min(dx === 0 ? 1e9 : (w / 2) / Math.abs(dx), dy === 0 ? 1e9 : (h / 2) / Math.abs(dy));
-      var laterals = [0, 10, -10, 22, -22, 36, -36, 52, -52, 70, -70, 90, -90];
-      var d, li, hx, hy, b, x, y, step;
-      for (li = 0; li < laterals.length; li++) {
-        for (d = 16; d <= Math.max(120, p.dist + 24); d += 3) {
-          hx = w / 2 + dx * (tEdge + d) - dy * laterals[li];
-          hy = h / 2 + dy * (tEdge + d) + dx * laterals[li];
-          if (stackPointExposed(hx, hy, p, poses, w, h)) return { x: hx, y: hy };
+      var b = stackRectBounds(p, w, h), x, y, best = null, bestR = -1;
+      function room(px, py) {
+        var r = 0, a, ok;
+        for (r = 1; r < 14; r += 1) {
+          ok = true;
+          for (a = 0; a < 8 && ok; a++) if (!stackPointExposed(px + Math.cos(a * Math.PI / 4) * r, py + Math.sin(a * Math.PI / 4) * r, p, poses, w, h)) ok = false;
+          if (!ok) return r - 1;
+        }
+        return 14;
+      }
+      for (y = b.top; y <= b.bottom; y += 1.5) {
+        for (x = b.left; x <= b.right; x += 1.5) {
+          if (!stackPointExposed(x, y, p, poses, w, h)) continue;
+          var r = room(x, y);
+          if (r > bestR) { bestR = r; best = { x: x, y: y, room: r }; }
         }
       }
-      b = stackRectBounds(p, w, h); step = 4;
-      for (y = b.top; y <= b.bottom; y += step) {
-        for (x = b.left; x <= b.right; x += step) {
-          if (stackPointExposed(x, y, p, poses, w, h)) return { x: x, y: y };
-        }
-      }
-      return null;
-    }
-    function stackPeekSpan(p, poses, w, h) {
-      var hit = stackExposedPoint(p, poses, w, h);
-      if (!hit) return 0;
-      // Durchmesser des größten Kreises um einen freien Punkt (Fingerziel)
-      var cands = [hit], b = stackRectBounds(p, w, h), x, y, step = 6;
-      for (y = b.top; y <= b.bottom; y += step) {
-        for (x = b.left; x <= b.right; x += step) {
-          if (stackPointExposed(x, y, p, poses, w, h)) cands.push({ x: x, y: y });
-        }
-      }
-      function radius(pt) {
-        var lo = 0, hi = 80, mid, a, ok;
-        while (hi - lo > 0.8) {
-          mid = (lo + hi) / 2; ok = true;
-          for (a = 0; a < 12 && ok; a++) {
-            if (!stackPointExposed(pt.x + Math.cos(a * Math.PI / 6) * mid, pt.y + Math.sin(a * Math.PI / 6) * mid, p, poses, w, h)) ok = false;
-          }
-          if (ok) lo = mid; else hi = mid;
-        }
-        return lo;
-      }
-      var best = 0, i, stride = Math.max(1, Math.floor(cands.length / 50));
-      for (i = 0; i < cands.length; i += stride) best = Math.max(best, radius(cands[i]) * 2);
       return best;
     }
-    // t92: each pile sheet is switched only via a small coloured corner tab (palm / back of the hand on the pile does nothing).
-    // Tab = the free (exposed) finger-sized spot closest to one of the sheet's corners.
-    var STACK_TAB_COLORS = ["#d98c73", "#8fb08c", "#d6b15e", "#86a1c4", "#b991b4", "#79b0ab"];
-    function stackToLocal(x, y, p, w, h) {
-      var dx = x - (w / 2 + p.tx), dy = y - (h / 2 + p.ty), c = Math.cos(p.rot), sn = Math.sin(p.rot);
-      return { x: w / 2 + dx * c + dy * sn, y: h / 2 - dx * sn + dy * c };
-    }
-    function stackTabPoint(p, poses, w, h) {
-      var hit = stackExposedPoint(p, poses, w, h);
-      if (!hit) return null;
-      var cands = [hit], b = stackRectBounds(p, w, h), x, y, step = 6;
-      for (y = b.top; y <= b.bottom; y += step) {
-        for (x = b.left; x <= b.right; x += step) {
-          if (stackPointExposed(x, y, p, poses, w, h)) cands.push({ x: x, y: y });
-        }
-      }
-      function radius(pt) {
-        var lo = 0, hi = 40, mid, a, ok;
-        while (hi - lo > 0.8) {
-          mid = (lo + hi) / 2; ok = true;
-          for (a = 0; a < 12 && ok; a++) {
-            if (!stackPointExposed(pt.x + Math.cos(a * Math.PI / 6) * mid, pt.y + Math.sin(a * Math.PI / 6) * mid, p, poses, w, h)) ok = false;
-          }
-          if (ok) lo = mid; else hi = mid;
-        }
-        return lo;
-      }
-      var best = null, bestR = -1, i, stride = Math.max(1, Math.floor(cands.length / 160)), scored = [];
-      for (i = 0; i < cands.length; i += stride) {
-        var r = radius(cands[i]); scored.push({ pt: cands[i], r: r });
-        if (r > bestR) { bestR = r; best = cands[i]; }
-      }
-      var need = Math.min(22, bestR * 0.95), pick = null, pickD = 1e9;
-      scored.forEach(function (c) {
-        if (c.r < need) return;
-        var l = stackToLocal(c.pt.x, c.pt.y, p, w, h);
-        var d = Math.min(Math.hypot(l.x, l.y), Math.hypot(w - l.x, l.y), Math.hypot(l.x, h - l.y), Math.hypot(w - l.x, h - l.y));
-        if (d < pickD) { pickD = d; pick = c.pt; }
+    // The visible slivers are only 4-8 px wide. A touch that lands up to STACK_FRINGE px outside the pile (never on the paper)
+    // counts for the nearest pile sheet; inside the slivers the DOM hit-test decides (topmost sheet).
+    var STACK_FRINGE = 10;
+    function stackFringeLayer(clientX, clientY) {
+      var w = view.sheetW || 0, h = view.sheetH || 0;
+      if (!w || !h || !stackEl) return null;
+      var q = screenToPaper(clientX, clientY), x = q.x / PAPER_W * w, y = q.y / PAPER_H * h;
+      if (x >= 0 && x <= w && y >= 0 && y <= h) return null;                    // on the paper
+      var best = null, bestD = STACK_FRINGE + 1e-6;
+      stackPoses().forEach(function (p) {
+        var dx = x - (w / 2 + p.tx), dy = y - (h / 2 + p.ty), c = Math.cos(p.rot), sn = Math.sin(p.rot);
+        var lx = Math.abs(dx * c + dy * sn) - w / 2, ly = Math.abs(-dx * sn + dy * c) - h / 2;
+        var d = Math.hypot(Math.max(lx, 0), Math.max(ly, 0)) + Math.min(Math.max(lx, ly), 0);
+        if (d < bestD) { bestD = d; best = p; }
       });
-      pick = pick || best;
-      var loc = stackToLocal(pick.x, pick.y, p, w, h);
-      return { x: pick.x, y: pick.y, lx: loc.x, ly: loc.y };
+      return best ? stackEl.querySelector('.stack-layer[data-id="' + best.id + '"]') : null;
     }
     function stackLocalToScreen(lx, ly) {
       return paperToScreen(lx / (view.sheetW || 1) * PAPER_W, ly / (view.sheetH || 1) * PAPER_H);
@@ -4280,12 +4177,12 @@
       if (inChrome(e)) return;
       if (e.pointerType === "pen" || e.pointerType === "mouse") { try { healPenState(e); } catch (err) { healNote("heal-error:" + (err && err.message)); } }
       if (e.target && e.target.closest && e.target.closest(".desk-item")) return;
-      var onTab = e.target && e.target.closest && e.target.closest("#stack .stack-tab");
-      var onStack = onTab ? onTab.closest(".stack-layer") : null;
+      var onStack = e.target && e.target.closest && e.target.closest("#stack .stack-layer");
       // Zoomed in (hires overlay) the real #paper is visibility:hidden and not hit-testable, so a pile strip that lies
       // BEHIND the sheet answers the hit-test instead (before t90: pen dead + finger tap switched the block). A point that is
       // inside the paper is paper, whatever element the hit-test returned.
       if (onStack && pointOnPaper(e.clientX, e.clientY)) onStack = null;
+      if (!onStack && e.pointerType === "touch" && e.target && (e.target === desk || e.target.id === "sheet" || e.target.id === "stack") && !pointOnPaper(e.clientX, e.clientY)) onStack = stackFringeLayer(e.clientX, e.clientY);
       if (onStack) {
         // Stift auf einem Streifen: nichts tun (kein Wechsel, kein Zeichnen)
         if (e.pointerType === "pen") { e.preventDefault(); return; }
@@ -7860,31 +7757,21 @@
     function syncStack() {
       if (!stackEl || typeof liveSheets !== "function") return;
       var poses = stackPoses();
-      var ids = poses.map(function (p) { return p.id + ":" + (p.meta.thumb ? "1" : "0"); }).join("|");
+      var ids = poses.map(function (p) { return p.id; }).join("|");
       if (ids !== stackSig) {
         stackSig = ids;
         Array.prototype.slice.call(stackEl.querySelectorAll(".stack-layer")).forEach(function (el) { el.remove(); });
-        var tabUsed = {};
         var layers = poses.map(function (p) {
           var el = document.createElement("button");
           el.className = "stack-layer";
           el.setAttribute("type", "button");
+          el.setAttribute("tabindex", "-1");
           el.setAttribute("data-id", p.id);
           el.setAttribute("aria-label", "Zu einem anderen Block wechseln");
-          var u = thumbUrl(p.meta);
-          el.style.backgroundImage = u ? "url(" + u + ")" : "none";
-          el.style.backgroundColor = STACK_CREAMS[stackHash(p.id) % STACK_CREAMS.length];
-          var tab = document.createElement("span");
-          tab.className = "stack-tab";
-          tab.setAttribute("data-id", p.id);
-          var ci = stackHash(p.id + "tab") % STACK_TAB_COLORS.length, k = 0;
-          while (tabUsed[ci] && k++ < STACK_TAB_COLORS.length) ci = (ci + 1) % STACK_TAB_COLORS.length;
-          tabUsed[ci] = 1;
-          tab.style.setProperty("--tab", STACK_TAB_COLORS[ci]);
-          el.appendChild(tab);
+          el.style.background = STACK_CREAMS[p.i % STACK_CREAMS.length];
           return el;
         });
-        // hinten zuerst, oben drauf das jüngste
+        // hinten zuerst, oben drauf das nächste
         for (var i = layers.length - 1; i >= 0; i--) stackEl.insertBefore(layers[i], stackBase);
       }
       poses.forEach(function (p) {
@@ -7892,14 +7779,6 @@
         if (!el) return;
         el.style.transform = stackCss(p);
         el.style.zIndex = String(-1 - p.i);
-        var w = view.sheetW || 0, h = view.sheetH || 0, key = [w, h, p.tx.toFixed(1), p.ty.toFixed(1), p.rot.toFixed(4), ids].join("|");
-        var tab = el.querySelector(".stack-tab");
-        if (tab && w && h && el._tabKey !== key) {
-          el._tabKey = key;
-          var tp = stackTabPoint(p, poses, w, h);
-          if (tp) { tab.hidden = false; tab.style.left = tp.lx.toFixed(1) + "px"; tab.style.top = tp.ly.toFixed(1) + "px"; el._tabPt = tp; }
-          else { tab.hidden = true; el._tabPt = null; }
-        }
       });
       if (poses.length !== state._stackN) {
         state._stackN = poses.length;
@@ -7907,9 +7786,14 @@
       }
     }
     function cancelStackTap() { stackTap = null; }
+    // t93 palm guard for the narrow pile edge: only a short, still, single finger tap switches the sheet.
+    var STACK_TAP_MS = 500, STACK_PEN_QUIET_MS = 500, STACK_MAX_CONTACT = 40;
     function beginStackTap(e, el) {
-      // a palm / the back of the hand reports a big contact: never a tab tap
-      if (e.pointerType === "touch" && ((e.width || 0) > 60 || (e.height || 0) > 60)) { stackTap = null; return; }
+      stackTap = null;
+      if (e.pointerType !== "touch") return;                                              // no pen, no mouse-pen
+      if ((e.width || 0) > STACK_MAX_CONTACT || (e.height || 0) > STACK_MAX_CONTACT) return;   // palm / back of the hand
+      if (state.drawing || state.gesture || touchCount() >= 2) return;                     // second contact
+      if (performance.now() - (state.lastPenAt || 0) < STACK_PEN_QUIET_MS) return;         // right after / during pen activity
       stackTap = { pointerId: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, t: performance.now(), el: el };
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
     }
@@ -7918,10 +7802,12 @@
       if (!t || (e && t.pointerId !== e.pointerId)) return;
       stackTap = null;
       if (!t.el || !e) return;
-      if (state.gesture || state.gestureLocked) return;
-      if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) return;
-      if (performance.now() - t.t > 700) return;
-      if (t.type === "pen") return;
+      if (state.gesture || state.gestureLocked || state.drawing) return;
+      if (touchCount() >= 1 && Object.keys(state.pointers).some(function (k) { return +k !== t.pointerId && state.pointers[k].type === "touch"; })) return;
+      if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return;
+      if (performance.now() - t.t > STACK_TAP_MS) return;
+      if ((state.lastPenAt || 0) >= t.t) return;                                            // the pen touched the glass during the tap
+      if (t.type !== "touch") return;
       var id = t.el.getAttribute("data-id");
       if (id) switchSheet(id);
     }
@@ -9316,15 +9202,12 @@
         var w = view.sheetW, h = view.sheetH, poses = stackPoses();
         return poses.map(function (p) {
           var el = stackEl.querySelector('.stack-layer[data-id="' + p.id + '"]');
-          var tabEl = el && el.querySelector(".stack-tab"), scr = null;
-          if (tabEl && !tabEl.hidden) { var tr = tabEl.getBoundingClientRect(); scr = { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2 }; }
           var hit = stackExposedPoint(p, poses, w, h);
-          var edge = hit ? stackLocalToScreen(hit.x, hit.y) : null;
+          var scr = hit ? stackLocalToScreen(hit.x, hit.y) : null;
           return {
             id: p.id, tx: p.tx, ty: p.ty, rot: p.rot, ang: p.ang, dist: p.dist, css: stackCss(p),
-            peek: stackPeekSpan(p, poses, w, h),
+            peek: hit ? hit.room * 2 : 0,
             hitX: scr ? scr.x : null, hitY: scr ? scr.y : null,
-            edgeX: edge ? edge.x : null, edgeY: edge ? edge.y : null,
             text: el ? String(el.textContent || "").trim() : "",
             hasLabel: !!(el && el.querySelector(".stack-label"))
           };
