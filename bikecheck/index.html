@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="ONDIRT® Riderlab. Bikefit Check auf dem Gerät, ohne Upload.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <!-- Title is kept in sync with APP_NAME in js/brand.js -->
+  <meta name="apple-mobile-web-app-title" content="ONDIRT® Riderlab">
+  <title>ONDIRT® Riderlab</title>
+  <link rel="icon" href="./brand/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img class="wordmark" src="./brand/ondirt_wordmark_white.svg" alt="ONDIRT®" width="168">
+    </header>
+
+    <main>
+      <section id="home">
+        <h1>Riderlab</h1>
+        <p>Bikefit läuft schon. Bunny Hop, Manual und Wheelie kommen. Die Auswertung läuft nur auf deinem iPhone.</p>
+        <div class="modules">
+          <button type="button" class="module" id="open-bikefit">
+            <strong>Bikefit Check</strong>
+            <span>Seitliche Aufnahme auf der Rolle</span>
+          </button>
+          <button type="button" class="module" disabled>
+            <strong>Bunny Hop</strong>
+            <span class="soon">kommt bald</span>
+          </button>
+          <button type="button" class="module" disabled>
+            <strong>Manual</strong>
+            <span class="soon">kommt bald</span>
+          </button>
+          <button type="button" class="module" disabled>
+            <strong>Wheelie</strong>
+            <span class="soon">kommt bald</span>
+          </button>
+        </div>
+        <p class="foot">Kein Upload und kein Konto, dein Video bleibt auf dem iPhone.</p>
+      </section>
+
+      <section id="fit" hidden>
+        <button type="button" class="secondary back" id="back">Zu den Modulen</button>
+        <h1>Bikefit Check</h1>
+        <p>Stell das iPhone seitlich auf Hüfthöhe, das Rad steht auf der Rolle und du trittst einmal locker durch.</p>
+        <p>Helm, weite Kleidung und Gegenlicht machen Hüfte, Knie und Knöchel schlechter lesbar, 10 bis 20 Sekunden reichen.</p>
+
+        <label class="file-label" for="file">Video auswählen</label>
+        <input class="file-input" id="file" type="file" accept="video/*,.mov,.mp4,.m4v,.webm">
+        <p class="file-name" id="file-name"></p>
+        <p>Das Video bleibt auf dem Gerät, und Safari auf dem iPhone nimmt auch .mov.</p>
+
+        <fieldset>
+          <legend>Abtastrate</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="fps" value="8" checked> 8 Bilder/s, schneller</label>
+            <label class="choice"><input type="radio" name="fps" value="15"> 15 Bilder/s, genauer</label>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button type="button" class="primary" id="analyze" disabled>Analysieren</button>
+          <button type="button" class="secondary" id="cancel" hidden>Abbrechen</button>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+        <div id="progress" class="loading" hidden>
+          <img class="signet-fast" src="./brand/signet_fast_white.svg" alt="">
+          <div>
+            <p id="status" role="status"></p>
+            <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+          </div>
+        </div>
+
+        <div class="stage" id="stage" hidden>
+          <video id="video" playsinline webkit-playsinline muted preload="auto"></video>
+          <canvas id="canvas"></canvas>
+        </div>
+        <div id="transport" hidden>
+          <div class="transport">
+            <button type="button" class="secondary" id="play">Abspielen</button>
+            <span class="time" id="time">0:00 / 0:00</span>
+          </div>
+          <label class="scrub">
+            <span class="file-input">Position</span>
+            <input id="scrub" type="range" min="0" max="0" step="0.01" value="0">
+          </label>
+        </div>
+
+        <section id="results" hidden>
+          <img class="ribbon" src="./brand/ribbon_horizon.svg" alt="">
+          <h2>Messprotokoll</h2>
+          <p class="note" id="disclaimer">Die Richtbereiche sind übliche Orientierungswerte aus dem Bikefitting und haben keine genormte Quelle, keine Diagnose.</p>
+          <p id="side-line"></p>
+          <p id="frame-line" class="meta"></p>
+          <div id="metrics"></div>
+          <h2>Kniewinkel</h2>
+          <p class="chart-caption">Grünes Band für die Streckung unten, Richtbereich 140-150°.</p>
+          <div id="chart" class="chart"></div>
+          <button type="button" class="secondary" id="copy">Protokoll kopieren</button>
+          <p id="copy-status" role="status"></p>
+        </section>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
