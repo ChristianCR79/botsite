@@ -11,8 +11,8 @@
   <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
-  <!-- Build 2026.12.11-t94 -->
-  <meta name="block-build" content="2026.12.11-t94">
+  <!-- Build 2026.12.11-t95 -->
+  <meta name="block-build" content="2026.12.11-t95">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20fill%3D%22%231c1c1e%22%20width%3D%2264%22%20height%3D%2264%22%2F%3E%3Cg%20transform%3D%22translate%2832%2C32%29%20rotate%28-2%29%22%3E%3Crect%20x%3D%22-20.94%22%20y%3D%22-14.81%22%20width%3D%2241.88%22%20height%3D%2229.62%22%20rx%3D%221%22%20fill%3D%22%23f3efe4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22.5%2035C25.63%2031.56%2031.25%2030.94%2035%2034.06C38.13%2036.56%2042.5%2033.13%2044.5%2031.25%22%20fill%3D%22none%22%20stroke%3D%22%232a2622%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
@@ -1300,7 +1300,73 @@
       padding: 8px;
       border-radius: 16px;
     }
-    #ov-menu.open { display: flex; }
+    #ov-menu.open, #ovd-menu.open { display: flex; }
+    /* t95: Schreibtisch switcher strip (overview only; the drawing surface stays untouched) */
+    #ov-desks {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      touch-action: pan-x;
+      padding: 2px 28px 12px;
+    }
+    #ov-desks::-webkit-scrollbar { display: none; }
+    .ov-desk-wrap { flex: none; display: inline-flex; align-items: center; border-radius: 999px; }
+    .ov-desk {
+      flex: none;
+      min-height: 44px;
+      max-width: 260px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 0.5px solid var(--hair);
+      background: rgba(255, 255, 255, 0.6);
+      color: var(--fg);
+      font: 550 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .ov-desk-wrap.on { background: #26221e; box-shadow: 0 1px 3px rgba(20, 24, 32, 0.18); }
+    .ov-desk-wrap.on .ov-desk { background: transparent; border-color: transparent; color: #fff; padding-right: 6px; }
+    .ov-desk-more {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.82);
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
+    .ov-desk-more svg { width: 18px; height: 18px; }
+    .ov-desk-new {
+      flex: none;
+      min-height: 44px;
+      padding: 0 16px 0 12px;
+      border-radius: 999px;
+      border: 0.5px solid var(--hair);
+      background: transparent;
+      color: var(--fg2);
+      font: 550 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .ov-desk-new svg { width: 16px; height: 16px; }
+    .ov-desk:active, .ov-desk-new:active, .ov-desk-more:active { transform: scale(0.97); }
+    #ovd-menu { position: fixed; z-index: 19; display: none; flex-direction: column; gap: 4px; min-width: 220px; padding: 8px; border-radius: 16px; }
+    #ovd-menu button { text-align: left; width: 100%; }
+    #ovd-menu button.danger { color: var(--danger); background: transparent; }
     #ov-menu button { text-align: left; width: 100%; }
     #ov-menu button.danger { color: var(--danger); background: transparent; }
     #name-dialog {
@@ -1875,7 +1941,7 @@
     <header class="ov-head">
       <div>
         <h1>Block</h1>
-        <p class="ov-sub">Deine Blöcke</p>
+        <p class="ov-sub" id="ov-sub">Deine Blöcke</p>
       </div>
       <div class="ov-actions">
         <button type="button" id="bk-save">Alles sichern</button>
@@ -1883,6 +1949,7 @@
         <p id="app-build" class="build"></p>
       </div>
     </header>
+    <nav id="ov-desks" role="tablist" aria-label="Schreibtische"></nav>
     <div id="overview-scroll">
       <div id="overview-grid"></div>
       <div id="overview-trash-wrap" hidden>
@@ -1891,6 +1958,10 @@
       </div>
     </div>
   </section>
+  <div id="ovd-menu" class="pop-dark" role="menu" aria-label="Schreibtisch">
+    <button type="button" data-act="desk-rename">Schreibtisch umbenennen</button>
+    <button type="button" data-act="desk-delete" class="danger">Schreibtisch löschen</button>
+  </div>
   <div id="ov-menu" class="pop-dark" role="menu" aria-label="Block">
     <button type="button" data-act="rename">Umbenennen</button>
     <button type="button" data-act="delete" class="danger">Löschen</button>
@@ -2276,7 +2347,7 @@
     }
     installManifest();
 
-    var BUILD = "2026.12.11-t94";
+    var BUILD = "2026.12.11-t95";
     function installServiceWorker() {
       var buildEl = document.getElementById("app-build");
       if (buildEl) buildEl.textContent = "Build " + BUILD;
@@ -6372,6 +6443,7 @@
       var sig = saveSig();
       var mm = metaById(rec.id);   // a save must never un-trash a block or drop its "cleared from" link
       if (mm) { rec.trashedAt = mm.trashedAt || 0; if (mm.clearedFrom) rec.clearedFrom = mm.clearedFrom; }
+      rec.deskId = (mm && mm.deskId) || state.deskId || "";   // t95: a block never changes its desk by being saved
       var thumbP = makeThumb(paper, 360);
       return flattenInkPromise().then(function (blob) {
         if (!blob) throw new Error("toBlob");
@@ -6509,7 +6581,7 @@
     function flattenPromise() { return new Promise(function (resolve) { flattenToBlob(function (b) { resolve(b || null); }); }); }
 
     function metaOf(rec) {
-      return { id: rec.id, name: rec.name, createdAt: rec.createdAt || 0, updatedAt: rec.updatedAt || 0, trashedAt: rec.trashedAt || 0, clearedFrom: rec.clearedFrom || "", thumb: rec.thumb || null };
+      return { id: rec.id, name: rec.name, createdAt: rec.createdAt || 0, updatedAt: rec.updatedAt || 0, trashedAt: rec.trashedAt || 0, clearedFrom: rec.clearedFrom || "", thumb: rec.thumb || null, deskId: rec.deskId || "" };
     }
     function metaById(id) {
       for (var i = 0; i < state.sheetMeta.length; i++) if (state.sheetMeta[i].id === id) return state.sheetMeta[i];
@@ -6533,14 +6605,15 @@
       if (typeof renderOverview === "function") renderOverview();
     }
     function liveSheets() {
-      return state.sheetMeta.filter(function (m) { return !m.trashedAt; }).sort(function (a, b) { return a.createdAt - b.createdAt; });
+      return state.sheetMeta.filter(function (m) { return !m.trashedAt && onThisDesk(m); }).sort(function (a, b) { return a.createdAt - b.createdAt; });
     }
     function trashSheets() {
-      return state.sheetMeta.filter(function (m) { return !!m.trashedAt; }).sort(function (a, b) { return b.trashedAt - a.trashedAt; });
+      return state.sheetMeta.filter(function (m) { return !!m.trashedAt && onThisDesk(m); }).sort(function (a, b) { return b.trashedAt - a.trashedAt; });
     }
     function nextSheetName() {
       var max = 0;
       state.sheetMeta.forEach(function (m) {
+        if (!onThisDesk(m)) return;
         var r = /^(?:Blatt|Block) (\d+)$/.exec(m.name || "");
         if (r) max = Math.max(max, parseInt(r[1], 10));
       });
@@ -6601,7 +6674,7 @@
       return readLegacy().then(function (old) {
         var now = Date.now();
         var had = !!(old.blob || old.overlays);
-        var rec = { id: uid("s"), name: had ? "Blatt 1" : nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: old.blob, thumb: null, overlays: old.overlays, migrated: !!old.blob };
+        var rec = { id: uid("s"), name: had ? "Blatt 1" : nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: old.blob, thumb: null, overlays: old.overlays, migrated: !!old.blob, deskId: state.deskId || "" };
         return dbPut("sheets", rec).then(function () { return rec; });
       });
     }
@@ -6693,6 +6766,7 @@
         return applyOverlaysPayload(rec.overlays, seq).then(function () { state.loadingSheet = 0; return true; }, function (err) { state.loadingSheet = 0; throw err; });
       }).then(function (applied) {
         if (!applied) return null;
+        noteActiveSheet(rec);
         if (typeof leaveGenTool === "function") leaveGenTool();
         syncGenUI();
         dbPut("settings", rec.id, "currentSheet").catch(noop);
@@ -6706,23 +6780,78 @@
       });
     }
 
+    // ---------- t95: Schreibtische (Projekte). Strictly 2 levels: Schreibtisch -> Blöcke + Tisch-Bilder ----------
+    // settings["desks"] = [{ id, name, createdAt, updatedAt, activeSheetId }], settings["currentDesk"] = id.
+    // Every sheet record and every desk item carries deskId; records without one (older data) belong to the first desk.
+    state.desks = [];
+    state.deskId = null;
+    var desksReadyP = null;
+    function cleanDesk(d) {
+      return { id: String(d.id), name: String(d.name == null ? "Schreibtisch" : d.name).slice(0, 60), createdAt: d.createdAt || 0, updatedAt: d.updatedAt || 0, activeSheetId: d.activeSheetId || "" };
+    }
+    function deskRecById(id) {
+      for (var i = 0; i < state.desks.length; i++) if (state.desks[i].id === id) return state.desks[i];
+      return null;
+    }
+    function curDesk() { return deskRecById(state.deskId) || state.desks[0] || null; }
+    function homeDeskId() { return state.desks.length ? state.desks[0].id : ""; }
+    function validDeskId(id) { return id && deskRecById(id) ? id : homeDeskId(); }
+    function onThisDesk(m) { return !state.deskId || (m.deskId || homeDeskId()) === state.deskId; }
+    function nextDeskName() {
+      var max = 0;
+      state.desks.forEach(function (d) { var r = /^Schreibtisch (\d+)$/.exec(d.name || ""); if (r) max = Math.max(max, parseInt(r[1], 10)); });
+      return "Schreibtisch " + Math.max(max + 1, state.desks.length + 1);
+    }
+    function deskTitle(d) { return (d && String(d.name || "").trim()) || "Schreibtisch"; }
+    function saveDesks() { return dbPut("settings", state.desks.map(cleanDesk), "desks").catch(noop); }
+    function newDeskRec(name) { var now = Date.now(); return { id: uid("k"), name: name, createdAt: now, updatedAt: now, activeSheetId: "" }; }
+    function ensureDesks() {
+      if (desksReadyP) return desksReadyP;
+      desksReadyP = Promise.all([
+        dbGet("settings", "desks").catch(function () { return null; }),
+        dbGet("settings", "currentDesk").catch(function () { return null; }),
+        dbGet("settings", "currentSheet").catch(function () { return null; })
+      ]).then(function (r) {
+        var list = Array.isArray(r[0]) ? r[0].filter(function (d) { return d && typeof d.id === "string" && d.id; }) : [];
+        var fresh = !list.length;
+        // migration: the existing single desk becomes "Schreibtisch 1" (its open sheet stays the open sheet)
+        if (fresh) { var d0 = newDeskRec("Schreibtisch 1"); d0.activeSheetId = typeof r[2] === "string" ? r[2] : ""; list = [d0]; }
+        state.desks = list.map(cleanDesk);
+        state.deskId = deskRecById(r[1]) ? r[1] : state.desks[0].id;
+        var jobs = [dbPut("settings", state.deskId, "currentDesk").catch(noop)];
+        if (fresh) jobs.push(saveDesks());
+        return Promise.all(jobs);
+      });
+      return desksReadyP;
+    }
+    function noteActiveSheet(rec) {
+      var d = deskRecById(rec.deskId || state.deskId);
+      if (d && d.activeSheetId !== rec.id) { d.activeSheetId = rec.id; d.updatedAt = Date.now(); saveDesks(); }
+    }
+
     function loadSheets(fresh) {
-      return dbAll("sheets").then(function (all) {
+      return ensureDesks().then(function () { return dbAll("sheets"); }).then(function (all) {
         all = all || [];
         if (!all.length) return migrateLegacy().then(function (rec) { return [rec]; });
         return all;
       }).then(function (all) {
         all = purgeTrash(all);
+        // t95 migration: sheets without (a known) desk go to the first desk, written back once
+        var fix = [];
+        all.forEach(function (r) { var d = validDeskId(r.deskId); if (r.deskId !== d) { r.deskId = d; fix.push(r); } });
+        return Promise.all(fix.map(function (r) { return dbPut("sheets", r).catch(noop); })).then(function () { return all; });
+      }).then(function (all) {
         state.sheetMeta = all.map(metaOf);
         syncStack();
         return dbGet("settings", "currentSheet").catch(function () { return null; }).then(function (cur) {
-          var live = all.filter(function (r) { return !r.trashedAt; });
-          var pick = null;
-          live.forEach(function (r) { if (r.id === cur) pick = r; });
+          var live = all.filter(function (r) { return !r.trashedAt && r.deskId === state.deskId; });
+          var pick = null, want = (curDesk() && curDesk().activeSheetId) || cur;
+          live.forEach(function (r) { if (r.id === want) pick = r; });
+          if (!pick) live.forEach(function (r) { if (r.id === cur) pick = r; });
           if (!pick && live.length) pick = live.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
           if (!pick) {
             var now = Date.now();
-            pick = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null };
+            pick = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null, deskId: state.deskId };
             state.sheetMeta.push(metaOf(pick));
             return dbPut("sheets", pick).then(function () { return showSheetRecord(pick, !fresh); });
           }
@@ -6754,6 +6883,8 @@
     }
 
     function switchSheet(id) {
+      var tm = metaById(id);
+      if (tm && tm.deskId && state.deskId && tm.deskId !== state.deskId && deskRecById(tm.deskId)) return switchDesk(tm.deskId, id);
       if (id === state.sheetId && !state.sheetOp) { state.loadSeq++; return Promise.resolve(); }
       return sheetOpOnce("sw:" + id, function () {
         var seq = ++state.loadSeq;
@@ -6771,11 +6902,87 @@
         var seq = ++state.loadSeq;
         return flushSave().then(function () {
           var now = Date.now();
-          var rec = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null };
+          var rec = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null, deskId: state.deskId || "" };
           return dbPut("sheets", rec).then(function () {
             upsertMeta(rec);
             return showSheetRecord(rec, false, { seq: seq, resetView: true });
           }).then(function (r) { if (r) toast("Neuer Block: " + rec.name); return rec.id; });
+        });
+      });
+    }
+
+    // t95: switch the active Schreibtisch: save the open block, swap the desk items + pile, open that desk's last block
+    // (or a fresh blank one). "Latest wins" like block switches.
+    function switchDesk(id, sheetId) {
+      if (!deskRecById(id)) return Promise.resolve(null);
+      return sheetOpOnce("desk:" + id + ":" + (sheetId || ""), function () {
+        var seq = ++state.loadSeq;
+        return flushSave().then(function () {
+          if (seq !== state.loadSeq) return null;
+          if (state.deskId !== id) {
+            state.deskId = id;
+            dbPut("settings", id, "currentDesk").catch(noop);
+            if (typeof hideUndo === "function") hideUndo();
+            if (typeof closeDeskMenu === "function") closeDeskMenu();
+            resetDeskMemory();
+            loadDesk();
+            ovTrashOpen = false;   // each desk's trash starts collapsed
+            syncStack();
+            renderSheets();
+            if (typeof renderOverview === "function") renderOverview();
+          }
+          var d = deskRecById(id), live = liveSheets();
+          function has(x) { return !!x && live.some(function (m) { return m.id === x; }); }
+          var pickId = has(sheetId) ? sheetId : has(d.activeSheetId) ? d.activeSheetId
+            : (live.length ? live.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0].id : null);
+          if (pickId && pickId === state.sheetId) return null;
+          if (!pickId) {
+            var now = Date.now();
+            var rec = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null, deskId: id };
+            return dbPut("sheets", rec).then(function () {
+              upsertMeta(rec);
+              if (seq !== state.loadSeq) return null;
+              return showSheetRecord(rec, false, { seq: seq, resetView: true });
+            });
+          }
+          return dbGet("sheets", pickId).then(function (rec) {
+            if (!rec || seq !== state.loadSeq) return null;
+            return showSheetRecord(rec, false, { seq: seq, resetView: true });
+          });
+        }).catch(function (err) { toast((err && err.message) || "Schreibtisch konnte nicht geöffnet werden"); });
+      });
+    }
+    function newDesk(name) {
+      var d = newDeskRec(String(name || "").trim().slice(0, 60) || nextDeskName());
+      state.desks.push(d);
+      return saveDesks().then(function () { return switchDesk(d.id); }).then(function () { return d.id; });
+    }
+    function renameDesk(id, name) {
+      var d = deskRecById(id);
+      if (!d) return Promise.resolve();
+      d.name = String(name || "").trim().slice(0, 60) || d.name;
+      d.updatedAt = Date.now();
+      return saveDesks().then(function () { if (typeof renderOverview === "function") renderOverview(); });
+    }
+    // Deletes the desk with ALL its blocks (also trashed ones) and desk items. Never the last desk.
+    function deleteDesk(id) {
+      if (state.desks.length <= 1 || !deskRecById(id)) return Promise.resolve(false);
+      var other = null;
+      state.desks.forEach(function (d) { if (d.id !== id && !other) other = d; });
+      var go = id === state.deskId ? switchDesk(other.id) : Promise.resolve();
+      return go.then(function () {
+        if (state.deskId === id) throw new Error("Schreibtisch ist noch offen");
+        var home = homeDeskId();
+        var victims = state.sheetMeta.filter(function (m) { return (m.deskId || home) === id; }).map(function (m) { return m.id; });
+        state.desks = state.desks.filter(function (d) { return d.id !== id; });
+        return saveDesks().then(function () {
+          return Promise.all(victims.map(function (sid) { return dbDel("sheets", sid).catch(noop).then(function () { dropMeta(sid); }); }));
+        }).then(function () { return dbAll("desk").catch(function () { return []; }); }).then(function (items) {
+          return Promise.all((items || []).filter(function (it) { return it.deskId === id; }).map(function (it) { return dbDel("desk", it.id).catch(noop); }));
+        }).then(function () {
+          syncStack();
+          if (typeof renderOverview === "function") renderOverview();
+          return true;
         });
       });
     }
@@ -6827,7 +7034,7 @@
       var now = Date.now();
       var snap = {
         id: uid("s"), name: state.sheetName + " (geleert)", createdAt: now, updatedAt: now,
-        trashedAt: now, clearedFrom: state.sheetId, overlays: overlaysPayload(), blob: null, thumb: null
+        trashedAt: now, clearedFrom: state.sheetId, overlays: overlaysPayload(), blob: null, thumb: null, deskId: state.deskId || ""
       };
       var blobP = flattenInkPromise();
       var thumbP = makeThumb(paper, 360);
@@ -7036,11 +7243,15 @@
       if (nameDialog) nameDialog.classList.remove("open");
       nameDialogInput && nameDialogInput.blur();
     }
-    function openNameDialog(id) {
-      var m = metaById(id);
+    function openNameDialog(id, kind) {
+      var m = kind === "desk" ? deskRecById(id) : metaById(id);
       if (!m || !nameDialog) return;
       closeOvMenu();
+      closeOvdMenu();
       nameDialog.dataset.id = id;
+      nameDialog.dataset.kind = kind || "sheet";
+      document.getElementById("name-dialog-title").textContent = kind === "desk" ? "Schreibtisch umbenennen" : "Umbenennen";
+      nameDialogInput.placeholder = kind === "desk" ? "Name des Schreibtischs" : "Name (sonst das Datum)";
       nameDialogInput.value = m.name || "";
       nameDialog.classList.add("open");
       setTimeout(function () { nameDialogInput.focus(); nameDialogInput.select(); }, 30);
@@ -7050,7 +7261,71 @@
       var v = nameDialogInput ? nameDialogInput.value : "";
       closeNameDialog();
       if (!id) return;
+      if (nameDialog.dataset.kind === "desk") { renameDesk(id, v); return; }
       renameSheet(id, v).then(function () { renderOverview(); renderSheets(); });
+    }
+    // ----- t95: Schreibtisch strip -----
+    var ovdMenu = document.getElementById("ovd-menu");
+    function closeOvdMenu() { if (ovdMenu) ovdMenu.classList.remove("open"); }
+    function openOvdMenu(anchor) {
+      if (!ovdMenu) return;
+      closeOvMenu();
+      ovdMenu.querySelector('[data-act="desk-delete"]').hidden = state.desks.length <= 1;
+      ovdMenu.classList.add("open");
+      var r = anchor.getBoundingClientRect(), w = ovdMenu.offsetWidth || 220, h = ovdMenu.offsetHeight || 110;
+      var x = Math.min(window.innerWidth - w - 10, Math.max(10, r.left));
+      var y = r.bottom + 6;
+      if (y + h > window.innerHeight - 10) y = Math.max(10, r.top - h - 6);
+      ovdMenu.style.left = x + "px";
+      ovdMenu.style.top = y + "px";
+    }
+    function renderDeskStrip() {
+      var el = document.getElementById("ov-desks");
+      if (!el) return;
+      var sig = state.deskId + "|" + state.desks.map(function (d) { return d.id + ":" + d.name; }).join("|");
+      if (el.getAttribute("data-sig") === sig) return;
+      el.setAttribute("data-sig", sig);
+      var html = "";
+      state.desks.forEach(function (d) {
+        var on = d.id === state.deskId;
+        html += '<span class="ov-desk-wrap' + (on ? " on" : "") + '" data-desk="' + esc(d.id) + '">' +
+          '<button type="button" class="ov-desk" role="tab" aria-selected="' + (on ? "true" : "false") + '" data-act="desk-open" data-desk="' + esc(d.id) + '">' + esc(deskTitle(d)) + '</button>' +
+          (on ? '<button type="button" class="ov-desk-more" data-act="desk-more" data-desk="' + esc(d.id) + '" aria-label="Schreibtisch „' + esc(deskTitle(d)) + '“: umbenennen oder löschen">' + ICON_MORE + '</button>' : '') +
+          '</span>';
+      });
+      html += '<button type="button" class="ov-desk-new" data-act="desk-new">' + ICON_PLUS + '<span>Neuer Schreibtisch</span></button>';
+      el.innerHTML = html;
+      var cur = el.querySelector(".ov-desk-wrap.on");
+      if (cur && cur.scrollIntoView) { try { cur.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }
+    }
+    function deskAct(act, id, anchor) {
+      closeOvMenu();
+      if (act === "desk-open") {
+        closeOvdMenu();
+        if (!id || id === state.deskId) return;
+        var tok = ++ovEnterTok;
+        ovBusy(true);
+        return switchDesk(id).then(function () { if (tok === ovEnterTok) ovBusy(false); renderOverview(); }, function () { if (tok === ovEnterTok) ovBusy(false); });
+      }
+      if (act === "desk-new") {
+        closeOvdMenu();
+        var tk = ++ovEnterTok;
+        ovBusy(true);
+        return newDesk().then(function () { if (tk === ovEnterTok) ovBusy(false); renderOverview(); }, function () { if (tk === ovEnterTok) ovBusy(false); });
+      }
+      if (act === "desk-more") { openOvdMenu(anchor); return; }
+      var d = curDesk();
+      if (!d) return;
+      closeOvdMenu();
+      if (act === "desk-rename") { openNameDialog(d.id, "desk"); return; }
+      if (act === "desk-delete") {
+        if (state.desks.length <= 1) return;
+        var nb = state.sheetMeta.filter(function (m) { return (m.deskId || homeDeskId()) === d.id; }).length;
+        askConfirm("„" + deskTitle(d) + "“ löschen? " + (nb === 1 ? "Der Block" : "Alle " + nb + " Blöcke") + " und die Tisch-Bilder dieses Schreibtischs werden endgültig gelöscht.", "Schreibtisch löschen", function () {
+          ovBusy(true);
+          deleteDesk(d.id).then(function () { ovBusy(false); renderOverview(); }, function () { ovBusy(false); });
+        });
+      }
     }
     function ovTileHtml(m, opts) {
       opts = opts || {};
@@ -7087,10 +7362,13 @@
       if (!isOverviewOpen()) return; // hidden: nothing to update (every autosave used to rebuild all tiles); showOverview renders
       if (nameDialog && nameDialog.classList.contains("open")) return;
       var recent = lastEditedId();
+      renderDeskStrip();
+      var sub = document.getElementById("ov-sub");
+      if (sub) { var nLive = liveSheets().length; sub.textContent = deskTitle(curDesk()) + " · " + nLive + " " + (nLive === 1 ? "Block" : "Blöcke"); }
       var html = '<div class="ov-tile ov-new-wrap"><button type="button" class="ov-new" id="ov-new" data-act="new" aria-label="Neuer Block">';
       html += '<span class="ov-frame"><span class="ov-plus" aria-hidden="true">' + ICON_PLUS + '</span><span class="ov-new-label">Neuer Block</span></span>';
       html += '</button></div>';
-      var gsig = recent + "|";
+      var gsig = state.deskId + "|" + recent + "|";
       liveSheets().slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }).forEach(function (m) {
         html += ovTileHtml(m, {});
         gsig += m.id + ":" + m.name + ":" + m.updatedAt + ":" + (m.thumb ? m.thumb.size : 0) + "|";
@@ -7143,6 +7421,7 @@
       ovBusy(false);
       if (!isOverviewOpen()) { document.documentElement.classList.remove("overview-open"); return; }
       closeOvMenu();
+      closeOvdMenu();
       closeNameDialog();
       overviewEl.classList.remove("open");
       overviewEl.setAttribute("aria-hidden", "true");
@@ -7218,8 +7497,13 @@
       var b = e.target.closest("[data-act]");
       if (!b) return;
       if (b.getAttribute("data-act") === "trash-toggle") { setOvTrashOpen(!ovTrashOpen); return; }
+      if (/^desk-/.test(b.getAttribute("data-act") || "")) { deskAct(b.getAttribute("data-act"), b.getAttribute("data-desk"), b); return; }
       var tile = b.closest(".ov-tile[data-id], .ov-trow[data-id]");
       overviewAct(b.getAttribute("data-act"), tile ? tile.getAttribute("data-id") : null, b);
+    });
+    if (ovdMenu) ovdMenu.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-act]");
+      if (b) deskAct(b.getAttribute("data-act"), state.deskId, b);
     });
     ovMenu.addEventListener("click", function (e) {
       var b = e.target.closest("[data-act]");
@@ -7248,7 +7532,7 @@
     function serializeDesk(it) {
       return { id: it.id, kind: it.kind, name: it.name, mime: it.mime, size: it.size, blob: it.blob, thumb: it.thumb || null,
         x: it.x, y: it.y, w: it.w, h: it.h, z: it.z, aspect: it.aspect || 0, createdAt: it.createdAt, src: it.src || "",
-        credit: it.credit || null };
+        credit: it.credit || null, deskId: it.deskId || state.deskId || "" };
     }
     function saveDeskItem(it) { return dbPut("desk", serializeDesk(it)).catch(function () { toast("Tisch konnte nicht gespeichert werden"); }); }
     function attachUrl(it) {
@@ -7338,7 +7622,7 @@
       var mime = blob.type || "";
       var data = blob;
       try { data = new Blob([blob], { type: mime }); } catch (e) {}
-      var it = { id: uid("d"), kind: "file", name: name, mime: mime, size: blob.size || 0, blob: data, thumb: null,
+      var it = { id: uid("d"), deskId: state.deskId || "", kind: "file", name: name, mime: mime, size: blob.size || 0, blob: data, thumb: null,
         x: 0, y: 0, w: 0, h: 0, z: ++deskZ, aspect: 0, createdAt: Date.now(), src: opts.src || "import", url: null,
         credit: opts.credit || null };
       var p;
@@ -7379,6 +7663,8 @@
           it.x = spot.rect.x; it.y = spot.rect.y; it.w = spot.rect.w; it.h = spot.rect.h;
           vis = spot.visible;
         }
+        // t95: finished after the user switched to another Schreibtisch -> it belongs to the desk it was made on
+        if (it.deskId && state.deskId && it.deskId !== state.deskId) return saveDeskItem(it).then(function () { return it; });
         attachUrl(it);
         state.desk.push(it);
         state.deskSel = it.id;
@@ -7447,7 +7733,7 @@
         id: rec.id, kind: rec.kind || "image", name: rec.name || "Bild", mime: rec.mime || rec.blob.type || "",
         size: rec.size || rec.blob.size || 0, blob: rec.blob, thumb: rec.thumb || null,
         x: rec.x, y: rec.y, w: rec.w, h: rec.h, z: rec.z || ++deskZ, aspect: rec.aspect || 0,
-        createdAt: rec.createdAt || Date.now(), src: rec.src || "import", url: null
+        createdAt: rec.createdAt || Date.now(), src: rec.src || "import", url: null, deskId: state.deskId || ""
       };
       if (deskById(it.id)) it.id = uid("d");
       if (atScreen) {
@@ -7807,9 +8093,18 @@
         guideEl.classList.toggle("show", state.ui.grid);
       }).catch(noop);
     }
+    var deskLoadTok = 0;
     function loadDesk() {
-      return dbAll("desk").then(function (all) {
-        (all || []).sort(function (a, b) { return (a.z || 0) - (b.z || 0); }).forEach(function (r) {
+      var tok = ++deskLoadTok;
+      return ensureDesks().then(function () { return dbAll("desk"); }).then(function (all) {
+        if (tok !== deskLoadTok) return;   // t95: another desk was opened meanwhile
+        all = all || [];
+        all.forEach(function (r) {        // t95 migration: items without (a known) desk belong to the first desk
+          var d = validDeskId(r.deskId);
+          if (r.deskId !== d) { r.deskId = d; dbPut("desk", r).catch(noop); }
+        });
+        state.desk = [];
+        all.filter(function (r) { return r.deskId === state.deskId; }).sort(function (a, b) { return (a.z || 0) - (b.z || 0); }).forEach(function (r) {
           r.url = null;
           deskZ = Math.max(deskZ, r.z || 0);
           attachUrl(r);
@@ -7827,6 +8122,7 @@
       if (searchEl && searchEl.classList.contains("open") && !t.closest("#img-search, #btn-search") && !state.searchDrag) closeImageSearch();
       if (sheetsEl.classList.contains("open") && !t.closest("#sheets, #btn-sheets, #confirm, #backup, #restore, #undo-toast")) closeSheets();
       if (document.getElementById("ov-menu") && document.getElementById("ov-menu").classList.contains("open") && !t.closest("#ov-menu, .ov-more")) closeOvMenu();
+      if (ovdMenu && ovdMenu.classList.contains("open") && !t.closest("#ovd-menu, .ov-desk-more")) closeOvdMenu();
       if (state.deskSel && !t.closest(".desk-item, #desk-tools, #undo-toast")) { state.deskSel = null; renderDesk(); }
     }, true);
 
@@ -8066,15 +8362,15 @@
         }
         var header = {
           format: BK_FORMAT, version: 1, app: "Block", createdAt: Date.now(), includesTrash: !!opts.trash,
-          sheets: [], desk: [],
+          sheets: [], desk: [], desks: state.desks.map(cleanDesk),
           // bewusst KEIN apiKey: nur die Adresse des Generators
-          settings: { params: snapshotParams(), endpoint: String((state.generator && state.generator.endpoint) || ""), grid: !!state.ui.grid, currentSheet: state.sheetId || "" }
+          settings: { params: snapshotParams(), endpoint: String((state.generator && state.generator.endpoint) || ""), grid: !!state.ui.grid, currentSheet: state.sheetId || "", currentDesk: state.deskId || "" }
         };
         sheets.forEach(function (s) {
           var items = (s.overlays && s.overlays.items) || [];
           header.sheets.push({
             id: s.id, name: s.name, createdAt: s.createdAt || 0, updatedAt: s.updatedAt || 0, trashedAt: s.trashedAt || 0, clearedFrom: s.clearedFrom || "",
-            blob: ref(s.blob), thumb: ref(s.thumb),
+            deskId: s.deskId || "", blob: ref(s.blob), thumb: ref(s.thumb),
             overlays: items.map(function (it) {
               return { id: it.id, status: it.status, x: it.x, y: it.y, w: it.w, h: it.h, rot: it.rot || 0, style: it.style || "", prompt: it.prompt || "", aspect: it.aspect || "", source: it.source || "",
                 image: ref(it.image), sketch: ref(it.sketch),
@@ -8086,7 +8382,7 @@
         });
         desk.forEach(function (d) {
           header.desk.push({ id: d.id, kind: d.kind, name: d.name, mime: d.mime || "", size: d.size || 0, x: d.x, y: d.y, w: d.w, h: d.h, z: d.z || 0,
-            aspect: d.aspect || 0, createdAt: d.createdAt || 0, src: d.src || "", blob: ref(d.blob), thumb: ref(d.thumb) });
+            aspect: d.aspect || 0, createdAt: d.createdAt || 0, src: d.src || "", deskId: d.deskId || "", blob: ref(d.blob), thumb: ref(d.thumb) });
         });
         header.dataLength = offset;
         var head = new TextEncoder().encode(JSON.stringify(header));
@@ -8133,7 +8429,15 @@
       if (h.dataLength !== dataLen) throw bkFail("Die Sicherung ist unvollständig oder beschädigt (Größe passt nicht)");
       if (!Array.isArray(h.sheets) || !Array.isArray(h.desk)) throw bkFail("Sicherung beschädigt (Inhalt fehlt)");
       if (h.sheets.length > 1000 || h.desk.length > 3000) throw bkFail("Sicherung hat unplausibel viele Einträge");
-      var out = { version: 1, createdAt: bkNum(h.createdAt, 0, 0, 4e12), includesTrash: !!h.includesTrash, sheets: [], desk: [], settings: {} };
+      var out = { version: 1, createdAt: bkNum(h.createdAt, 0, 0, 4e12), includesTrash: !!h.includesTrash, sheets: [], desk: [], desks: [], settings: {} };
+      // t95: Schreibtische (optional: older backups have none -> everything lands on one desk)
+      var seenK = Object.create(null);
+      (Array.isArray(h.desks) ? h.desks.slice(0, 200) : []).forEach(function (d) {
+        var id = d && bkId(d.id);
+        if (!id || seenK[id]) return;
+        seenK[id] = 1;
+        out.desks.push({ id: id, name: bkStr(d.name, 60) || "Schreibtisch", createdAt: bkNum(d.createdAt, 0, 0, 4e12), updatedAt: bkNum(d.updatedAt, 0, 0, 4e12), activeSheetId: bkId(d.activeSheetId) });
+      });
       var seen = Object.create(null);
       h.sheets.forEach(function (s) {
         var id = s && bkId(s.id);
@@ -8142,7 +8446,7 @@
         var items = Array.isArray(s.overlays) ? s.overlays.slice(0, 50) : [];
         out.sheets.push({
           id: id, name: bkStr(s.name, 60) || "Block", createdAt: bkNum(s.createdAt, 0, 0, 4e12), updatedAt: bkNum(s.updatedAt, 0, 0, 4e12),
-          trashedAt: bkNum(s.trashedAt, 0, 0, 4e12), clearedFrom: bkId(s.clearedFrom),
+          trashedAt: bkNum(s.trashedAt, 0, 0, 4e12), clearedFrom: bkId(s.clearedFrom), deskId: bkId(s.deskId),
           blob: bkRef(s.blob, dataLen), thumb: bkRef(s.thumb, dataLen),
           overlays: items.filter(function (o) { return o && typeof o === "object"; }).map(function (o) {
             return { id: bkId(o.id) || "", status: o.status === "preview" ? "preview" : "waiting",
@@ -8170,7 +8474,7 @@
         if (!blob) return;
         out.desk.push({ id: id, kind: d.kind === "image" ? "image" : "file", name: bkStr(d.name, 200) || "Datei", mime: bkMime(d.mime), size: bkNum(d.size, blob.l, 0, 1e12),
           x: bkNum(d.x, 0, -1e7, 1e7), y: bkNum(d.y, 0, -1e7, 1e7), w: bkNum(d.w, 200, 8, 1e6), h: bkNum(d.h, 200, 8, 1e6), z: bkNum(d.z, 1, 0, 1e9),
-          aspect: bkNum(d.aspect, 0, 0, 1e4), createdAt: bkNum(d.createdAt, 0, 0, 4e12), src: bkStr(d.src, 20), blob: blob, thumb: bkRef(d.thumb, dataLen) });
+          aspect: bkNum(d.aspect, 0, 0, 1e4), createdAt: bkNum(d.createdAt, 0, 0, 4e12), src: bkStr(d.src, 20), deskId: bkId(d.deskId), blob: blob, thumb: bkRef(d.thumb, dataLen) });
       });
       var st = h.settings && typeof h.settings === "object" ? h.settings : {};
       var ep = bkStr(st.endpoint, 500).trim();
@@ -8178,7 +8482,8 @@
         params: st.params && typeof st.params === "object" ? st.params : null,
         endpoint: /^https:\/\/[^\s]+$/i.test(ep) ? ep : "",
         grid: !!st.grid,
-        currentSheet: bkId(st.currentSheet)
+        currentSheet: bkId(st.currentSheet),
+        currentDesk: bkId(st.currentDesk)
       };
       return out;
     }
@@ -8252,6 +8557,18 @@
         var byId = Object.create(null);
         existing.forEach(function (r) { byId[r.id] = r; });
         var chain = Promise.resolve();
+        // t95: which desk does an imported record belong to?
+        var deskFor;
+        if (mode === "replace") {
+          var desksNew = h.desks.length ? h.desks.map(cleanDesk) : [newDeskRec("Schreibtisch 1")];
+          var known = Object.create(null);
+          desksNew.forEach(function (d) { known[d.id] = 1; });
+          deskFor = function (x) { return x && known[x] ? x : desksNew[0].id; };
+        } else {
+          h.desks.forEach(function (d) { if (!deskRecById(d.id)) state.desks.push(cleanDesk(d)); });
+          chain = chain.then(saveDesks);
+          deskFor = function (x) { return x && deskRecById(x) ? x : (state.deskId || homeDeskId()); };
+        }
         if (mode === "replace") {
           state.busy = true;
           var inBackup = Object.create(null);
@@ -8262,11 +8579,11 @@
             }
           });
           h.sheets.forEach(function (s) {
-            chain = chain.then(function () { return dbPut("sheets", bkSheetRecord(p, s, s.id, s.name)); }).then(function () { res.sheets++; tick("Blöcke"); });
+            chain = chain.then(function () { var rec = bkSheetRecord(p, s, s.id, s.name); rec.deskId = deskFor(s.deskId); return dbPut("sheets", rec); }).then(function () { res.sheets++; tick("Blöcke"); });
           });
           chain = chain.then(function () { return dbOp("desk", "readwrite", function (st) { return st.clear(); }); });
           h.desk.forEach(function (d) {
-            chain = chain.then(function () { return dbPut("desk", bkDeskRecord(p, d, d.z)); }).then(function () { res.desk++; tick("Tisch"); });
+            chain = chain.then(function () { var rec = bkDeskRecord(p, d, d.z); rec.deskId = deskFor(d.deskId); return dbPut("desk", rec); }).then(function () { res.desk++; tick("Tisch"); });
           });
           chain = chain.then(function () {
             var st = h.settings, jobs = [];
@@ -8276,8 +8593,11 @@
             var cur = null;
             h.sheets.forEach(function (s) { if (s.id === st.currentSheet && !s.trashedAt) cur = s.id; });
             if (cur) jobs.push(dbPut("settings", cur, "currentSheet").catch(noop));
+            jobs.push(dbPut("settings", desksNew, "desks").catch(noop));
+            jobs.push(dbPut("settings", deskFor(st.currentDesk), "currentDesk").catch(noop));
             return Promise.all(jobs);
           }).then(function () {
+            desksReadyP = null;   // re-read the imported Schreibtische
             resetDeskMemory();
             state.ui.grid = !!h.settings.grid;
             guideEl.classList.toggle("show", state.ui.grid);
@@ -8299,17 +8619,21 @@
               if (cur && isSame) { res.skipped++; tick("Blöcke"); return; }
               if (cur) { id = uid("s"); name = (s.name + " (Sicherung)").slice(0, 60); res.copies++; }
               var rec = bkSheetRecord(p, s, id, name);
+              rec.deskId = deskFor(s.deskId);
               return dbPut("sheets", rec).then(function () { upsertMeta(rec); res.sheets++; tick("Blöcke"); });
             });
           });
         });
         var have = Object.create(null);
         state.desk.forEach(function (d) { have[d.id] = 1; });
+        chain = chain.then(function () { return dbAll("desk").catch(function () { return []; }); }).then(function (all) { (all || []).forEach(function (d) { have[d.id] = 1; }); });
         h.desk.forEach(function (d) {
           chain = chain.then(function () {
             if (have[d.id]) { res.skipped++; tick("Tisch"); return; }
             var rec = bkDeskRecord(p, d, ++deskZ);
+            rec.deskId = deskFor(d.deskId);
             return dbPut("desk", rec).then(function () {
+              if (rec.deskId !== state.deskId) { res.desk++; tick("Tisch"); return; }
               rec.url = null;
               attachUrl(rec);
               state.desk.push(rec);
@@ -9335,7 +9659,13 @@
         else if (what === "sheetop") { state.sheetOp = { key: "x", t: Date.now() - 20000, p: new Promise(function () {}) }; }
       },
       get sheetName() { return state.sheetName; },
-      sheets: function () { return state.sheetMeta.map(function (m) { return { id: m.id, name: m.name, trashedAt: m.trashedAt, clearedFrom: m.clearedFrom, hasThumb: !!m.thumb }; }); },
+      sheets: function () { return state.sheetMeta.map(function (m) { return { id: m.id, name: m.name, trashedAt: m.trashedAt, clearedFrom: m.clearedFrom, hasThumb: !!m.thumb, deskId: m.deskId || "" }; }); },
+      desks: function () { return state.desks.map(cleanDesk); },
+      get deskId() { return state.deskId; },
+      switchDesk: switchDesk,
+      newDesk: newDesk,
+      renameDesk: renameDesk,
+      deleteDesk: deleteDesk,
       newSheet: newSheet,
       switchSheet: switchSheet,
       showOverview: showOverview,
@@ -9350,7 +9680,7 @@
       safeClear: safeClear,
       clearSheet: clearSheet,
       flushSave: flushSave,
-      get desk() { return state.desk.map(function (d) { return { id: d.id, kind: d.kind, name: d.name, x: d.x, y: d.y, w: d.w, h: d.h, z: d.z, hasThumb: !!d.thumb, src: d.src || "", credit: d.credit || null }; }); },
+      get desk() { return state.desk.map(function (d) { return { id: d.id, kind: d.kind, name: d.name, x: d.x, y: d.y, w: d.w, h: d.h, z: d.z, hasThumb: !!d.thumb, src: d.src || "", credit: d.credit || null, deskId: d.deskId || "" }; }); },
       resolutionInfo: resolutionInfo,
       get hiresActive() { return sheet.classList.contains("hires"); },
       syncHires: syncHires,
