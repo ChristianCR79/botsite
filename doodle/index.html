@@ -11,8 +11,8 @@
   <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
-  <!-- Build 2026.12.11-t95 -->
-  <meta name="block-build" content="2026.12.11-t95">
+  <!-- Build 2026.12.11-t96 -->
+  <meta name="block-build" content="2026.12.11-t96">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20fill%3D%22%231c1c1e%22%20width%3D%2264%22%20height%3D%2264%22%2F%3E%3Cg%20transform%3D%22translate%2832%2C32%29%20rotate%28-2%29%22%3E%3Crect%20x%3D%22-20.94%22%20y%3D%22-14.81%22%20width%3D%2241.88%22%20height%3D%2229.62%22%20rx%3D%221%22%20fill%3D%22%23f3efe4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22.5%2035C25.63%2031.56%2031.25%2030.94%2035%2034.06C38.13%2036.56%2042.5%2033.13%2044.5%2031.25%22%20fill%3D%22none%22%20stroke%3D%22%232a2622%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
@@ -1301,29 +1301,55 @@
       border-radius: 16px;
     }
     #ov-menu.open, #ovd-menu.open { display: flex; }
-    /* t95: Schreibtisch switcher strip (overview only; the drawing surface stays untouched) */
+    /* t96: Schreibtische as folder tabs (overview only; the drawing surface stays untouched) */
     #ov-desks {
       flex-shrink: 0;
       display: flex;
-      align-items: center;
-      gap: 8px;
+      align-items: flex-end;
+      gap: 5px;
       overflow-x: auto;
+      overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
       touch-action: pan-x;
-      padding: 2px 28px 12px;
+      padding: 4px 28px 0;
+      position: relative;
+      z-index: 1;
     }
     #ov-desks::-webkit-scrollbar { display: none; }
-    .ov-desk-wrap { flex: none; display: inline-flex; align-items: center; border-radius: 999px; }
+    #ov-desks::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgba(38, 34, 30, 0.16); z-index: 0; }
+    .ov-desk-wrap {
+      position: relative;
+      z-index: 1;
+      flex: none;
+      display: inline-flex;
+      align-items: stretch;
+      height: 44px;
+      border-radius: 13px 13px 0 0;
+      background: var(--tab-soft);
+      border: 1px solid rgba(38, 34, 30, 0.10);
+      border-bottom: 0;
+      transform: translateY(3px);   /* recessed behind the hairline */
+      transition: transform 0.14s var(--ease);
+    }
+    .ov-desk-wrap.on {
+      background: var(--tab);
+      transform: none;
+      z-index: 2;
+      border-color: rgba(38, 34, 30, 0.16);
+      box-shadow: 0 -2px 6px rgba(38, 34, 30, 0.06);
+      margin-bottom: -1px;
+    }
     .ov-desk {
       flex: none;
       min-height: 44px;
+      min-width: 96px;
       max-width: 260px;
-      padding: 0 18px;
-      border-radius: 999px;
-      border: 0.5px solid var(--hair);
-      background: rgba(255, 255, 255, 0.6);
-      color: var(--fg);
+      padding: 3px 20px 0;
+      border: 0;
+      border-radius: 12px 12px 0 0;
+      background: transparent;
+      color: rgba(38, 34, 30, 0.78);
       font: 550 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
       letter-spacing: -0.01em;
       white-space: nowrap;
@@ -1333,40 +1359,57 @@
       -webkit-user-select: none;
       user-select: none;
     }
-    .ov-desk-wrap.on { background: #26221e; box-shadow: 0 1px 3px rgba(20, 24, 32, 0.18); }
-    .ov-desk-wrap.on .ov-desk { background: transparent; border-color: transparent; color: #fff; padding-right: 6px; }
+    .ov-desk-wrap.on .ov-desk { color: #26221e; font-weight: 650; padding-right: 4px; }
     .ov-desk-more {
       flex: none;
       width: 44px;
-      height: 44px;
+      height: 100%;
       border: 0;
-      border-radius: 999px;
+      border-radius: 0 12px 0 0;
       background: transparent;
-      color: rgba(255, 255, 255, 0.82);
+      color: rgba(38, 34, 30, 0.7);
       display: grid;
       place-items: center;
       padding: 0;
     }
     .ov-desk-more svg { width: 18px; height: 18px; }
     .ov-desk-new {
+      position: relative;
+      z-index: 1;
       flex: none;
+      height: 44px;
       min-height: 44px;
-      padding: 0 16px 0 12px;
-      border-radius: 999px;
-      border: 0.5px solid var(--hair);
-      background: transparent;
-      color: var(--fg2);
+      margin-left: 6px;
+      padding: 3px 14px 0 10px;
+      border-radius: 13px 13px 0 0;
+      border: 1px dashed rgba(38, 34, 30, 0.28);
+      border-bottom: 0;
+      background: rgba(255, 255, 255, 0.22);
+      color: rgba(38, 34, 30, 0.62);
       font: 550 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
       display: inline-flex;
       align-items: center;
       gap: 6px;
       white-space: nowrap;
+      transform: translateY(3px);
     }
     .ov-desk-new svg { width: 16px; height: 16px; }
-    .ov-desk:active, .ov-desk-new:active, .ov-desk-more:active { transform: scale(0.97); }
+    .ov-desk:active, .ov-desk-new:active, .ov-desk-more:active { opacity: 0.75; }
+    /* content area = the "page" the active tab is attached to: hairline + very subtle wash of the active tab's pastel */
+    #overview-scroll {
+      border-top: 1px solid rgba(38, 34, 30, 0.16);
+      background-image: linear-gradient(180deg, var(--desk-wash, rgba(255, 255, 255, 0)) 0, rgba(255, 255, 255, 0) 220px);
+      padding-top: 18px;
+    }
     #ovd-menu { position: fixed; z-index: 19; display: none; flex-direction: column; gap: 4px; min-width: 220px; padding: 8px; border-radius: 16px; }
     #ovd-menu button { text-align: left; width: 100%; }
     #ovd-menu button.danger { color: var(--danger); background: transparent; }
+    #ovd-menu .ovd-colors { display: grid; grid-template-columns: repeat(4, 44px); gap: 2px; padding: 2px 0 4px; border-bottom: 0.5px solid rgba(255, 255, 255, 0.14); margin-bottom: 4px; }
+    #ovd-menu button.ovd-swatch { width: 44px; height: 44px; padding: 0; border-radius: 12px; display: grid; place-items: center; background: transparent; }
+    #ovd-menu button.ovd-swatch span { width: 28px; height: 28px; border-radius: 999px; background: var(--sw); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); display: grid; place-items: center; color: #26221e; }
+    #ovd-menu button.ovd-swatch.on span { box-shadow: 0 0 0 2px #26221e, 0 0 0 4px #fff; }
+    #ovd-menu button.ovd-swatch svg { width: 16px; height: 16px; opacity: 0; }
+    #ovd-menu button.ovd-swatch.on svg { opacity: 1; }
     #ov-menu button { text-align: left; width: 100%; }
     #ov-menu button.danger { color: var(--danger); background: transparent; }
     #name-dialog {
@@ -1959,6 +2002,7 @@
     </div>
   </section>
   <div id="ovd-menu" class="pop-dark" role="menu" aria-label="Schreibtisch">
+    <div class="ovd-colors" role="group" aria-label="Farbe des Schreibtischs"></div>
     <button type="button" data-act="desk-rename">Schreibtisch umbenennen</button>
     <button type="button" data-act="desk-delete" class="danger">Schreibtisch löschen</button>
   </div>
@@ -2347,7 +2391,7 @@
     }
     installManifest();
 
-    var BUILD = "2026.12.11-t95";
+    var BUILD = "2026.12.11-t96";
     function installServiceWorker() {
       var buildEl = document.getElementById("app-build");
       if (buildEl) buildEl.textContent = "Build " + BUILD;
@@ -6787,7 +6831,7 @@
     state.deskId = null;
     var desksReadyP = null;
     function cleanDesk(d) {
-      return { id: String(d.id), name: String(d.name == null ? "Schreibtisch" : d.name).slice(0, 60), createdAt: d.createdAt || 0, updatedAt: d.updatedAt || 0, activeSheetId: d.activeSheetId || "" };
+      return { id: String(d.id), name: String(d.name == null ? "Schreibtisch" : d.name).slice(0, 60), createdAt: d.createdAt || 0, updatedAt: d.updatedAt || 0, activeSheetId: d.activeSheetId || "", color: validDeskColor(d.color) ? d.color : "" };
     }
     function deskRecById(id) {
       for (var i = 0; i < state.desks.length; i++) if (state.desks[i].id === id) return state.desks[i];
@@ -6804,7 +6848,37 @@
     }
     function deskTitle(d) { return (d && String(d.name || "").trim()) || "Schreibtisch"; }
     function saveDesks() { return dbPut("settings", state.desks.map(cleanDesk), "desks").catch(noop); }
-    function newDeskRec(name) { var now = Date.now(); return { id: uid("k"), name: name, createdAt: now, updatedAt: now, activeSheetId: "" }; }
+    // t96: pastel tab colors (harmonious, muted; dark ink text on all of them)
+    var DESK_PALETTE = [
+      { key: "sage", name: "Salbei", c: "#cfdcc6" }, { key: "sky", name: "Himmelblau", c: "#c9dcec" },
+      { key: "apricot", name: "Aprikose", c: "#f2d8bf" }, { key: "lavender", name: "Lavendel", c: "#dbd3ea" },
+      { key: "rose", name: "Rosé", c: "#f0d1d6" }, { key: "butter", name: "Buttergelb", c: "#f0e6b6" },
+      { key: "mint", name: "Mint", c: "#c6e3d6" }, { key: "mist", name: "Nebelblau", c: "#d4d9e6" }
+    ];
+    function validDeskColor(k) { return !!k && DESK_PALETTE.some(function (p) { return p.key === k; }); }
+    function deskColorOf(k) { for (var i = 0; i < DESK_PALETTE.length; i++) if (DESK_PALETTE[i].key === k) return DESK_PALETTE[i].c; return DESK_PALETTE[0].c; }
+    // the least used palette tone (ties -> palette order), so new desks get a color nobody else has while there are free ones
+    function freeDeskColor(list) {
+      var n = {}, best = DESK_PALETTE[0].key, bn = Infinity;
+      list.forEach(function (d) { if (validDeskColor(d.color)) n[d.color] = (n[d.color] || 0) + 1; });
+      DESK_PALETTE.forEach(function (p) { var c = n[p.key] || 0; if (c < bn) { bn = c; best = p.key; } });
+      return best;
+    }
+    function ensureDeskColors() {   // desks from t95 (no color yet) get one, in order; returns true if something changed
+      var changed = false;
+      state.desks.forEach(function (d) {
+        if (!validDeskColor(d.color)) { d.color = freeDeskColor(state.desks); changed = true; }
+      });
+      return changed;
+    }
+    function setDeskColor(id, key) {
+      var d = deskRecById(id);
+      if (!d || !validDeskColor(key)) return Promise.resolve();
+      d.color = key;
+      d.updatedAt = Date.now();
+      return saveDesks().then(function () { if (typeof renderOverview === "function") renderOverview(); });
+    }
+    function newDeskRec(name) { var now = Date.now(); return { id: uid("k"), name: name, createdAt: now, updatedAt: now, activeSheetId: "", color: state.desks ? freeDeskColor(state.desks) : DESK_PALETTE[0].key }; }
     function ensureDesks() {
       if (desksReadyP) return desksReadyP;
       desksReadyP = Promise.all([
@@ -6817,9 +6891,10 @@
         // migration: the existing single desk becomes "Schreibtisch 1" (its open sheet stays the open sheet)
         if (fresh) { var d0 = newDeskRec("Schreibtisch 1"); d0.activeSheetId = typeof r[2] === "string" ? r[2] : ""; list = [d0]; }
         state.desks = list.map(cleanDesk);
+        var colored = ensureDeskColors();
         state.deskId = deskRecById(r[1]) ? r[1] : state.desks[0].id;
         var jobs = [dbPut("settings", state.deskId, "currentDesk").catch(noop)];
-        if (fresh) jobs.push(saveDesks());
+        if (fresh || colored) jobs.push(saveDesks());
         return Promise.all(jobs);
       });
       return desksReadyP;
@@ -7271,6 +7346,11 @@
       if (!ovdMenu) return;
       closeOvMenu();
       ovdMenu.querySelector('[data-act="desk-delete"]').hidden = state.desks.length <= 1;
+      var d0 = curDesk(), row = ovdMenu.querySelector(".ovd-colors"), chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+      row.innerHTML = DESK_PALETTE.map(function (p) {
+        var on = d0 && d0.color === p.key;
+        return '<button type="button" class="ovd-swatch' + (on ? " on" : "") + '" data-act="desk-color" data-color="' + p.key + '" aria-label="Farbe ' + p.name + '" aria-pressed="' + (on ? "true" : "false") + '" style="--sw:' + p.c + '"><span>' + chk + '</span></button>';
+      }).join("");
       ovdMenu.classList.add("open");
       var r = anchor.getBoundingClientRect(), w = ovdMenu.offsetWidth || 220, h = ovdMenu.offsetHeight || 110;
       var x = Math.min(window.innerWidth - w - 10, Math.max(10, r.left));
@@ -7282,18 +7362,20 @@
     function renderDeskStrip() {
       var el = document.getElementById("ov-desks");
       if (!el) return;
-      var sig = state.deskId + "|" + state.desks.map(function (d) { return d.id + ":" + d.name; }).join("|");
+      var sig = state.deskId + "|" + state.desks.map(function (d) { return d.id + ":" + d.name + ":" + d.color; }).join("|");
+      var cd = curDesk(), cc = deskColorOf(cd && cd.color);
+      document.getElementById("overview").style.setProperty("--desk-wash", "color-mix(in srgb, " + cc + " 42%, transparent)");
       if (el.getAttribute("data-sig") === sig) return;
       el.setAttribute("data-sig", sig);
       var html = "";
       state.desks.forEach(function (d) {
-        var on = d.id === state.deskId;
-        html += '<span class="ov-desk-wrap' + (on ? " on" : "") + '" data-desk="' + esc(d.id) + '">' +
+        var on = d.id === state.deskId, col = deskColorOf(d.color);
+        html += '<span class="ov-desk-wrap' + (on ? " on" : "") + '" data-desk="' + esc(d.id) + '" style="--tab:' + col + ';--tab-soft:color-mix(in srgb, ' + col + ' 62%, var(--desk))">' +
           '<button type="button" class="ov-desk" role="tab" aria-selected="' + (on ? "true" : "false") + '" data-act="desk-open" data-desk="' + esc(d.id) + '">' + esc(deskTitle(d)) + '</button>' +
           (on ? '<button type="button" class="ov-desk-more" data-act="desk-more" data-desk="' + esc(d.id) + '" aria-label="Schreibtisch „' + esc(deskTitle(d)) + '“: umbenennen oder löschen">' + ICON_MORE + '</button>' : '') +
           '</span>';
       });
-      html += '<button type="button" class="ov-desk-new" data-act="desk-new">' + ICON_PLUS + '<span>Neuer Schreibtisch</span></button>';
+      html += '<button type="button" class="ov-desk-new" data-act="desk-new" aria-label="Neuer Schreibtisch">' + ICON_PLUS + '<span>Neuer Schreibtisch</span></button>';
       el.innerHTML = html;
       var cur = el.querySelector(".ov-desk-wrap.on");
       if (cur && cur.scrollIntoView) { try { cur.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }
@@ -7503,7 +7585,9 @@
     });
     if (ovdMenu) ovdMenu.addEventListener("click", function (e) {
       var b = e.target.closest("[data-act]");
-      if (b) deskAct(b.getAttribute("data-act"), state.deskId, b);
+      if (!b) return;
+      if (b.getAttribute("data-act") === "desk-color") { setDeskColor(state.deskId, b.getAttribute("data-color")); closeOvdMenu(); return; }
+      deskAct(b.getAttribute("data-act"), state.deskId, b);
     });
     ovMenu.addEventListener("click", function (e) {
       var b = e.target.closest("[data-act]");
@@ -8436,7 +8520,7 @@
         var id = d && bkId(d.id);
         if (!id || seenK[id]) return;
         seenK[id] = 1;
-        out.desks.push({ id: id, name: bkStr(d.name, 60) || "Schreibtisch", createdAt: bkNum(d.createdAt, 0, 0, 4e12), updatedAt: bkNum(d.updatedAt, 0, 0, 4e12), activeSheetId: bkId(d.activeSheetId) });
+        out.desks.push({ id: id, name: bkStr(d.name, 60) || "Schreibtisch", createdAt: bkNum(d.createdAt, 0, 0, 4e12), updatedAt: bkNum(d.updatedAt, 0, 0, 4e12), activeSheetId: bkId(d.activeSheetId), color: validDeskColor(d.color) ? d.color : "" });
       });
       var seen = Object.create(null);
       h.sheets.forEach(function (s) {
@@ -8603,6 +8687,7 @@
             guideEl.classList.toggle("show", state.ui.grid);
             return loadDesk();
           }).then(function () { return loadSheets(true); }).then(function () {
+            if (mode !== "replace" && ensureDeskColors()) saveDesks();
             resetView();
             state.busy = false;
             syncStack();
@@ -9666,6 +9751,7 @@
       newDesk: newDesk,
       renameDesk: renameDesk,
       deleteDesk: deleteDesk,
+      setDeskColor: setDeskColor,
       newSheet: newSheet,
       switchSheet: switchSheet,
       showOverview: showOverview,

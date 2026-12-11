@@ -1,5 +1,5 @@
 /* Block PWA service worker: network-first, never cache-first for index.html. */
-var BUILD = "2026.12.11-t95";
+var BUILD = "2026.12.11-t96";
 var CACHE = "block-" + BUILD;
 
 self.addEventListener("install", function () {
