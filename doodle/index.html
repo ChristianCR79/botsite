@@ -11,8 +11,8 @@
   <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
-  <!-- Build 2026.12.11-t97 -->
-  <meta name="block-build" content="2026.12.11-t97">
+  <!-- Build 2026.12.11-t98 -->
+  <meta name="block-build" content="2026.12.11-t98">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20fill%3D%22%231c1c1e%22%20width%3D%2264%22%20height%3D%2264%22%2F%3E%3Cg%20transform%3D%22translate%2832%2C32%29%20rotate%28-2%29%22%3E%3Crect%20x%3D%22-20.94%22%20y%3D%22-14.81%22%20width%3D%2241.88%22%20height%3D%2229.62%22%20rx%3D%221%22%20fill%3D%22%23f3efe4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22.5%2035C25.63%2031.56%2031.25%2030.94%2035%2034.06C38.13%2036.56%2042.5%2033.13%2044.5%2031.25%22%20fill%3D%22none%22%20stroke%3D%22%232a2622%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
@@ -1395,6 +1395,10 @@
     }
     .ov-desk-new svg { width: 16px; height: 16px; }
     .ov-desk:active, .ov-desk-new:active, .ov-desk-more:active { opacity: 0.75; }
+    /* t98: the drawing view's desk around the paper takes the active Schreibtisch's pastel (the paper + pile stay warm paper) */
+    html, body, #desk { transition: background-color 0.32s ease; }
+    #desk { background-image: radial-gradient(circle at center, var(--desk-dot, var(--dot)) 0.9px, transparent 1.3px); }
+    #sheet, #stack .stack-layer, #stack .stack-base { box-shadow: var(--desk-shadow, var(--shadow-sheet)); }
     /* t97: the whole content area below the tab strip is the active tab's pastel (like a real register tab), no dots, no seam */
     #overview-scroll {
       border-top: 1px solid rgba(38, 34, 30, 0.16);
@@ -2404,7 +2408,7 @@
     }
     installManifest();
 
-    var BUILD = "2026.12.11-t97";
+    var BUILD = "2026.12.11-t98";
     function installServiceWorker() {
       var buildEl = document.getElementById("app-build");
       if (buildEl) buildEl.textContent = "Build " + BUILD;
@@ -6884,11 +6888,22 @@
       });
       return changed;
     }
+    // t98: paint the drawing view's desk in the active Schreibtisch's pastel
+    function applyDeskBg() {
+      var d = curDesk();
+      if (!d || !validDeskColor(d.color)) return;
+      var c = deskColorOf(d.color), st = document.documentElement.style;
+      st.setProperty("--desk", c);
+      st.setProperty("--desk-dot", "rgba(38, 34, 30, 0.10)");
+      st.setProperty("--desk-shadow", "0 0 0 0.5px rgba(38, 34, 30, 0.14), 0 1px 2px rgba(38, 34, 30, 0.08), 0 4px 10px rgba(38, 34, 30, 0.08), 0 14px 30px rgba(38, 34, 30, 0.12)");
+      document.documentElement.setAttribute("data-desk-color", d.color);
+    }
     function setDeskColor(id, key) {
       var d = deskRecById(id);
       if (!d || !validDeskColor(key)) return Promise.resolve();
       d.color = key;
       d.updatedAt = Date.now();
+      applyDeskBg();
       return saveDesks().then(function () { if (typeof renderOverview === "function") renderOverview(); });
     }
     function newDeskRec(name) { var now = Date.now(); return { id: uid("k"), name: name, createdAt: now, updatedAt: now, activeSheetId: "", color: state.desks ? freeDeskColor(state.desks) : DESK_PALETTE[0].key }; }
@@ -6908,11 +6923,14 @@
         state.deskId = deskRecById(r[1]) ? r[1] : state.desks[0].id;
         var jobs = [dbPut("settings", state.deskId, "currentDesk").catch(noop)];
         if (fresh || colored) jobs.push(saveDesks());
+        applyDeskBg();
         return Promise.all(jobs);
       });
       return desksReadyP;
     }
     function noteActiveSheet(rec) {
+      if (rec.deskId && rec.deskId !== state.deskId && deskRecById(rec.deskId)) state.deskId = rec.deskId;
+      applyDeskBg();
       var d = deskRecById(rec.deskId || state.deskId);
       if (d && d.activeSheetId !== rec.id) { d.activeSheetId = rec.id; d.updatedAt = Date.now(); saveDesks(); }
     }
@@ -6937,6 +6955,11 @@
           live.forEach(function (r) { if (r.id === want) pick = r; });
           if (!pick) live.forEach(function (r) { if (r.id === cur) pick = r; });
           if (!pick && live.length) pick = live.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
+          if (!pick && !wantDraw) {
+            // t98: a desk without active blocks stays empty; the overview offers "+ Neuer Block"
+            setNoSheet();
+            return null;
+          }
           if (!pick) {
             var now = Date.now();
             pick = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null, deskId: state.deskId };
@@ -6946,6 +6969,35 @@
           return showSheetRecord(pick, !fresh);
         });
       });
+    }
+
+    // t98: no active block on this desk (the last one was deleted): nothing is open, nothing gets saved
+    function setNoSheet() {
+      state.loadSeq++;
+      cancelDrawing();
+      if (typeof resetGenInteraction === "function") resetGenInteraction("sheet");
+      detachOverlays();
+      state.overlays = [];
+      state.genSelected = null;
+      state.strokes = [];
+      state.redo = [];
+      fillPaper(baseCtx);
+      if (typeof invalidateLiftedInk === "function") invalidateLiftedInk(true);
+      replayAll();
+      state.sheetId = null;
+      state.rev++;
+      state.exportCache = null;
+      if (state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = 0; }
+      state.saveDirtySince = 0;
+      if (typeof hideHires === "function") hideHires();
+      if (typeof resetPromptField === "function") resetPromptField();
+      resetView();
+      updateUndoButtons();
+      if (typeof leaveGenTool === "function") leaveGenTool();
+      syncGenUI();
+      syncStack();
+      var d = curDesk();
+      if (d && d.activeSheetId) { d.activeSheetId = ""; saveDesks(); }
     }
 
     function flushSave() {
@@ -7009,6 +7061,7 @@
           if (seq !== state.loadSeq) return null;
           if (state.deskId !== id) {
             state.deskId = id;
+            applyDeskBg();
             dbPut("settings", id, "currentDesk").catch(noop);
             if (typeof hideUndo === "function") hideUndo();
             if (typeof closeDeskMenu === "function") closeDeskMenu();
@@ -7023,16 +7076,8 @@
           function has(x) { return !!x && live.some(function (m) { return m.id === x; }); }
           var pickId = has(sheetId) ? sheetId : has(d.activeSheetId) ? d.activeSheetId
             : (live.length ? live.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0].id : null);
-          if (pickId && pickId === state.sheetId) return null;
-          if (!pickId) {
-            var now = Date.now();
-            var rec = { id: uid("s"), name: nextSheetName(), createdAt: now, updatedAt: now, trashedAt: 0, blob: null, thumb: null, overlays: null, deskId: id };
-            return dbPut("sheets", rec).then(function () {
-              upsertMeta(rec);
-              if (seq !== state.loadSeq) return null;
-              return showSheetRecord(rec, false, { seq: seq, resetView: true });
-            });
-          }
+          if (!pickId) { setNoSheet(); return null; }   // t98: an empty desk stays empty (no auto-created block)
+          if (pickId === state.sheetId) return null;
           return dbGet("sheets", pickId).then(function (rec) {
             if (!rec || seq !== state.loadSeq) return null;
             return showSheetRecord(rec, false, { seq: seq, resetView: true });
@@ -7043,7 +7088,8 @@
     function newDesk(name) {
       var d = newDeskRec(String(name || "").trim().slice(0, 60) || nextDeskName());
       state.desks.push(d);
-      return saveDesks().then(function () { return switchDesk(d.id); }).then(function () { return d.id; });
+      // a brand-new desk starts with one fresh blank block (as in t95)
+      return saveDesks().then(function () { return switchDesk(d.id); }).then(function () { return state.sheetId ? null : newSheet(); }).then(function () { return d.id; });
     }
     function renameDesk(id, name) {
       var d = deskRecById(id);
@@ -7097,7 +7143,9 @@
           if (live.length) {
             return dbGet("sheets", live[live.length - 1].id).then(function (r) { return showSheetRecord(r, false, { seq: ++state.loadSeq }); });
           }
-          return newSheet();
+          // t98: the last active block was deleted -> no new block is created; the desk stays empty (overview shows "+ Neuer Block")
+          setNoSheet();
+          if (typeof showOverview === "function" && !isOverviewOpen()) showOverview();
         }).then(function () {
           showUndo("„" + rec.name + "“ im Papierkorb", "Rückgängig", function () { restoreSheet(id); });
         });
@@ -7512,6 +7560,7 @@
       renderOverview();
     }
     function hideOverview() {
+      if (!state.sheetId && typeof isOverviewOpen === "function" && isOverviewOpen()) return;   // t98: no block open -> stay in the overview
       if (ovPress) { clearTimeout(ovPress.t); ovPress = null; }
       ovBusy(false);
       if (!isOverviewOpen()) { document.documentElement.classList.remove("overview-open"); return; }
