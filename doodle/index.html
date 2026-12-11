@@ -11,8 +11,8 @@
   <meta name="color-scheme" content="light">
   <meta name="format-detection" content="telephone=no">
   <title>Block</title>
-  <!-- Build 2026.12.03-t93 -->
-  <meta name="block-build" content="2026.12.03-t93">
+  <!-- Build 2026.12.11-t94 -->
+  <meta name="block-build" content="2026.12.11-t94">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20fill%3D%22%231c1c1e%22%20width%3D%2264%22%20height%3D%2264%22%2F%3E%3Cg%20transform%3D%22translate%2832%2C32%29%20rotate%28-2%29%22%3E%3Crect%20x%3D%22-20.94%22%20y%3D%22-14.81%22%20width%3D%2241.88%22%20height%3D%2229.62%22%20rx%3D%221%22%20fill%3D%22%23f3efe4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22.5%2035C25.63%2031.56%2031.25%2030.94%2035%2034.06C38.13%2036.56%2042.5%2033.13%2044.5%2031.25%22%20fill%3D%22none%22%20stroke%3D%22%232a2622%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
@@ -1221,18 +1221,75 @@
     }
     .ov-more svg { width: 20px; height: 20px; }
     .ov-more:active { transform: scale(0.96); }
-    .ov-tile.trash .ov-face { opacity: 0.72; }
-    .ov-tile.trash .ov-acts { display: flex; gap: 8px; margin-top: 8px; }
-    .ov-tile.trash .ov-acts button {
+    /* t94: trash = slim muted bar at the very end of the overview (collapsed), expands to a compact list, not tiles */
+    #overview-trash-wrap { margin: 30px 0 4px; }
+    #ov-trash-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       min-height: 44px;
-      flex: 1;
-      border: 0;
+      padding: 0 14px 0 12px;
+      border-radius: 999px;
+      border: 1px dashed rgba(29, 29, 31, 0.32);
+      background: rgba(29, 29, 31, 0.045);
+      color: var(--fg2);
+      font: 550 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      letter-spacing: -0.005em;
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    #ov-trash-toggle svg { width: 17px; height: 17px; flex: none; }
+    #ov-trash-toggle .chev { width: 14px; height: 14px; transition: transform 0.18s var(--ease); }
+    #ov-trash-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+    #ov-trash-toggle:active { background: rgba(29, 29, 31, 0.09); }
+    #overview-trash-grid {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 10px 10px;
+      max-width: 640px;
+      border-radius: 16px;
+      border: 1px dashed rgba(29, 29, 31, 0.28);
+      background: rgba(29, 29, 31, 0.05);
+    }
+    #overview-trash-wrap.open #overview-trash-grid { display: block; }
+    #overview-trash-grid .ov-trash-note { margin: 2px 4px 8px; font-size: 12px; color: var(--fg2); }
+    .ov-trow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 60px;
+      padding: 6px 4px;
+      opacity: 0.86;
+    }
+    .ov-trow + .ov-trow { border-top: 0.5px solid var(--hair); }
+    .ov-trow .thumb {
+      flex: none;
+      display: block;
+      width: 64px;
+      height: 46px;
+      border-radius: 5px;
+      background: #e4e0d4;
+      object-fit: cover;
+      filter: grayscale(0.7);
+      opacity: 0.7;
+    }
+    .ov-trow .ov-meta { flex: 1; min-width: 0; }
+    .ov-trow .ov-meta .nm { font-size: 14px; font-weight: 550; color: var(--fg2); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ov-trow .ov-meta .dt { margin-top: 2px; font-size: 12px; color: var(--fg2); display: block; }
+    .ov-trow button {
+      flex: none;
+      min-height: 44px;
       border-radius: var(--r-m);
-      background: var(--glass);
-      color: var(--fg);
       border: 0.5px solid var(--hair);
+      background: rgba(255, 255, 255, 0.55);
+      color: var(--fg);
       font: 550 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
     }
+    .ov-trow button[data-act="restore"] { padding: 0 14px; }
+    .ov-trow button[data-act="purge"] { width: 44px; margin-left: 10px; padding: 0; color: var(--danger); display: grid; place-items: center; }
+    .ov-trow button[data-act="purge"] svg { width: 19px; height: 19px; }
+    .ov-trow button:active { transform: scale(0.96); }
     #ov-menu {
       position: fixed;
       z-index: 19;
@@ -1829,8 +1886,8 @@
     <div id="overview-scroll">
       <div id="overview-grid"></div>
       <div id="overview-trash-wrap" hidden>
-        <div class="ov-group" id="overview-trash-label">Papierkorb</div>
-        <div id="overview-trash-grid"></div>
+        <button type="button" id="ov-trash-toggle" aria-expanded="false" aria-controls="overview-trash-grid" data-act="trash-toggle"></button>
+        <div id="overview-trash-grid" role="region" aria-label="Gelöscht"></div>
       </div>
     </div>
   </section>
@@ -2125,16 +2182,24 @@
     liftedInk.height = PAPER_H;
     var liftedInkCtx = liftedInk.getContext("2d", { alpha: true, willReadFrequently: true });
     var liftedInkDirty = true;
-    function invalidateLiftedInk() { liftedInkDirty = true; if (typeof invalidateInkCache === "function") invalidateInkCache(); }
+    // t94: invalidateLiftedInk(true) = the base was just filled with blank paper (new block / cleared block): the lifted layer is
+    // then simply empty, no need to read back and walk 6.7 M pixels (that was ~70 ms on a desktop, far more on an iPad, on every new block)
+    var liftedInkBlank = false;
+    function invalidateLiftedInk(blank) { liftedInkDirty = true; liftedInkBlank = blank === true; if (typeof invalidateInkCache === "function") invalidateInkCache(); }
     function ensureLiftedInk() {
       if (!liftedInkDirty) return;
       liftedInkDirty = false;
       liftedInkCtx.setTransform(1, 0, 0, 1, 0, 0);
       liftedInkCtx.clearRect(0, 0, PAPER_W, PAPER_H);
+      if (liftedInkBlank) { liftedInkBlank = false; return; }
       liftedInkCtx.drawImage(base, 0, 0);
       var img = liftedInkCtx.getImageData(0, 0, PAPER_W, PAPER_H);
       var d = img.data, pr = 0xf3, pg = 0xef, pb = 0xe4;
+      // t94: whole-pixel fast path for exact blank paper (nearly every pixel); same result as the generic test below
+      var u32 = new Uint32Array(d.buffer, d.byteOffset, d.length >> 2), paper32 = new Uint32Array(new Uint8ClampedArray([pr, pg, pb, 255]).buffer)[0];
       for (var i = 0; i < d.length; i += 4) {
+        var v = u32[i >> 2];
+        if (v === paper32) { u32[i >> 2] = 0; continue; }
         if (d[i + 3] < 8) continue;
         var dr = d[i] - pr, dg = d[i + 1] - pg, db = d[i + 2] - pb;
         if (dr * dr + dg * dg + db * db < 18 * 18) { d[i + 3] = 0; }
@@ -2211,7 +2276,7 @@
     }
     installManifest();
 
-    var BUILD = "2026.12.03-t93";
+    var BUILD = "2026.12.11-t94";
     function installServiceWorker() {
       var buildEl = document.getElementById("app-build");
       if (buildEl) buildEl.textContent = "Build " + BUILD;
@@ -2460,7 +2525,7 @@
 
     function clearSheet() {
       fillPaper(baseCtx);
-      if (typeof invalidateLiftedInk === "function") invalidateLiftedInk();
+      if (typeof invalidateLiftedInk === "function") invalidateLiftedInk(true);
       state.strokes = [];
       state.redo = [];
       state.overlays.forEach(function (o) { o._detached = true; });
@@ -5151,6 +5216,7 @@
         return Promise.resolve();
       }
       ov.selError = "";
+      ov._sheetId = state.sheetId;   // t94: the block the result belongs to, even if another block is open when it arrives
       ov._submitting = true;
       ov.error = "";
       ov.busy = false;
@@ -5167,7 +5233,7 @@
           ov.busy = true;
           syncGenUI();
           generateFromSketch(ov.sketchBlob, ov.style, ov.prompt, ov.aspect).then(function (blob) {
-            if (ov._detached) { ov.busy = false; return addGeneratedToDesk(blob, { x: ov.x, y: ov.y, w: ov.w, h: ov.h }); }
+            if (ov._detached) { ov.busy = false; return deliverDetachedResult(ov, blob); }
             if (ov.status !== "waiting") return;
             return importImageInto(ov, blob, "endpoint");
           }).catch(function (err) {
@@ -6265,16 +6331,31 @@
     state.saveInFlight = null;
     state.saveNext = null;
     state.saveStats = { n: 0, ms: 0, maxMs: 0, coalesced: 0 };
-    function persist() {
-      if (state.drawing || state.busy) return Promise.resolve(0);
+    // t94: signature of everything a save would write. A flush (block switch / new block / overview) of an unchanged block
+    // no longer re-encodes the whole 3080x2178 PNG (that was the hitch on every switch), and the coalesced follow-up of a
+    // save that already wrote the latest state is skipped too.
+    state.savedSig = "";
+    state.loadingSheet = 0;   // (timestamp) set while a block is being applied (overlays still decoding): never save a half-loaded block
+    function saveSig() {
+      var ov = "";
+      state.overlays.forEach(function (o) {
+        if (o.status === "waiting" || o.status === "preview" || o.status === "object") {
+          ov += [o.id, o.status, Math.round(o.x), Math.round(o.y), Math.round(o.w), Math.round(o.h), Math.round((o.rot || 0) * 1000), o.style, o.prompt || "", o.imageBlob ? o.imageBlob.size : 0].join("|") + ";";
+        }
+      });
+      return state.sheetId + "#" + state.sheetName + "#" + state.rev + "#" + state.strokes.length + "#" + ov;
+    }
+    function persist(ifDirty) {
+      if (state.drawing || state.busy || (state.loadingSheet && performance.now() - state.loadingSheet < 8000)) return Promise.resolve(0);
       if (!state.sheetId) return Promise.resolve(0);
       if (state.saveInFlight) {
         state.saveStats.coalesced++;
         if (!state.saveNext) {
-          state.saveNext = state.saveInFlight.catch(noop).then(function () { state.saveNext = null; return persist(); });
+          state.saveNext = state.saveInFlight.catch(noop).then(function () { state.saveNext = null; return persist(true); });
         }
         return state.saveNext;
       }
+      if (ifDirty && state.savedSig === saveSig()) return Promise.resolve(0);
       var p = persistNow();
       state.saveInFlight = p;
       var done = function () { if (state.saveInFlight === p) state.saveInFlight = null; };
@@ -6288,6 +6369,9 @@
         id: state.sheetId, name: state.sheetName, createdAt: state.sheetCreated,
         updatedAt: Date.now(), trashedAt: 0, overlays: overlaysPayload()
       };
+      var sig = saveSig();
+      var mm = metaById(rec.id);   // a save must never un-trash a block or drop its "cleared from" link
+      if (mm) { rec.trashedAt = mm.trashedAt || 0; if (mm.clearedFrom) rec.clearedFrom = mm.clearedFrom; }
       var thumbP = makeThumb(paper, 360);
       return flattenInkPromise().then(function (blob) {
         if (!blob) throw new Error("toBlob");
@@ -6296,6 +6380,7 @@
           rec.thumb = thumb || null;
           return dbPut("sheets", rec);
         }).then(function () {
+          state.savedSig = sig;
           upsertMeta(rec);
           var ms = performance.now() - t0, st = state.saveStats;
           st.n++; st.ms += ms; st.maxMs = Math.max(st.maxMs, ms);
@@ -6540,19 +6625,42 @@
       })();
     }
 
+    function flushBeforeSwap(n) {
+      if (!state.sheetId || n <= 0) return Promise.resolve();
+      if (!state.saveTimer && !state.saveDirtySince && (state.savedSig === saveSig() || state.flushTried === saveSig())) return Promise.resolve();
+      if (state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = 0; }
+      state.saveDirtySince = 0;
+      var failed = false;
+      var sig0 = saveSig();
+      return persist(true).catch(function () { failed = true; }).then(function () {
+        if (failed) state.flushTried = sig0;
+        if (failed || state.savedSig === saveSig()) return;   // a failing save must not delay the switch (no retry loop)
+        return flushBeforeSwap(n - 1);
+      });
+    }
+    function resetPromptField() {
+      var gp = document.getElementById("gen-prompt");
+      if (gp) { try { gp.blur(); } catch (e) {} gp.value = ""; gp.readOnly = true; }
+    }
+
     // Paint a sheet record into the canvases. keepStrokes keeps strokes drawn before the initial load.
     // The slow part (image decode) runs BEFORE any state is touched, then everything is applied in one synchronous step,
     // so a pen stroke on the still-visible sheet is never cut by a half-loaded block. opts.seq: superseded loads are dropped.
     function showSheetRecord(rec, keepStrokes, opts) {
       opts = opts || {};
-      var seq = opts.seq;
+      var seq = opts.seq, swapRev = -1;
       var decode = rec.blob ? createImageBitmap(rec.blob).catch(function () { return null; }) : Promise.resolve(null);
       return decode.then(function (bmp) {
         if (seq !== undefined && seq !== state.loadSeq) { if (bmp && bmp.close) bmp.close(); return null; }
         return new Promise(function (resolve) { whenPenIdle(resolve); }).then(function () { return bmp; });
       }).then(function (bmp) {
         if (seq !== undefined && seq !== state.loadSeq) { if (bmp && bmp.close) bmp.close(); return null; }
+        // t94: strokes drawn on the old block after the flush (while the new one was still decoding) are saved before the swap
+        return flushBeforeSwap(3).then(function () { return bmp; });
+      }).then(function (bmp) {
+        if (seq !== undefined && seq !== state.loadSeq) { if (bmp && bmp.close) bmp.close(); return null; }
         cancelDrawing();
+        if (typeof resetGenInteraction === "function") resetGenInteraction("sheet");
         if (!keepStrokes) {
           state.strokes = [];
           state.redo = [];
@@ -6560,25 +6668,32 @@
         detachOverlays();
         state.overlays = [];
         state.genSelected = null;
+        state.loadingSheet = performance.now() || 1;
         fillPaper(baseCtx);
         if (bmp) {
           baseCtx.setTransform(1, 0, 0, 1, 0, 0);
           baseCtx.drawImage(bmp, 0, 0, PAPER_W, PAPER_H);
           if (bmp.close) bmp.close();
         }
-        if (typeof invalidateLiftedInk === "function") invalidateLiftedInk();
+        if (typeof invalidateLiftedInk === "function") invalidateLiftedInk(!bmp);
         replayAll();
         state.sheetId = rec.id;
         state.sheetName = rec.name == null ? "Block" : String(rec.name);
         state.sheetCreated = rec.createdAt || Date.now();
         state.rev++;
         state.exportCache = null;
+        swapRev = state.rev;
+        // t94: nothing of the previous block may stay on screen / in a field: zoomed hires layer, prompt text, gen tool
+        if (typeof hideHires === "function") hideHires();
+        if (typeof resetPromptField === "function") resetPromptField();
         if (opts.resetView) resetView();
+        else if (typeof scheduleHires === "function") scheduleHires();
         updateUndoButtons();
         syncGenUI();
-        return applyOverlaysPayload(rec.overlays, seq).then(function () { return true; });
+        return applyOverlaysPayload(rec.overlays, seq).then(function () { state.loadingSheet = 0; return true; }, function (err) { state.loadingSheet = 0; throw err; });
       }).then(function (applied) {
         if (!applied) return null;
+        if (typeof leaveGenTool === "function") leaveGenTool();
         syncGenUI();
         dbPut("settings", rec.id, "currentSheet").catch(noop);
         renderSheets();
@@ -6586,6 +6701,7 @@
         if (typeof syncStack === "function") syncStack();
         if (typeof layout === "function") layout();
         if (!rec.thumb || (keepStrokes && state.strokes.length)) scheduleSave();
+        else if (state.rev === swapRev) state.savedSig = saveSig();   // freshly loaded block == what is stored: leaving it needs no save
         return rec;
       });
     }
@@ -6618,7 +6734,8 @@
     function flushSave() {
       if (state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = 0; }
       state.saveDirtySince = 0;
-      return persist().catch(noop);
+      var sig = saveSig();
+      return persist(true).catch(noop).then(function (r) { state.flushTried = sig; return r; });
     }
 
     // Block changes are "latest wins": every switch/new/trash takes a ticket (state.loadSeq); a load that is no longer
@@ -6938,21 +7055,32 @@
     function ovTileHtml(m, opts) {
       opts = opts || {};
       var u = thumbUrl(m);
-      var recent = !opts.trash && m.id === lastEditedId();
-      var html = '<article class="ov-tile' + (recent ? " recent" : "") + (opts.trash ? " trash" : "") + '" data-id="' + esc(m.id) + '">';
+      var recent = m.id === lastEditedId();
+      var html = '<article class="ov-tile' + (recent ? " recent" : "") + '" data-id="' + esc(m.id) + '">';
       html += '<button type="button" class="ov-open" data-act="open" aria-label="' + esc(sheetTitle(m)) + '">';
       html += '<span class="ov-frame"><span class="ov-face">' + (u ? '<img class="thumb" alt="" src="' + u + '">' : '<span class="thumb"></span>') + '</span>';
       if (recent) html += '<span class="ov-badge">Zuletzt</span>';
-      html += '</span><span class="ov-meta"><span class="nm">' + esc(sheetTitle(m)) + '</span><span class="dt">' + esc(fmtTime(opts.trash ? m.trashedAt : m.updatedAt)) + '</span></span></button>';
-      if (opts.trash) {
-        html += '<div class="ov-acts">';
-        html += '<button type="button" data-act="restore">Zurückholen</button>';
-        html += '<button type="button" data-act="purge" aria-label="Endgültig löschen">&times;</button></div>';
-      } else {
-        html += '<button type="button" class="ov-more" data-act="more" title="Mehr" aria-label="Mehr zu „' + esc(sheetTitle(m)) + '“">' + ICON_MORE + '</button>';
-      }
+      html += '</span><span class="ov-meta"><span class="nm">' + esc(sheetTitle(m)) + '</span><span class="dt">' + esc(fmtTime(m.updatedAt)) + '</span></span></button>';
+      html += '<button type="button" class="ov-more" data-act="more" title="Mehr" aria-label="Mehr zu „' + esc(sheetTitle(m)) + '“">' + ICON_MORE + '</button>';
       html += '</article>';
       return html;
+    }
+    var ICON_CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    var ovTrashOpen = false;   // collapsed whenever the overview opens
+    function ovTrashRowHtml(m) {
+      var u = thumbUrl(m);
+      return '<div class="ov-trow" data-id="' + esc(m.id) + '">' + (u ? '<img class="thumb" alt="" src="' + u + '">' : '<span class="thumb"></span>') +
+        '<span class="ov-meta"><span class="nm">' + esc(sheetTitle(m)) + '</span><span class="dt">Gelöscht ' + esc(fmtTime(m.trashedAt)) + '</span></span>' +
+        '<button type="button" data-act="restore">Zurückholen</button>' +
+        '<button type="button" data-act="purge" aria-label="„' + esc(sheetTitle(m)) + '“ endgültig löschen" title="Endgültig löschen">' + ICON_TRASH + '</button></div>';
+    }
+    function setOvTrashOpen(on) {
+      ovTrashOpen = !!on;
+      renderOverview();
+      if (ovTrashOpen) {
+        var sc = document.getElementById("overview-scroll");
+        setTimeout(function () { if (sc) sc.scrollTo({ top: sc.scrollHeight, behavior: "smooth" }); }, 30);
+      }
     }
     function renderOverview() {
       if (!overviewGrid) return;
@@ -6962,17 +7090,34 @@
       var html = '<div class="ov-tile ov-new-wrap"><button type="button" class="ov-new" id="ov-new" data-act="new" aria-label="Neuer Block">';
       html += '<span class="ov-frame"><span class="ov-plus" aria-hidden="true">' + ICON_PLUS + '</span><span class="ov-new-label">Neuer Block</span></span>';
       html += '</button></div>';
+      var gsig = recent + "|";
       liveSheets().slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }).forEach(function (m) {
         html += ovTileHtml(m, {});
+        gsig += m.id + ":" + m.name + ":" + m.updatedAt + ":" + (m.thumb ? m.thumb.size : 0) + "|";
       });
-      overviewGrid.innerHTML = html;
+      // t94: identical tiles are not rebuilt (every autosave used to replace all of them, also under a finger)
+      if (overviewGrid.getAttribute("data-sig") !== gsig) { overviewGrid.setAttribute("data-sig", gsig); overviewGrid.innerHTML = html; }
       var tr = trashSheets();
       if (overviewTrashWrap && overviewTrashGrid) {
         if (tr.length) {
           overviewTrashWrap.hidden = false;
-          document.getElementById("overview-trash-label").textContent = "Papierkorb · " + TRASH_DAYS + " Tage";
-          overviewTrashGrid.innerHTML = tr.map(function (m) { return ovTileHtml(m, { trash: true }); }).join("");
+          var tg = document.getElementById("ov-trash-toggle");
+          if (tg.getAttribute("data-n") !== String(tr.length)) {
+            tg.setAttribute("data-n", String(tr.length));
+            tg.innerHTML = ICON_TRASH + '<span>Papierkorb (' + tr.length + ')</span>' + ICON_CHEV;
+          }
+          overviewTrashWrap.classList.toggle("open", ovTrashOpen);
+          tg.setAttribute("aria-expanded", ovTrashOpen ? "true" : "false");
+          var tsig = ovTrashOpen ? tr.map(function (m) { return m.id + ":" + m.name + ":" + m.trashedAt + ":" + (m.thumb ? 1 : 0); }).join("|") : "";
+          if (overviewTrashGrid.getAttribute("data-sig") !== tsig || (ovTrashOpen && !overviewTrashGrid.firstChild)) {
+            overviewTrashGrid.setAttribute("data-sig", tsig);
+            overviewTrashGrid.innerHTML = ovTrashOpen
+              ? '<div class="ov-trash-note">Gelöscht · wird nach ' + TRASH_DAYS + ' Tagen endgültig entfernt</div>' + tr.map(ovTrashRowHtml).join("")
+              : "";
+          }
         } else {
+          ovTrashOpen = false;
+          overviewTrashWrap.classList.remove("open");
           overviewTrashWrap.hidden = true;
           overviewTrashGrid.innerHTML = "";
         }
@@ -6985,6 +7130,7 @@
       closeOvMenu();
       closeNameDialog();
       if (typeof flushSave === "function") flushSave();
+      ovTrashOpen = false;   // t94: the trash is always collapsed when the overview opens
       overviewEl.classList.add("open");
       overviewEl.setAttribute("aria-hidden", "false");
       document.documentElement.classList.add("overview-open");
@@ -7071,7 +7217,8 @@
       if ((ovPress && ovPress.held) || (Date.now() - ovIgnoreClick < 450)) { e.preventDefault(); e.stopPropagation(); return; }
       var b = e.target.closest("[data-act]");
       if (!b) return;
-      var tile = b.closest(".ov-tile[data-id]");
+      if (b.getAttribute("data-act") === "trash-toggle") { setOvTrashOpen(!ovTrashOpen); return; }
+      var tile = b.closest(".ov-tile[data-id], .ov-trow[data-id]");
       overviewAct(b.getAttribute("data-act"), tile ? tile.getAttribute("data-id") : null, b);
     });
     ovMenu.addEventListener("click", function (e) {
@@ -7718,6 +7865,35 @@
     }
 
     // Generated result → desk
+    // t94: a result that arrives after the user left its block (new block / other block open) goes back INTO ITS OWN block
+    // (stored as the preview of that block) instead of the shared desk, where it showed up in whatever block was open.
+    function deliverDetachedResult(ov, blob) {
+      var origin = ov._sheetId;
+      if (!origin) return addGeneratedToDesk(blob, { x: ov.x, y: ov.y, w: ov.w, h: ov.h });
+      if (origin === state.sheetId) {
+        var live = overlayById(ov.id);
+        if (live && live.status === "waiting") return importImageInto(live, blob, "endpoint");
+        return addGeneratedToDesk(blob, { x: ov.x, y: ov.y, w: ov.w, h: ov.h });
+      }
+      return dbGet("sheets", origin).then(function (rec) {
+        if (!rec) return addGeneratedToDesk(blob, { x: ov.x, y: ov.y, w: ov.w, h: ov.h });
+        var data = rec.overlays && rec.overlays.items ? rec.overlays : { version: 1, items: [] };
+        var it = null;
+        data.items.forEach(function (x) { if (x.id === ov.id) it = x; });
+        if (!it) {
+          it = { id: ov.id, x: ov.x, y: ov.y, w: ov.w, h: ov.h, rot: ov.rot || 0, style: ov.style, prompt: ov.prompt || "", aspect: ov.aspect || "", sketch: ov.sketchBlob || null, deskItem: null };
+          data.items.push(it);
+        }
+        it.status = "preview";
+        it.image = blob;
+        it.source = "endpoint";
+        rec.overlays = data;
+        return dbPut("sheets", rec).then(function () {
+          upsertMeta(rec);
+          toast("Bild fertig in „" + (rec.name || "Block") + "“");
+        });
+      });
+    }
     function addGeneratedToDesk(blob, rect) {
       return addDeskBlob(blob, { name: "Generiert " + new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }), src: "gen", rect: rect }).then(function (it) {
         toast("Generiertes Bild liegt auf dem Tisch");
@@ -9031,7 +9207,7 @@
       undo: undo,
       redo: redo,
       clear: clearSheet,
-      saveNow: persist,
+      saveNow: function () { return persist(); },
       load: restore,
       resetView: resetView,
       applyView: applyView,
@@ -9106,6 +9282,24 @@
       cropSketch: function () { var o = selectedOverlay(); return o ? cropSketch(o).then(function (r) { return r.blob; }) : Promise.reject(new Error("no selection")); },
       get generator() { return { endpoint: (state.generator && state.generator.endpoint) || "", hasKey: !!(state.generator && state.generator.apiKey) }; },
       get sheetId() { return state.sheetId; },
+      // test only: count of pixels that differ from blank paper (or are non-transparent) in every internal canvas
+      canvasAudit: function () {
+        function cnt(c, paperFill) {
+          if (!c || !c.width) return -1;
+          var w = Math.min(c.width, 4000), h = Math.min(c.height, 3000), d;
+          try { d = c.getContext("2d").getImageData(0, 0, w, h).data; } catch (e) { return -2; }
+          var n = 0, pr = 0xf3, pg = 0xef, pb = 0xe4, i;
+          for (i = 0; i < d.length; i += 4) {
+            if (paperFill ? (Math.abs(d[i] - pr) + Math.abs(d[i + 1] - pg) + Math.abs(d[i + 2] - pb) > 12 || d[i + 3] < 250) : d[i + 3] > 0) n++;
+          }
+          return n;
+        }
+        if (typeof ensureInkCache === "function") ensureInkCache();
+        return { paper: cnt(paper, true), base: cnt(base, true), committed: cnt(committed, true), under: cnt(under, true), liftedInk: cnt(liftedInk, false),
+          inkCache: cnt(inkCache, true), hires: cnt(paperHires, false), live: cnt(paperLive, false), pred: cnt(paperPred, false),
+          strokes: state.strokes.length, redo: state.redo.length, overlays: state.overlays.length, sheetId: state.sheetId, tool: state.tool, saves: state.saveStats.n,
+          genSelected: state.genSelected, prompt: document.getElementById("gen-prompt").value };
+      },
       inkStats: function () { return { rebuilds: inkSt.rebuilds, appends: inkSt.appends, lastMs: inkSt.lastMs, inSync: inkInSync(), save: JSON.parse(JSON.stringify(state.saveStats)) }; },
       // test only: PNG from the encoder path (worker or toBlob) decodes to exactly the ink cache pixels
       inkPngParity: function () {
